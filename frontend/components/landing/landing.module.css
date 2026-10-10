@@ -85,9 +85,9 @@
 .suggestionRow:last-child { border-bottom: none; }
 .suggestionRow.active {
   background: rgba(252, 128, 25, 0.12);
-  color: #FC8019;
+  color: var(--accent-text);
 }
-.suggestionMatch { color: var(--orange); font-weight: 700; }
+.suggestionMatch { color: var(--accent-text); font-weight: 700; }
 
 /* Servings selector — templates/index.html:279-296. Phase 2 (2026-09): grouped in a Card (the audit found these 8
    pills competing visually with the primary CTA right below them) and sized down slightly, so the button stays the
@@ -116,7 +116,7 @@
   .servingsPill:hover { background: var(--bg-card); border-color: var(--text-secondary); color: var(--text-primary); }
 }
 .servingsPill:active { transform: scale(0.94); }
-.servingsPill.active { background: var(--orange); border-color: var(--orange); color: #fff; box-shadow: var(--shadow-1); }
+.servingsPill.active { background: var(--orange); border-color: var(--orange); color: var(--on-accent); box-shadow: var(--shadow-1); }
 
 /* Get Recipe primary button — Phase 2 (2026-09) now uses components/ui/Button; only the shimmer-sweep flourish (a
    detail specific to this one CTA, not worth folding into the already-shipped shared component) stays local here. */
@@ -202,7 +202,7 @@
 .fridgeCardTop { display: flex; gap: var(--space-3); align-items: flex-start; margin-bottom: var(--space-3); }
 .fridgeIcon {
   width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
-  background: var(--orange-light); color: var(--orange); display: flex; align-items: center; justify-content: center;
+  background: var(--orange-light); color: var(--accent-ui); display: flex; align-items: center; justify-content: center;
 }
 .fridgeTitle { margin: 0; font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--text-primary); }
 .fridgeText { margin: 3px 0 0; font-size: var(--text-md); line-height: 1.45; color: var(--text-secondary); }
@@ -223,7 +223,7 @@
 .addPhotoPlus {
   width: 80px; height: 80px; border-radius: 12px; border: 1.5px dashed rgba(252, 128, 25, 0.4);
   background: rgba(252, 128, 25, 0.05); display: flex; align-items: center; justify-content: center;
-  cursor: pointer; flex-shrink: 0; transition: background 0.2s ease, border-color 0.2s ease; color: #FC8019;
+  cursor: pointer; flex-shrink: 0; transition: background 0.2s ease, border-color 0.2s ease; color: var(--accent-ui);
 }
 @media (hover: hover) {
   .addPhotoPlus:hover { background: rgba(252, 128, 25, 0.1); border-color: rgba(252, 128, 25, 0.6); }

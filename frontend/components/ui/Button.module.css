@@ -16,13 +16,13 @@
 
 .sm::after { content: ''; position: absolute; inset: -5px 0; } /* 35.5px button, 45px hit area */
 
-.primary { background: var(--orange); color: #fff; }
+.primary { background: var(--orange); color: var(--on-accent); }
 @media (hover: hover) {
   .primary:hover:not(:disabled) { background: var(--orange-dark); }
 }
 .primary:disabled { opacity: 0.5; }
 
-.secondary { background: transparent; color: var(--orange); border: 1.5px solid var(--orange-border, rgba(252,128,25,0.4)); }
+.secondary { background: transparent; color: var(--accent-text); border: 1.5px solid var(--accent-ui); }
 @media (hover: hover) {
   .secondary:hover:not(:disabled) { background: var(--orange-light); }
 }

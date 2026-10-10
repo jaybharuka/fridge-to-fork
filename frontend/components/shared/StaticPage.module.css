@@ -31,7 +31,7 @@
   color: var(--text-secondary);
 }
 .content a {
-  color: var(--orange);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .backLink {
@@ -41,11 +41,11 @@
   margin-top: 32px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--orange);
+  color: var(--accent-text);
   text-decoration: none;
 }
 @media (hover: hover) {
   .backLink:hover {
-  color: var(--orange-dark);
+  color: var(--accent-text-hover);
 }
 }

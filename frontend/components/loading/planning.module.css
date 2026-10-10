@@ -32,7 +32,7 @@
 .heroStatus { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary); animation: planFadeUp 0.4s ease both; }
 .dots::after { content: ''; display: inline-block; width: 1.1em; text-align: left; animation: planDots 1.4s steps(1, end) infinite; }
 .heroSub { margin: 0; font-size: 13px; font-weight: 500; color: var(--text-secondary); animation: planFadeUp 0.4s ease both; max-width: 280px; }
-.heroSubSlow { color: var(--orange); }
+.heroSubSlow { color: var(--accent-text); }
 
 /* placeholders for the title/meta the real hero will show at the bottom-left */
 .titleSkel, .metaSkel { position: absolute; left: 20px; border-radius: 6px; background: rgba(255,255,255,0.10); }
@@ -61,15 +61,15 @@
   transition: border-color 0.3s ease, background 0.3s ease;
 }
 .stepActive { color: var(--text-primary); font-weight: 600; }
-.stepActive .stepIcon { border-color: var(--orange); animation: planPulse 1.6s ease-out infinite; }
+.stepActive .stepIcon { border-color: var(--accent-ui); animation: planPulse 1.6s ease-out infinite; }
 .stepActive .stepIcon::before {
-  content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--orange); opacity: 0.85;
+  content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--accent-ui); opacity: 0.85;
 }
 .stepDone { color: var(--text-secondary); }
-.stepDone .stepIcon { border-color: var(--orange); background: var(--orange); animation: planTick 0.35s ease-out; }
+.stepDone .stepIcon { border-color: var(--accent-ui); background: var(--accent-ui); animation: planTick 0.35s ease-out; }
 .stepDone .stepIcon::after {
   content: ''; position: absolute; left: 6.5px; top: 2.5px; width: 4px; height: 8px;
-  border: solid #fff; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
+  border: solid var(--on-accent); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg);
 }
 
 /* Reduced motion: keep everything readable and the bar honest, drop the movement. */
