@@ -105,7 +105,7 @@
 .loadingStage.done .loadingStageIcon { border-color: #FC8019; background: #FC8019; }
 .loadingStage.done .loadingStageIcon::after {
   content: ''; position: absolute; left: 7px; top: 4px; width: 5px; height: 9px;
-  border: solid #fff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  border: solid var(--on-accent); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
 .loadingStage.done .loadingStageIcon { animation: stageTickPop .35s ease-out; }
 @keyframes stageTickPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }

@@ -6,7 +6,7 @@
   border-radius: 14px;
   background: var(--orange-light);
   border: 1px solid var(--border);
-  color: var(--orange);
+  color: var(--accent-text);
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
@@ -14,6 +14,6 @@
 @media (hover: hover) {
   .emailLink:hover {
   background: var(--orange);
-  color: #fff;
+  color: var(--on-accent);
 }
 }

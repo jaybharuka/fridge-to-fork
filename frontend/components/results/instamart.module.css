@@ -28,7 +28,7 @@
 .skipped, .none { font-size: 13px; color: var(--swiggy-text-3); margin: 0; animation: rowSwap .18s ease-out; }
 @keyframes rowSwap { from { opacity: 0; } to { opacity: 1; } }
 .actions { display: flex; gap: 16px; margin-top: 10px; }
-.linkBtn { position: relative; background: none; border: none; padding: 4px 0; font-size: 13px; font-weight: 600; color: #FC8019; cursor: pointer; transition: opacity .15s ease, color .15s ease; }
+.linkBtn { position: relative; background: none; border: none; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--accent-text); cursor: pointer; transition: opacity .15s ease, color .15s ease; }
 .linkBtn:disabled { opacity: .5; cursor: not-allowed; }
 .linkBtn::after { content: ''; position: absolute; inset: -11px -8px; } /* 23px tall -> 45px hit area; 8px sideways fills half of the 16px gap between links */
 .linkBtn.muted { color: var(--swiggy-text-3); }
@@ -36,7 +36,7 @@
 
 .stepper { display: flex; align-items: center; gap: 2px; background: var(--swiggy-surface-2); border-radius: 10px; flex-shrink: 0; }
 .stepper button {
-  position: relative; width: 32px; height: 32px; background: none; border: none; color: #FC8019; cursor: pointer;
+  position: relative; width: 32px; height: 32px; background: none; border: none; color: var(--accent-text); cursor: pointer;
   display: flex; align-items: center; justify-content: center; /* centers the Minus/Plus icon (was a lone text glyph, which didn't need this) */
   transition: color .15s ease, transform .1s ease;
 }
@@ -51,7 +51,7 @@
   background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: 12px; cursor: pointer; color: inherit;
   transition: border-color .15s ease, background-color .15s ease, transform .1s ease;
 }
-.option.on { border-color: #FC8019; background: var(--orange-light); animation: optionPick .25s ease-out; }
+.option.on { border-color: var(--accent-ui); background: var(--orange-light); animation: optionPick .25s ease-out; }
 .option:disabled { opacity: .45; cursor: not-allowed; }
 .option:active:not(:disabled) { transform: scale(.98); }
 .option .thumb, .option .thumbFallback { width: 40px; height: 40px; border-radius: 8px; font-size: 16px; }
@@ -64,7 +64,7 @@
 .sectionLabel { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--swiggy-text-3); margin: 16px 0 12px 0; }
 
 .primary {
-  width: 100%; padding: 16px; margin-top: 20px; background: #FC8019; color: #fff; font-size: 16px; font-weight: 700;
+  width: 100%; padding: 16px; margin-top: 20px; background: #FC8019; color: var(--on-accent); font-size: 16px; font-weight: 700;
   border: none; border-radius: 14px; cursor: pointer; transition: background .15s ease, transform .15s ease, opacity .15s ease;
 }
 @media (hover: hover) {
@@ -99,7 +99,7 @@
 .centered { text-align: center; padding: 8px 0; animation: paneIn .25s ease-out; }
 .bigIcon { width: 44px; height: 44px; margin: 8px auto 12px auto; display: block; animation: bigIconPop .35s ease-out; }
 .bigIcon.ok { color: var(--success-text); }
-.bigIcon.warnIcon { color: #FC8019; }
+.bigIcon.warnIcon { color: var(--accent-ui); }
 .bigIcon.bad { color: var(--red-text); }
 .outcomeTitle { font-size: 18px; font-weight: 700; color: var(--swiggy-text); margin: 0 0 6px 0; }
 .outcomeBody { font-size: 14px; line-height: 1.5; color: var(--swiggy-text-2); margin: 0 0 8px 0; }
@@ -110,7 +110,7 @@
 @keyframes paneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes bigIconPop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 
-.row.focused { border-color: #FC8019; box-shadow: 0 0 0 1px #FC8019 inset; }
+.row.focused { border-color: var(--accent-ui); box-shadow: 0 0 0 1px var(--accent-ui) inset; }
 
 /* Payment choice + coupons (review step) */
 .payOptions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
@@ -119,8 +119,9 @@
   background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: 12px;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.payOption.on { border-color: #FC8019; background: var(--orange-light); animation: optionPick .25s ease-out; }
-.payOption input { accent-color: #FC8019; width: 18px; height: 18px; flex-shrink: 0; }
+.payOption.on { border-color: var(--accent-ui); background: var(--orange-light); animation: optionPick .25s ease-out; }
+.option.on .meta, .payOption.on .meta { color: var(--swiggy-text-2); } /* muted grey is 3.9:1 on the dark orange tint */
+.payOption input { accent-color: var(--accent-ui); width: 18px; height: 18px; flex-shrink: 0; }
 .payText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .payLabel { font-size: 14px; font-weight: 600; color: var(--swiggy-text); }
 
@@ -129,11 +130,11 @@
 .couponOff { opacity: .6; }
 .couponBody { flex: 1; min-width: 0; }
 .couponTitle { font-size: 14px; font-weight: 600; color: var(--swiggy-text); margin: 0; }
-.couponCode { margin-left: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #FC8019; border: 1px dashed rgba(252,128,25,0.6); border-radius: 6px; }
+.couponCode { margin-left: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--accent-text); border: 1px dashed rgba(252,128,25,0.6); border-radius: 6px; }
 .couponWhy { font-size: 12px; color: var(--red-text); margin: 4px 0 0 0; animation: bannerIn .2s ease-out; }
 .couponBtn {
-  position: relative; flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; color: #FC8019; background: transparent;
-  border: 1px solid #FC8019; border-radius: 10px; cursor: pointer;
+  position: relative; flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; color: var(--accent-text); background: transparent;
+  border: 1px solid var(--accent-ui); border-radius: 10px; cursor: pointer;
   transition: color .15s ease, border-color .15s ease, background-color .15s ease, transform .1s ease;
 }
 .couponBtn::after { content: ''; position: absolute; inset: -6px -4px; } /* 32px -> 44px hit area */
@@ -141,7 +142,7 @@
 .couponBtn:active:not(:disabled) { transform: scale(.94); }
 /* "+ Add" -> "✓ Added" (InstamartSearchBox) and coupon "Apply" -> "Applied" (CouponSection) both land here: a
    quick celebratory pop + fill so the confirmation actually reads as a state change, not a silent label swap. */
-.couponBtn.added, .couponBtn.applied { background: #FC8019; color: #fff; animation: confirmPop .3s ease-out; }
+.couponBtn.added, .couponBtn.applied { background: #FC8019; color: var(--on-accent); animation: confirmPop .3s ease-out; }
 .couponBtn.busy { animation: busyPulse 1s ease-in-out infinite; }
 @keyframes confirmPop { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes busyPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
@@ -166,10 +167,10 @@
 .orderRow .meta { margin: 0; overflow-wrap: anywhere; }
 .orderRow .chip { align-self: flex-start; max-width: 100%; margin-top: 4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; border-radius: 10px; }
 .chip { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-.chipLive { color: #FC8019; background: rgba(252,128,25,0.12); }
+.chipLive { color: var(--accent-text); background: rgba(252,128,25,0.12); }
 .chipDone { color: var(--success-text); background: rgba(46,204,113,0.12); }
 .chipBad { color: var(--red-text); background: rgba(255,107,107,0.12); }
-.backBtn { position: relative; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 8px -4px; padding: 4px 4px; background: none; border: none; color: #FC8019; font-size: 13px; font-weight: 600; cursor: pointer; }
+.backBtn { position: relative; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 8px -4px; padding: 4px 4px; background: none; border: none; color: var(--accent-text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .backBtn::after { content: ''; position: absolute; inset: -8px -4px; } /* ~28px -> 44px hit area */
 .backBtn svg { width: 16px; height: 16px; }
 .statusCard { display: flex; align-items: flex-start; gap: 14px; padding: 16px; margin-bottom: 16px; background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: 16px; }
@@ -220,7 +221,7 @@ select.input { appearance: auto; }
 .cartVariants { font-size: 12px; color: var(--swiggy-text-3); margin: 2px 0 0 0; }
 .strike { text-decoration: line-through; color: var(--swiggy-text-3); margin-right: 6px; }
 .progressTrack { height: 6px; border-radius: 999px; background: var(--swiggy-border); margin: 10px 0 2px 0; overflow: hidden; }
-.progressBar { height: 100%; border-radius: 999px; background: #FC8019; transition: width .6s ease; }
+.progressBar { height: 100%; border-radius: 999px; background: var(--accent-ui); transition: width .6s ease; }
 
 /* "Looking for something else?" search (picking screen). Same surface as the rest of the sheet. */
 .searchBox { margin-bottom: 4px; }
@@ -235,7 +236,7 @@ select.input { appearance: auto; }
 .searchClear { position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: none; border: none; color: var(--swiggy-text-2); cursor: pointer; flex-shrink: 0; }
 .searchClear::after { content: ''; position: absolute; inset: -8px; } /* 28px -> 44px hit area */
 .searchClear svg { width: 15px; height: 15px; }
-.searchGo { position: relative; flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; color: #fff; background: #FC8019; border: none; border-radius: 10px; cursor: pointer; }
+.searchGo { position: relative; flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; color: var(--on-accent); background: #FC8019; border: none; border-radius: 10px; cursor: pointer; }
 .searchGo::after { content: ''; position: absolute; inset: -7px -4px; } /* 31px -> 45px hit area */
 .searchGo:disabled { opacity: .4; cursor: not-allowed; }
 .searchNote { margin: 10px 0 0 0; font-size: 13px; color: var(--swiggy-text-2); }

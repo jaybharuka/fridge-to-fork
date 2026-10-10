@@ -2,13 +2,13 @@
 
 .trigger {
   position: relative; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer;
-  border-radius: 50%; color: var(--orange); background: var(--orange-light); border: 1px solid var(--orange-border);
+  border-radius: 50%; color: var(--accent-ui); background: var(--orange-light); border: 1px solid var(--orange-border);
   transition: background .2s ease, transform .15s ease;
 }
 .trigger svg { width: 18px; height: 18px; }
-.triggerOpen { background: var(--orange-border); }
+.triggerOpen { background: var(--orange-border); color: var(--accent-text); } /* the icon needs the darker orange on the stronger tint */
 @media (hover: hover) {
-  .trigger:hover { background: var(--orange-border); }
+  .trigger:hover { background: var(--orange-border); color: var(--accent-text); }
 }
 .trigger:active { transform: scale(.96); }
 .trigger::after { content: ''; position: absolute; inset: -2px; } /* 40px -> 44px hit area */

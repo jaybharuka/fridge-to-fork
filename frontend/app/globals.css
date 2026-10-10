@@ -15,6 +15,10 @@
   /* Accessible variants for text, icons and focus (docs/ui-defaults.md): the brand green/red/orange fills stay as they are. */
   --success-text: #1B7A43;   /* 4.9:1 on every light surface and the green tint */
   --red-text: #C41E1E;       /* 5.2:1 on every light surface and the red tints */
+  --on-accent: #1A1A1A;       /* text and icons on an orange fill: 6.83:1 on #FC8019, 5.60:1 on --orange-dark (white was 2.55:1) */
+  --accent-text: #A5530F;     /* orange text and links on light: 4.6 to 5.5:1 on white, the greys and the orange tints */
+  --accent-text-hover: #8F4609;
+  --accent-ui: #D46C15;       /* orange icons, borders and marks that need 3:1 on light (brand orange is 2.3 to 2.6:1 there) */
   --focus-ring: #D46C15;     /* 3.2:1 on white, the grey surfaces and the orange tint (brand orange is 2.3 to 2.6:1 there) */
   --border-control: #8E8E8E; /* 3:1 against both sides of a field boundary (the hairline --border is 1.2:1) */
   --press-overlay: rgba(0,0,0,0.07);
@@ -129,6 +133,10 @@
   --bg: #0F0F0F;
   --success-text: #2ECC71;
   --red-text: #FF8F8F;
+  --on-accent: #1A1A1A;
+  --accent-text: #FC8019;
+  --accent-text-hover: #E8700A;
+  --accent-ui: #FC8019;
   --focus-ring: #FC8019;
   --border-control: #6E6E6E;
   --press-overlay: rgba(255,255,255,0.10);
@@ -252,7 +260,7 @@ svg.lucide { width:1em; height:1em; display:inline-block; vertical-align:middle;
   z-index: 1000;
   padding: 12px 20px;
   background: var(--orange);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   font-size: 14px;
   border-radius: 0 0 10px 0;

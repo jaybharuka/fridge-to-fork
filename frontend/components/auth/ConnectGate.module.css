@@ -15,7 +15,7 @@
 .cta {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 52px; padding: 0 28px; border-radius: 14px; text-decoration: none;
-  background: var(--orange); color: #fff; font-size: 16px; font-weight: 700;
+  background: var(--orange); color: var(--on-accent); font-size: 16px; font-weight: 700;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 @media (hover: hover) {
