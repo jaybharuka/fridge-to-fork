@@ -8,6 +8,7 @@ import { useProductMatches } from '@/hooks/useInstamartProducts';
 import { useSelectedAddressId } from '@/lib/addressStore';
 import { formatInr, topAvailable } from '@/lib/instamart';
 import { keyOf, type CacheEntry } from '@/lib/searchCache';
+import { COUNT_UP_MS, countUpValue, prefersReducedMotion } from '@/lib/motion';
 import { Card } from '@/components/ui/Card';
 import { ProductThumb } from './ProductThumb';
 import styles from './IngredientChecklistCard.module.css';
@@ -60,18 +61,22 @@ function ProductMatch({ ingredient, entry, onOpen }: { ingredient: string; entry
 // from animateStatNumbers() (templates/index.html:3664-3678). Re-runs
 // whenever `target` changes (i.e. every toggle), matching the original
 // re-calling animateStatNumbers() on every buildRecipeStatsHtml() rebuild.
+//
+// 2026-11: 600ms -> COUNT_UP_MS (350, inside the 400ms results budget), and no counting at all under prefers-reduced-motion:
+// the final number is there from the first paint (a CSS media query cannot stop a script-driven count).
 function StatNumber({ target, className }: { target: number; className?: string }) {
-  const [value, setValue] = useState(0);
+  const reduced = prefersReducedMotion();
+  const [value, setValue] = useState(reduced ? target : 0);
 
   useEffect(() => {
+    if (reduced) return; // shown straight from `target` below: no counting, no extra render
+    // (the tab-visibility safety net below is part of the animated path only)
     let raf = 0;
-    const duration = 600;
+    const duration = COUNT_UP_MS;
     const start = performance.now();
     function tick(now: number) {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(eased * target));
-      if (progress < 1) raf = requestAnimationFrame(tick);
+      setValue(countUpValue(now - start, target, duration));
+      if (now - start < duration) raf = requestAnimationFrame(tick);
     }
     raf = requestAnimationFrame(tick);
     // Safety net — confirmed live (2026-10-01 investigation, React fiber
@@ -92,9 +97,9 @@ function StatNumber({ target, className }: { target: number; className?: string 
       cancelAnimationFrame(raf);
       clearTimeout(settle);
     };
-  }, [target]);
+  }, [target, reduced]);
 
-  return <span className={className}>{value}</span>;
+  return <span className={className}>{reduced ? target : value}</span>;
 }
 
 // Ported from templates/index.html:3231-3261 (renderRecipeChecklistCard
