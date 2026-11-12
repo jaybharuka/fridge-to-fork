@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
 import { COUNT_UP_MS, countUpValue, prefersReducedMotion } from './motion.ts';
 
-const css = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+const css = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const g = globalThis as { window?: unknown };
 
 describe('prefersReducedMotion', () => {
@@ -47,6 +47,21 @@ describe('countUpValue', () => {
 
 // Guards on the stylesheets, so a later edit cannot quietly break the motion rules in docs/ui-defaults.md.
 describe('motion rules in the stylesheets', () => {
+  it('the headline glint is dark theme only, only when motion is allowed, and never hides the title otherwise', () => {
+    const src = css('../components/landing/landing.module.css');
+    const at = src.indexOf('animation: heroGlint');
+    assert.ok(at > 0, 'heroGlint animation exists');
+    const before = src.slice(0, at);
+    assert.ok(before.lastIndexOf('@media (prefers-reduced-motion: no-preference)') > before.lastIndexOf('}\n}'), 'animation sits inside the no-preference media block');
+    assert.ok(before.lastIndexOf('@supports') > -1);
+    // the one rule that animates is scoped to the dark theme, so the light title stays static
+    assert.ok(before.lastIndexOf(":global([data-theme='dark']) .heroTitle {") > before.lastIndexOf('}'), 'the animating rule is the dark-theme one');
+    assert.doesNotMatch(src, /data-theme='light'\]\) \.heroTitle \{ --hero-/);
+    // transparent text only ever appears together with that animation, inside the same guarded block
+    assert.equal(src.split('-webkit-text-fill-color: transparent').length - 1, 1);
+    assert.match(src, /animation: heroGlint[^;]*\b1 both;/, 'plays once');
+  });
+
   it('the scan wait lines never claim the scan is nearly done, and settle on the last line', () => {
     const src = readFileSync(new URL('../components/loading/PhotoScanScreen.tsx', import.meta.url), 'utf8');
     const list = /const PHOTO_SCAN_SUB_MESSAGES = \[([\s\S]*?)\];/.exec(src)?.[1] ?? '';
