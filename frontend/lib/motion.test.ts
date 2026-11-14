@@ -62,6 +62,30 @@ describe('motion rules in the stylesheets', () => {
     assert.match(src, /animation: heroGlint[^;]*\b1 both;/, 'plays once');
   });
 
+  it('a covered Results page pauses its endless loops and is not painted', () => {
+    const tsx = readFileSync(new URL('../components/results/Results.tsx', import.meta.url), 'utf8');
+    assert.match(tsx, /data-covered=\{fridgeVisible \? undefined : ''\}/, 'Results marks itself covered while the scan screen is up');
+    const results = css('../components/results/results.module.css');
+    assert.match(results, /:global\(\[data-covered\]\) \{ visibility: hidden; \}/);
+    assert.match(results, /:global\(\[data-covered\]\) \.fridgeSummaryHeader \{ visibility: visible; \}/);
+    // every endless loop in the loading UI is paused while covered
+    const planning = css('../components/loading/planning.module.css');
+    for (const sel of ['.hero', '.ring span', '.dots::after', '.barFill::after', '.stepActive .stepIcon']) {
+      assert.ok(planning.includes(`:global([data-covered]) ${sel}`), `planning: ${sel} paused while covered`);
+    }
+    assert.match(results, /:global\(\[data-covered\]\) \.skeletonBox,[\s\S]*?\.skelRow \{ animation-play-state: paused; \}/);
+    assert.match(css('../components/results/IngredientChecklistCard.module.css'), /:global\(\[data-covered\]\) \.matchLoading \{ animation-play-state: paused; \}/);
+  });
+
+  it('the scan line animates a transform, not top, and only hints will-change while scanning', () => {
+    const src = css('../components/loading/loading.module.css');
+    const frames = /@keyframes photoScanSweep \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? '';
+    assert.match(frames, /transform: translateY\(100%\)/);
+    assert.doesNotMatch(frames, /\btop:/, 'no layout property in the scan line keyframes');
+    assert.match(src, /\.photoScanLine:not\(\.stopped\) \{ will-change: transform, opacity; \}/);
+    assert.match(src, /@media \(prefers-reduced-motion: reduce\) \{ \.photoScanLine \{ display: none; \} \}/);
+  });
+
   it('the scan wait lines never claim the scan is nearly done, and settle on the last line', () => {
     const src = readFileSync(new URL('../components/loading/PhotoScanScreen.tsx', import.meta.url), 'utf8');
     const list = /const PHOTO_SCAN_SUB_MESSAGES = \[([\s\S]*?)\];/.exec(src)?.[1] ?? '';

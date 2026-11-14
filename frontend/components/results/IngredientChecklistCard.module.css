@@ -141,3 +141,6 @@
 /* Pressed feedback (touch screens have no hover): a subtle overlay (--press-overlay) or, on filled and photo controls, a slight darkening. */
 .row:active:not(:disabled),
 .match:active:not(:disabled) { background-image: linear-gradient(var(--press-overlay), var(--press-overlay)); }
+
+/* Covered by the photo scan screen (see results.module.css): the Instamart match placeholder must not shimmer unseen. */
+:global([data-covered]) .matchLoading { animation-play-state: paused; }

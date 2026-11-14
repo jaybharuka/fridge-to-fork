@@ -83,3 +83,12 @@
 }
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Covered by the photo scan screen (data-covered is set on the Results root): pause the endless loops and the bar's width
+   transition. See the rule in results.module.css. */
+:global([data-covered]) .hero,
+:global([data-covered]) .ring span,
+:global([data-covered]) .dots::after,
+:global([data-covered]) .barFill::after,
+:global([data-covered]) .stepActive .stepIcon { animation-play-state: paused; }
+:global([data-covered]) .barFill { transition: none; }

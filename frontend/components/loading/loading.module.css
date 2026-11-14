@@ -131,19 +131,29 @@
   flex-shrink: 0;
 }
 .fridgePhotoPreview { width: 100%; height: auto; display: block; border-radius: 20px; max-height: 55vh; object-fit: cover; }
+/* The scan line moves on the compositor: the element is a full-height, transparent box that slides by its own height
+   (translateY(100%)) and the 2px line is drawn at its top edge. Animating `top` instead re-ran layout and paint every frame
+   over the photo, its rounded clip and the large shadow. Same look and speed: the line still travels from the top edge to the
+   bottom edge in 2.4s. */
 .photoScanLine {
-  position: absolute; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(252, 128, 25, 0.85), transparent);
+  position: absolute; top: 0; left: 0; right: 0; height: 100%;
   animation: photoScanSweep 2.4s ease-in-out infinite;
   pointer-events: none; z-index: 2; transition: opacity .3s ease;
 }
+.photoScanLine::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(252, 128, 25, 0.85), transparent);
+}
+.photoScanLine:not(.stopped) { will-change: transform, opacity; } /* only while the scan runs */
 .photoScanLine.stopped { animation-play-state: paused; opacity: 0; }
 @keyframes photoScanSweep {
-  0%   { top: 0%;   opacity: 0; }
+  0%   { transform: translateY(0);    opacity: 0; }
   5%   { opacity: 1; }
   95%  { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
+  100% { transform: translateY(100%); opacity: 0; }
 }
+/* Reduced motion: no line at all (it was not visible under reduced motion before either; screenshots match). */
+@media (prefers-reduced-motion: reduce) { .photoScanLine { display: none; } }
 .photoScanThumbStrip { display: none; gap: 8px; justify-content: center; margin-top: 12px; }
 .photoScanThumbStrip.show { display: flex; }
 .scanThumb {
