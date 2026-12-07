@@ -134,3 +134,9 @@ describe('useScanStream reducer — a step2/complete sequence arriving after a s
     assert.equal(state.scanOutcome, null);
   });
 });
+
+it('RESTORE brings the cooking steps back, and has none when the stash had none', () => {
+  const base = { type: 'RESTORE' as const, recommendedMeal: 'Poha', reasoning: '', checklist: [], topUpSuggestions: [] };
+  assert.deepEqual(reducer(initialState, { ...base, cookingSteps: ['Rinse.'] }).cookingSteps, ['Rinse.']);
+  assert.deepEqual(reducer(initialState, base).cookingSteps, []);
+});

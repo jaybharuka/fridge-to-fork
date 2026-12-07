@@ -36,8 +36,9 @@ export function CouponSection({ coupons, appliedCoupon, couponBusy, disabled, ed
       <ul className={styles.coupons}>
         {coupons.items.map(c => {
           const isApplied = c.applied === true || appliedCoupon?.code.toLowerCase() === c.code.toLowerCase();
+          const unavailable = !c.applicable && !isApplied;
           return (
-            <li key={c.code} className={`${styles.coupon} ${!c.applicable && !isApplied ? styles.couponOff : ''}`}>
+            <li key={c.code} className={`${styles.coupon} ${unavailable ? styles.couponOff : ''}`}>
               <div className={styles.couponBody}>
                 <p className={styles.couponTitle}>
                   {c.title}
@@ -53,14 +54,18 @@ export function CouponSection({ coupons, appliedCoupon, couponBusy, disabled, ed
                   </details>
                 )}
               </div>
-              <button
-                type="button"
-                className={`${styles.couponBtn} ${isApplied ? styles.applied : ''} ${couponBusy === c.code ? styles.busy : ''}`}
-                disabled={disabled || !c.applicable || !!appliedCoupon || couponBusy !== null}
-                onClick={() => onApply(c.code)}
-              >
-                {isApplied ? 'Applied' : couponBusy === c.code ? 'Applying…' : 'Apply'}
-              </button>
+              {unavailable ? (
+                <span className={styles.couponTag}>Not applicable</span>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.couponBtn} ${isApplied ? styles.applied : ''} ${couponBusy === c.code ? styles.busy : ''}`}
+                  disabled={disabled || !!appliedCoupon || couponBusy !== null}
+                  onClick={() => onApply(c.code)}
+                >
+                  {isApplied ? 'Applied' : couponBusy === c.code ? 'Applying…' : 'Apply'}
+                </button>
+              )}
             </li>
           );
         })}

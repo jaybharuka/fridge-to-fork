@@ -43,7 +43,7 @@ def _ascii_safe(value) -> str:
     return str(value).encode("ascii", errors="backslashreplace").decode("ascii")
 
 
-from fridge_to_fork import db
+from fridge_to_fork import db, prompt_rules
 from fridge_to_fork.step1_fridge_vision import identify_ingredients
 from fridge_to_fork.step2_meal_planner import (
     classify_and_enrich_known_meal,
@@ -267,7 +267,13 @@ def _serialize_suggestion(s: MealSuggestion) -> dict:
     }
 
 
-def _run_plan_meals_stream(fridge, target_dish, servings, q: "queue.Queue") -> None:
+def _preference_kwargs(diet, spice) -> dict:
+    """`{"preferences": ...}` when the client chose something, else nothing, so a request without them is unchanged."""
+    preferences = prompt_rules.preferences_from(diet, spice)
+    return {"preferences": preferences} if preferences else {}
+
+
+def _run_plan_meals_stream(fridge, target_dish, servings, q: "queue.Queue", preferences=None) -> None:
     """
     Runs plan_meals_stream() (a blocking generator) on a background thread
     and forwards each ("partial"|"result", payload) item into `q`, so the
@@ -275,7 +281,8 @@ def _run_plan_meals_stream(fridge, target_dish, servings, q: "queue.Queue") -> N
     without blocking the event loop.
     """
     try:
-        for kind, payload in plan_meals_stream(fridge, target_dish=target_dish, servings=servings):
+        extra = {"preferences": preferences} if preferences else {}
+        for kind, payload in plan_meals_stream(fridge, target_dish=target_dish, servings=servings, **extra):
             q.put((kind, payload))
     except Exception as e:
         q.put(("error", e))
@@ -663,8 +670,11 @@ async def scan(
     target_dish: str | None = Form(None),
     mode: str | None = Form(None),
     servings: int = Form(2),
+    diet: str | None = Form(None),  # optional, comma-separated: veg, jain, eggless
+    spice: str | None = Form(None),  # optional: mild, medium, hot
 ):
     scan_mode = mode
+    pref_kwargs = _preference_kwargs(diet, spice)
     t_upload = time.time()
     # `file` is the legacy single-photo field (kept for backwards
     # compatibility); the multi-photo upload area sends up to 3 as
@@ -782,6 +792,7 @@ async def scan(
                 threading.Thread(
                     target=_run_plan_meals_stream,
                     args=(fridge, target_dish, servings, stream_queue),
+                    kwargs=pref_kwargs,
                     daemon=True,
                 ).start()
                 while True:
@@ -805,6 +816,7 @@ async def scan(
                                 asyncio.to_thread(
                                     generate_top_up_suggestions,
                                     fridge, plan.recommended_meal, plan.decision,
+                                    **pref_kwargs,
                                 )
                             )
                     elif kind == "error":
@@ -868,7 +880,7 @@ async def scan(
                     top_up_suggestions = await top_up_task
                 else:
                     top_up_suggestions = await asyncio.to_thread(
-                        generate_top_up_suggestions, fridge, plan.recommended_meal, plan.decision
+                        generate_top_up_suggestions, fridge, plan.recommended_meal, plan.decision, **pref_kwargs
                     )
                 print(f"[TIMING] top_up_call: {time.time() - t_topup:.2f}s")
                 print(f"[TOP_UP] Generated {len(top_up_suggestions)} suggestions: {_ascii_safe(top_up_suggestions)}")
@@ -923,7 +935,7 @@ async def scan(
                 if plan.recommended_meal is not None:
                     t_topup = time.time()
                     top_up_suggestions = await asyncio.to_thread(
-                        generate_top_up_suggestions, fridge, plan.recommended_meal, plan.decision
+                        generate_top_up_suggestions, fridge, plan.recommended_meal, plan.decision, **pref_kwargs
                     )
                     print(f"[TIMING] top_up_call: {time.time() - t_topup:.2f}s")
                     print(f"[TOP_UP] Generated {len(top_up_suggestions)} suggestions: {_ascii_safe(top_up_suggestions)}")
@@ -1022,6 +1034,9 @@ class ReplanRequest(BaseModel):
     # plan_meals() to actually generate a recipe for it.
     recipe_ingredients: list[ReplanRecipeIngredientIn] = []
     cooking_steps: list[str] = []
+    # Optional dietary preferences (see /api/scan); older clients send neither.
+    diet: list[str] = []
+    spice: str | None = None
 
 
 @app.post("/api/replan")
@@ -1036,6 +1051,8 @@ async def replan(body: ReplanRequest):
             for i in body.fridge_ingredients
         ]
     )
+
+    pref_kwargs = _preference_kwargs(body.diet, body.spice)
 
     if body.recipe_ingredients:
         meal = MealSuggestion(
@@ -1054,13 +1071,13 @@ async def replan(body: ReplanRequest):
         meal = classify_and_enrich_known_meal(meal, fridge)
         decision, reasoning = Decision.COOK, ""
     else:
-        plan = await asyncio.to_thread(plan_meals, fridge, target_dish=dish_name, servings=body.servings)
+        plan = await asyncio.to_thread(plan_meals, fridge, target_dish=dish_name, servings=body.servings, **pref_kwargs)
         meal = plan.recommended_meal
         if meal is None:
             raise HTTPException(502, "Could not plan this dish")
         decision, reasoning = plan.decision, plan.reasoning
 
-    top_up_suggestions = await asyncio.to_thread(generate_top_up_suggestions, fridge, meal, decision)
+    top_up_suggestions = await asyncio.to_thread(generate_top_up_suggestions, fridge, meal, decision, **pref_kwargs)
 
     return {
         "recommended_meal": meal.name,

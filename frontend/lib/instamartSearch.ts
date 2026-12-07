@@ -30,3 +30,9 @@ export function searchBoxCacheFor(addressId: string): ProductCache {
   }
   return cache;
 }
+
+/** Forget every cached match, so the next lookup asks Instamart again (a saved recipe must not show earlier prices). */
+export function clearProductCaches(): void {
+  caches.clear();
+  boxCaches.clear();
+}

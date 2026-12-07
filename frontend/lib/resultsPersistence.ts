@@ -10,6 +10,8 @@ export interface ResultsSnapshot {
   targetDish: string;
   servings: number;
   tab: 'order' | 'recipe';
+  /** Absent in a snapshot written before steps were kept. */
+  cookingSteps?: string[];
 }
 
 // A scan/recipe result lives only in useScanStream's in-memory reducer, so

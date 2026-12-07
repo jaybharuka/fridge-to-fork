@@ -22,6 +22,8 @@ import { Results } from '@/components/results/Results';
 import { Toast } from '@/components/results/Toast';
 import { showsPhotoScan } from '@/lib/scanView';
 import { landingAction } from '@/lib/landingAction';
+import { clearProductCaches } from '@/lib/instamartSearch';
+import { checklistFrom, stepsFrom, type SavedRecipe } from '@/lib/savedRecipes';
 
 const DEFAULT_SERVINGS = 2;
 
@@ -44,7 +46,7 @@ export default function Home() {
   const [restoredResults] = useState<ResultsSnapshot | null>(() => (restoredOrder ? null : consumeResultsSnapshot()));
 
   const [targetDish, setTargetDish] = useState(() => restoredResults?.targetDish ?? '');
-  const [servings, setServings] = useState(() => restoredResults?.servings ?? DEFAULT_SERVINGS);
+  const [servings, setServings] = useState(() => restoredOrder?.servings ?? restoredResults?.servings ?? DEFAULT_SERVINGS);
   const [tab, setTab] = useState<'order' | 'recipe'>(() => restoredResults?.tab ?? 'order');
   // Gates the handoff from PhotoScanScreen to Results. Deliberately NOT
   // derived from `phase`: the photo-scan screen goes up the instant Get
@@ -107,6 +109,18 @@ export default function Home() {
     setServings(DEFAULT_SERVINGS);
   }, [handleResetToLanding]);
 
+  // "Cook again": the saved checklist opens as results, with a fresh Instamart search and no earlier prices.
+  const handleOpenSaved = useCallback((recipe: SavedRecipe) => {
+    clearProductCaches();
+    photos.clear();
+    setServings(recipe.servings || DEFAULT_SERVINGS);
+    setTab('order');
+    setPhotoDetectionRevealed(false);
+    setRecipeDotDismissed(false);
+    restore({ recommendedMeal: recipe.title, reasoning: '', checklist: checklistFrom(recipe), topUpSuggestions: [], cookingSteps: stepsFrom(recipe) });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [photos, restore]);
+
   const handleTabChange = useCallback((next: 'order' | 'recipe') => {
     if (next === 'recipe') setRecipeDotDismissed(true);
     setTab(next);
@@ -159,8 +173,10 @@ export default function Home() {
       topUpSuggestions: state.topUpSuggestions,
       selectedTopUpNames,
       reopenOrderSheet: true,
+      servings,
+      cookingSteps: state.cookingSteps,
     });
-  }, [state.recommendedMeal, state.reasoning, state.checklist, state.topUpSuggestions]);
+  }, [state.recommendedMeal, state.reasoning, state.checklist, state.topUpSuggestions, state.cookingSteps, servings]);
 
   const handleResultCardConnectClick = useCallback(() => {
     savePendingOrder({
@@ -170,8 +186,10 @@ export default function Home() {
       topUpSuggestions: state.topUpSuggestions,
       selectedTopUpNames: [],
       reopenOrderSheet: false,
+      servings,
+      cookingSteps: state.cookingSteps,
     });
-  }, [state.recommendedMeal, state.reasoning, state.checklist, state.topUpSuggestions]);
+  }, [state.recommendedMeal, state.reasoning, state.checklist, state.topUpSuggestions, state.cookingSteps, servings]);
 
   useEffect(() => {
     if (!restoredOrder) return;
@@ -180,6 +198,7 @@ export default function Home() {
       reasoning: restoredOrder.reasoning,
       checklist: restoredOrder.checklist,
       topUpSuggestions: restoredOrder.topUpSuggestions,
+      cookingSteps: restoredOrder.cookingSteps,
     });
     setTab('order');
     if (restoredOrder.reopenOrderSheet) setOrderSheetOpen(true);
@@ -198,6 +217,7 @@ export default function Home() {
       reasoning: restoredResults.reasoning,
       checklist: restoredResults.checklist,
       topUpSuggestions: restoredResults.topUpSuggestions,
+      cookingSteps: restoredResults.cookingSteps,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -211,7 +231,7 @@ export default function Home() {
   useEffect(() => {
     snapshotToSaveRef.current =
       state.phase === 'results'
-        ? { recommendedMeal: state.recommendedMeal ?? '', reasoning: state.reasoning, checklist: state.checklist, topUpSuggestions: state.topUpSuggestions, targetDish, servings, tab }
+        ? { recommendedMeal: state.recommendedMeal ?? '', reasoning: state.reasoning, checklist: state.checklist, topUpSuggestions: state.topUpSuggestions, targetDish, servings, tab, cookingSteps: state.cookingSteps }
         : null;
   });
 
@@ -285,6 +305,7 @@ export default function Home() {
           photos={photos}
           onGetRecipe={handleGetRecipe}
           submitState="ready"
+          onOpenSaved={handleOpenSaved}
         />
       )}
 

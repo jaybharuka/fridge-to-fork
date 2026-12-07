@@ -28,7 +28,8 @@ Use this when briefing design work. Each rule was checked against the cited sour
 - Every control shows a keyboard focus ring. [WCAG 2.4.7, level AA] A solid 2px outline is the simplest way to meet 2.4.13, and it must have 3:1 against the surface behind it (the orange ring does on dark; on light the ring is `--focus-ring`, #D46C15, 3.5:1 on white). Never set `outline: none` without an equally visible replacement. [WCAG 2.4.13, 1.4.11]
 - Put hover effects inside `@media (hover: hover)` so touch screens never get a stuck hover. [MDN hover]
 - For hover and press feedback, Material uses an overlay: 8% for hover, 12% for focus and pressed. A reference value, not a requirement. [material-web md-sys-state]
-- Disabled: about 38% opacity for content and 12% for a filled container, and the control should really be disabled, not just dimmed. [material-web md-comp-filled-button]
+- Disabled controls: about 38% opacity for content and 12% for a filled container, and the control should really be disabled, not just dimmed. [material-web md-comp-filled-button]
+- Unavailable content the user still has to read (a coupon that does not apply, with its reason and terms) is not a disabled control: no opacity. Use `--text-muted` (4.5:1 or more), a different edge (dashed, no fill) and a text label such as "Not applicable", and leave out the button that cannot be used. [house rule, from WCAG 1.4.3 and 1.4.1]
 
 ## Motion
 - Small state changes 100 to 200ms, sheets and panels 250 to 400ms. Keep normal UI under 500ms (a house limit; Material allows up to 1000ms for full-screen moves). Linear progress bars are the exception. [Material 3 duration tokens]

@@ -8,9 +8,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGoToItems } from '@/hooks/useInstamartAddresses';
 import { useSelectedAddressId } from '@/lib/addressStore';
 import { formatInr } from '@/lib/instamart';
+import { cheaperOptions, type Swap } from '@/lib/budget';
 import { openOrders } from '@/lib/ordersUi';
 import { Sheet } from '@/components/ui/Sheet';
 import { AddressPicker } from './AddressPicker';
+import { BudgetSection } from './BudgetSection';
 import { ReportProblem } from './ReportProblem';
 import { InstamartOutcome } from './InstamartOutcome';
 import { estimateSubtotal, InstamartPicker } from './InstamartPicker';
@@ -57,6 +59,8 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
   const [addressOpen, setAddressOpen] = useState(false);
   const selectedAddressId = useSelectedAddressId();
   const panelRef = useRef<HTMLDivElement>(null);
+  // Held here, not in the review: switching an item rebuilds the cart, which remounts the review.
+  const [budget, setBudget] = useState('');
 
   // Start (or restart after connecting) the search each time the sheet opens.
   useEffect(() => {
@@ -95,6 +99,14 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
   const toggleTopUp = (name: string) => {
     if (selectedTopUps.has(name)) order.removeExtra(name);
     else void order.addExtra(name);
+  };
+
+  // The user tapped "Switch": same pick and cart build as doing it by hand in the picker, then a fresh review to confirm.
+  const switchTo = (swap: Swap) => {
+    const choices = { ...state.choices, [swap.ingredient]: { spinId: swap.to.spinId, quantity: swap.quantity } };
+    order.pick(swap.ingredient, swap.to.spinId);
+    order.setQuantity(swap.ingredient, swap.quantity);
+    void order.buildCart(state.review!.address.id!, selectionsFrom({ ...state, choices }));
   };
 
   const { count, amount } = estimateSubtotal(state.results, state.choices);
@@ -210,6 +222,17 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
               disabled={placing}
               onSelectPayment={order.selectPayment}
               onApplyCoupon={code => order.applyCoupon(state.review!.address.id!, code)}
+              budget={
+                <BudgetSection
+                  total={state.review.total}
+                  budget={budget}
+                  swaps={cheaperOptions(state.review.items, state.results, state.choices)}
+                  couponApplied={!!state.appliedCoupon}
+                  disabled={placing || state.couponBusy !== null || !state.review.address.id}
+                  onBudgetChange={setBudget}
+                  onSwitch={switchTo}
+                />
+              }
             />
             <button
               type="button"

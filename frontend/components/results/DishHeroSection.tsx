@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { resolveDishHeroImage } from '@/lib/dishHeroImage';
 import styles from './results.module.css';
 
@@ -16,6 +16,8 @@ interface DishHeroSectionProps {
    *  call: the search already ran for the picker). Only ever an upgrade over the stock waterfall photo below; never
    *  fetched for this component's own sake, and null for anyone who hasn't opened the order sheet. */
   swiggyImageUrl?: string | null;
+  /** Control shown in the photo's top corner (the save button). */
+  action?: ReactNode;
 }
 
 // Ported from templates/index.html:1980-1987 (markup), 1078-1157 (CSS),
@@ -29,6 +31,7 @@ export function DishHeroSection({
   cookTime,
   fetchYoutubeFirstThumbnail,
   swiggyImageUrl,
+  action,
 }: DishHeroSectionProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -97,6 +100,7 @@ export function DishHeroSection({
           />
         )}
         <div className={styles.dishHeroGradient} />
+        {action}
         <div className={styles.dishHeroOverlay}>
           <h1 className={styles.dishHeroName}>{dishName}</h1>
           <p className={styles.dishHeroMeta}>

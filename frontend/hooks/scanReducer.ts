@@ -93,6 +93,7 @@ export type Action =
       reasoning: string;
       checklist: ChecklistItem[];
       topUpSuggestions: TopUpSuggestion[];
+      cookingSteps?: string[];
     }
   // Picking an already-known suggestion (Meal Suggestions card click) —
   // instant, local, no network call for the checklist itself.
@@ -322,12 +323,10 @@ export function reducer(state: ScanState, action: Action): ScanState {
     case 'RESET':
       return initialState;
 
-    // Rehydrates just enough of the Order tab (checklist + top-up
-    // suggestions) to reopen the order sheet after the full-page OAuth
-    // redirect — see lib/pendingOrder.ts. Recipe tab content (cooking
-    // steps, suggestions) intentionally isn't restored: it was never
-    // persisted, since the user's goal here is finishing the order, not
-    // rereading the recipe.
+    // Rehydrates the Order tab (checklist + top-up suggestions) and the cooking
+    // steps: after the OAuth redirect (lib/pendingOrder.ts), on returning to the
+    // page (lib/resultsPersistence.ts) and when a saved recipe is reopened.
+    // The other meal suggestions are not restored.
     case 'RESTORE':
       return {
         ...initialState,
@@ -338,6 +337,7 @@ export function reducer(state: ScanState, action: Action): ScanState {
         reasoning: action.reasoning,
         checklist: action.checklist,
         topUpSuggestions: action.topUpSuggestions,
+        cookingSteps: action.cookingSteps ?? [],
         awaitingChoice: true,
         recipeTabUnlocked: true,
       };

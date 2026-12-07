@@ -9,6 +9,10 @@ export interface PendingOrderRestore {
   topUpSuggestions: TopUpSuggestion[];
   selectedTopUpNames: string[];
   reopenOrderSheet: boolean;
+  /** The quantities are scaled to this many people (absent in a stash written before it was added). */
+  servings?: number;
+  /** Kept so a recipe saved after the redirect is complete. */
+  cookingSteps?: string[];
 }
 
 // Bridges the full-page OAuth redirect (/auth/login -> Swiggy -> /auth/callback

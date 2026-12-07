@@ -491,7 +491,8 @@ def _build_text_clients() -> list[tuple[str, genai.Client]]:
 
 def _fallback_meal_plan(
     fridge: FridgeContents,
-    target_dish: Optional[str] = None
+    target_dish: Optional[str] = None,
+    preferences: Optional[prompt_rules.Preferences] = None,
 ) -> MealPlan:
     """Return sensible defaults when Google API quota is exceeded."""
     if target_dish:
@@ -515,7 +516,11 @@ def _fallback_meal_plan(
             # Generic fallback shopping list for an unknown target dish
             core = ["flour", "oil", "salt", "spices", "one fresh vegetable"]
 
-        missing = [it for it in core if not any(it.split()[0].lower() in ing.name.lower() for ing in fridge.ingredients)]
+        missing = [
+            it for it in core
+            if not prompt_rules.breaks(preferences, it)
+            and not any(it.split()[0].lower() in ing.name.lower() for ing in fridge.ingredients)
+        ]
 
         suggestions = [
             MealSuggestion(
@@ -549,7 +554,7 @@ def _fallback_meal_plan(
         )
         
         suggestions = []
-        if has_eggs and has_bread:
+        if has_eggs and has_bread and not prompt_rules.breaks(preferences, "egg"):
             suggestions.append(MealSuggestion(
                 name="Egg Toast", description="Quick breakfast.",
                 can_cook_now=True, missing_ingredients=[], cuisine="Simple", prep_time_minutes=10,
@@ -829,7 +834,9 @@ def _call_text_model_with_retry_stream(client: genai.Client, model: str, prompt:
 
 
 @prompt_rules.styled
-def _build_plan_prompt(fridge: FridgeContents, target_dish: Optional[str], servings: int) -> str:
+def _build_plan_prompt(
+    fridge: FridgeContents, target_dish: Optional[str], servings: int, preferences: Optional[prompt_rules.Preferences] = None
+) -> str:
     ingredient_list = "\n".join(
         f"- {ing.name}" + (f" ({ing.quantity})" if ing.quantity else "")
         for ing in fridge.ingredients
@@ -842,13 +849,15 @@ def _build_plan_prompt(fridge: FridgeContents, target_dish: Optional[str], servi
         servings_half = int(servings_half)
 
     if target_dish:
-        return _TARGET_DISH_PROMPT.format(
+        prompt = _TARGET_DISH_PROMPT.format(
             ingredient_list=ingredient_list, target_dish=target_dish,
             servings=servings, servings_half=servings_half,
         )
-    return _PROMPT_TEMPLATE.format(
-        ingredient_list=ingredient_list, servings=servings, servings_half=servings_half
-    )
+    else:
+        prompt = _PROMPT_TEMPLATE.format(
+            ingredient_list=ingredient_list, servings=servings, servings_half=servings_half
+        )
+    return f"{prompt.rstrip()}\n\n{preferences.rule}" if preferences else prompt
 
 
 def plan_meals_stream(
@@ -858,6 +867,7 @@ def plan_meals_stream(
     model: str | None = None,
     client: Optional[genai.Client] = None,
     servings: int = 2,
+    preferences: Optional[prompt_rules.Preferences] = None,
 ):
     """
     Streaming counterpart of plan_meals(): same model fallback chain,
@@ -868,7 +878,7 @@ def plan_meals_stream(
     unchanged from plan_meals() — only the delivery timing differs.
     """
     clients = [("injected", client)] if client is not None else _build_text_clients()
-    prompt = _build_plan_prompt(fridge, target_dish, servings)
+    prompt = _build_plan_prompt(fridge, target_dish, servings, preferences)
     chain = _dedupe([model, *TEXT_MODEL_FALLBACK_CHAIN]) if model else TEXT_MODEL_FALLBACK_CHAIN
 
     # Model-first/key-second, same reasoning as vision's
@@ -893,7 +903,7 @@ def plan_meals_stream(
                     break
 
     console.print("[yellow][WARNING] All Gemini text models quota exhausted, using fallback[/yellow]")
-    yield ("result", _enrich_recipe_ingredients(_fallback_meal_plan(fridge, target_dish), fridge))
+    yield ("result", _enrich_recipe_ingredients(_fallback_meal_plan(fridge, target_dish, preferences), fridge))
 
 
 def plan_meals(
@@ -903,6 +913,7 @@ def plan_meals(
     model: str | None = None,
     client: Optional[genai.Client] = None,
     servings: int = 2,
+    preferences: Optional[prompt_rules.Preferences] = None,
 ) -> MealPlan:
     """
     Suggest meals and decide cook-vs-order given fridge contents.
@@ -933,7 +944,7 @@ def plan_meals(
     fallback chain before giving up and returning a local fallback plan.
     """
     for kind, payload in plan_meals_stream(
-        fridge, target_dish=target_dish, model=model, client=client, servings=servings
+        fridge, target_dish=target_dish, model=model, client=client, servings=servings, preferences=preferences
     ):
         if kind == "result":
             return payload
@@ -1035,6 +1046,7 @@ def generate_top_up_suggestions(
     meal: MealSuggestion,
     decision: Decision,
     model: str | None = None,
+    preferences: Optional[prompt_rules.Preferences] = None,
 ) -> list[dict]:
     """
     Suggest 3 small upsell items (Instamart or Swiggy Food) that would
@@ -1053,12 +1065,15 @@ def generate_top_up_suggestions(
 
     ingredient_list = ", ".join(ing.name for ing in fridge.ingredients) or "(nothing detected)"
     missing_ingredients = ", ".join(meal.missing_ingredients) if meal and meal.missing_ingredients else "(none)"
-    prompt = prompt_rules.append_rule(_TOP_UP_PROMPT.format(
+    prompt = _TOP_UP_PROMPT.format(
         meal_name=meal.name if meal else "this meal",
         ingredient_list=ingredient_list,
         missing_ingredients=missing_ingredients,
         decision=decision.value,
-    ))
+    )
+    if preferences:
+        prompt = f"{prompt.rstrip()}\n\n{preferences.rule}"
+    prompt = prompt_rules.append_rule(prompt)
 
     chain = _dedupe([model, *TEXT_MODEL_FALLBACK_CHAIN]) if model else TEXT_MODEL_FALLBACK_CHAIN
 
