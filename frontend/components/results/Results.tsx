@@ -136,7 +136,10 @@ export function Results({
   }
 
   return (
-    <div>
+    // data-covered: PhotoScanScreen is on top of this page (it is mounted early so the thumbnail is already in place for the
+    // crossfade). A covered screen must not animate or paint: see the [data-covered] rules in results.module.css,
+    // planning.module.css and IngredientChecklistCard.module.css.
+    <div data-covered={fridgeVisible ? undefined : ''}>
       {/* The skeletons this covers (ChecklistSkeleton/ChoiceSkeleton) are
           aria-hidden — without this, a screen-reader user gets total
           silence for the several seconds step2 is still streaming. */}

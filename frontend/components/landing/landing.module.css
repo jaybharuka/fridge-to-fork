@@ -15,6 +15,32 @@
 :global([data-theme='light']) .heroTitle { color: rgba(0, 0, 0, 0.9); }
 :global([data-theme='light']) .heroSub { color: var(--text-secondary); }
 
+/* Headline glint: one pass of an orange highlight across the title, then it rests in the normal text colour. The idea comes
+   from React Bits "ShinyText" (reactbits.dev, MIT + Commons Clause, David Haz); no React Bits source is copied. This is plain
+   CSS with no JS, so the title is server-rendered, readable at once, and costs 0 bytes of script.
+   - Dark theme only: on light the mid-sweep blend turned a muddy brown, so the light title stays static.
+   - Contrast: every colour in the gradient is either the title ink or the glint, and both clear 4.5:1 on the dark page
+     (white ink, #FC8019 glint), so any frame, and any blend of the two, stays readable.
+   - The text is only made transparent (to show the gradient) inside @supports, only in the dark theme and only when motion is
+     allowed. Light theme, reduced motion, forced colours and old browsers keep the plain colour above.
+   - The gradient is 250% wide, so at both ends of the animation the visible window is solid ink: it starts and ends plain. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :global([data-theme='dark']) .heroTitle {
+      --hero-ink: rgba(255, 255, 255, 0.95);
+      --hero-glint: #FC8019;
+      background-image: linear-gradient(100deg, var(--hero-ink) 0%, var(--hero-ink) 38%, var(--hero-glint) 50%, var(--hero-ink) 62%, var(--hero-ink) 100%);
+      background-size: 250% 100%;
+      background-position: 100% 0;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: heroGlint 1.4s cubic-bezier(0.2, 0, 0, 1) 0.25s 1 both;
+    }
+  }
+}
+@keyframes heroGlint { to { background-position: 0% 0; } }
+
 /* Dish input — templates/index.html:219-242. Phase 2 (2026-09): rebuilt on tokens (var(--bg-secondary)/var(--border)/
    var(--text-primary), all theme-aware already) instead of a separate hardcoded-dark + :global([data-theme='light'])
    override pair — the audit found this exact duplicate-theming pattern (one CSS variable system used everywhere else,

@@ -18,18 +18,17 @@ import styles from './loading.module.css';
 // notice too, but the backend now ends a scan at 60s with an error card.)
 const SOFT_NOTICE_MS = 60000;
 
-// Ported from templates/index.html:2415-2419 (PHOTO_SCAN_SUB_MESSAGES),
-// extended to cover a full 60s before the soft notice without visibly
-// looping — deliberately says nothing about the tech stack: users care
-// what it's doing for them, not what's doing it.
+// Ported from templates/index.html:2415-2419 (PHOTO_SCAN_SUB_MESSAGES) —
+// deliberately says nothing about the tech stack: users care what it's doing
+// for them, not what's doing it. 2026-11: no line claims the scan is nearly
+// done ("almost there", "a few more seconds") because a scan runs 15 to 60s and
+// the screen has no signal for how close it is. The list no longer wraps to the
+// first line either: it settles on the last one, which says how long a scan can take.
 const PHOTO_SCAN_SUB_MESSAGES = [
   'Reading shelf by shelf',
   'Checking every corner of your fridge',
-  'Making sure nothing gets missed',
-  'Almost done, double-checking the shelves',
-  'Cross-referencing what is inside',
-  'Just a few more seconds',
-  'Almost there, hang tight',
+  'Looking for small items and labels',
+  'Thorough scans can take up to a minute',
 ];
 const SUB_MESSAGE_INTERVAL_MS = 3500;
 const SUB_MESSAGE_FADE_MS = 300;
@@ -188,7 +187,7 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
     const interval = setInterval(() => {
       setSubFading(true);
       setTimeout(() => {
-        setSubIndex(i => (i + 1) % PHOTO_SCAN_SUB_MESSAGES.length);
+        setSubIndex(i => Math.min(i + 1, PHOTO_SCAN_SUB_MESSAGES.length - 1));
         setSubFading(false);
       }, SUB_MESSAGE_FADE_MS);
     }, SUB_MESSAGE_INTERVAL_MS);

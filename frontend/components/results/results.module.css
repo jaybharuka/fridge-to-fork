@@ -617,3 +617,16 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .ytThumbCard:active { transform: scale(0.98); }
 .fridgeLightboxClose:active { background: rgba(255, 255, 255, 0.28); }
 button.brand:active { opacity: 0.7; }
+
+/* Covered screens must not animate or paint (docs/ui-defaults.md). While PhotoScanScreen is on top, Results is mounted behind it
+   (so the thumbnail already sits in its final place for the crossfade) and sets data-covered on its root.
+   - visibility: hidden skips painting the page but keeps its layout, so nothing moves; the fridge header stays visible (it is
+     opacity 0 until the crossfade) so its thumbnail is ready to fade in.
+   - Only the endless loading loops are paused, here and in planning.module.css / IngredientChecklistCard.module.css. The short
+     entrance animations are left alone: they finish behind the overlay as before, so the reveal looks exactly the same.
+   When the overlay leaves, data-covered goes away and the paused loops simply carry on. */
+:global([data-covered]) { visibility: hidden; }
+:global([data-covered]) .fridgeSummaryHeader { visibility: visible; }
+:global([data-covered]) .tabLoadingDot,
+:global([data-covered]) .skeletonBox,
+:global([data-covered]) .skelRow { animation-play-state: paused; }
