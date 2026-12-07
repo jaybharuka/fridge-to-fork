@@ -617,3 +617,15 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .ytThumbCard:active { transform: scale(0.98); }
 .fridgeLightboxClose:active { background: rgba(255, 255, 255, 0.28); }
 button.brand:active { opacity: 0.7; }
+
+/* Save button on the dish photo: its own dark pill, so white text stays above 4.5:1 over any picture (8:1 or more). */
+.saveRecipe {
+  position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.72); color: #fff;
+  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.saveRecipe svg { width: 16px; height: 16px; }
+.saveRecipe[aria-pressed="true"] svg { color: #FC8019; }
+/* The photo behind can be any colour: a dark halo keeps the orange ring visible. */
+.saveRecipe:focus-visible { outline: 2px solid #FC8019; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(0,0,0,0.72); }
+.saveRecipe:active { background: rgba(0,0,0,0.88); }

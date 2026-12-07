@@ -69,7 +69,7 @@ export function useScanStream() {
   }, [guard]);
 
   const restore = useCallback(
-    (payload: { recommendedMeal: string; reasoning: string; checklist: ChecklistItem[]; topUpSuggestions: TopUpSuggestion[] }) => {
+    (payload: { recommendedMeal: string; reasoning: string; checklist: ChecklistItem[]; topUpSuggestions: TopUpSuggestion[]; cookingSteps?: string[] }) => {
       dispatch({ type: 'RESTORE', ...payload });
     },
     []

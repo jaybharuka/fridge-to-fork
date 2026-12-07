@@ -127,7 +127,11 @@
 
 .coupons { list-style: none; margin: 0 0 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .coupon { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: 12px; transition: opacity .2s ease; }
-.couponOff { opacity: .6; }
+/* Not applicable: muted colour, a dashed edge and a "Not applicable" label, never opacity, which pushed its text under 4.5:1. */
+.couponOff { background: transparent; border-style: dashed; }
+.couponOff .couponTitle, .couponOff .couponCode, .couponOff .couponWhy, .couponOff .terms { color: var(--swiggy-text-3); }
+.couponOff .couponCode { border-color: var(--swiggy-border); }
+.couponTag { flex-shrink: 0; padding: 4px 8px; font-size: 11px; font-weight: 700; color: var(--swiggy-text-3); border: 1px solid var(--swiggy-border); border-radius: 8px; }
 .couponBody { flex: 1; min-width: 0; }
 .couponTitle { font-size: 14px; font-weight: 600; color: var(--swiggy-text); margin: 0; }
 .couponCode { margin-left: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--accent-text); border: 1px dashed rgba(252,128,25,0.6); border-radius: 6px; }

@@ -21,6 +21,7 @@ import { FoodOrderSheet } from './FoodOrderSheet';
 import { InstamartOrderSheet } from './InstamartOrderSheet';
 import { RecipeStepsSection } from './RecipeStepsSection';
 import { YoutubeCarousel } from './YoutubeCarousel';
+import { SaveRecipeButton } from './SaveRecipeButton';
 import styles from './results.module.css';
 
 type ResultTab = 'order' | 'recipe';
@@ -167,6 +168,7 @@ export function Results({
               cookTime={cookTime}
               fetchYoutubeFirstThumbnail={fetchYoutubeFirstThumbnail}
               swiggyImageUrl={swiggyHeroImage?.dish === dishName ? swiggyHeroImage.url : null}
+              action={state.checklist.length > 0 && <SaveRecipeButton key={dishName} title={dishName} servings={servings} checklist={state.checklist} steps={state.cookingSteps} />}
             />
           </div>
         )}

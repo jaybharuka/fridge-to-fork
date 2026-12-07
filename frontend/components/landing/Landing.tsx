@@ -9,6 +9,8 @@ import { GetRecipeButton } from './GetRecipeButton';
 import { PhotoUploadArea } from './PhotoUploadArea';
 import { PopularDishes } from './PopularDishes';
 import { PreferenceChips } from './PreferenceChips';
+import { SavedRecipes } from './SavedRecipes';
+import type { SavedRecipe } from '@/lib/savedRecipes';
 import styles from './landing.module.css';
 
 interface LandingProps {
@@ -21,6 +23,7 @@ interface LandingProps {
   photos: UsePhotoUpload;
   onGetRecipe: () => void;
   submitState: 'ready' | 'loading';
+  onOpenSaved: (recipe: SavedRecipe) => void;
 }
 
 const HELP_ID = 'get-recipe-help';
@@ -36,6 +39,7 @@ export function Landing({
   photos,
   onGetRecipe,
   submitState,
+  onOpenSaved,
 }: LandingProps) {
   const action = landingAction(targetDish, photos.photos.length);
   return (
@@ -67,6 +71,7 @@ export function Landing({
         {!action.enabled && <p id={HELP_ID} className={styles.ctaHint}>{DISABLED_HELP}</p>}
         <div className="section-divider" />
         <PopularDishes onSelectDish={onTargetDishChange} />
+        <SavedRecipes onOpen={onOpenSaved} />
       </div>
     </>
   );
