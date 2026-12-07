@@ -45,6 +45,9 @@ Dish name and/or fridge photo
 - **Starts from a dish or a fridge.** Search for a dish (with live suggestions and a popular-dishes shelf), or photograph your fridge and let vision identify what is in it. You can do both.
 - **Builds a real recipe.** A dish name, cuisine, prep time, a fully quantified ingredient list scaled to your servings, numbered cooking steps and a how-to video.
 - **Knows what you have, and what you don't.** Pantry staples and anything the scan actually saw are marked as "have" by deterministic matching in Python, not by asking a model to guess. The result reads like "6 of 9 ingredients, 3 to order".
+- **Follows your food preferences.** Optional Veg, Jain (no onion or garlic), Eggless and spice level choices, remembered on the device and passed to recipes and top-up suggestions. The AI follows them, so still check the ingredients yourself.
+- **Watches your budget.** An optional budget on the Instamart cart review shows whether you are over or under, and offers cheaper options to switch to. Nothing is swapped unless you tap it.
+- **Lets you cook it again.** Save a recipe, with its ingredients and steps, to a "Cook again" list on this device (up to 20). No prices or cart data are kept.
 - **Orders what's missing.** The unchecked ingredients go through a staged Instamart flow, and the finished dish can go through a staged Swiggy Food flow. Neither flow lets a model pick tools or report success.
 - **Keeps you in control.** Nothing is added to a cart or ordered until you review the real cart and press place order. Order history and live tracking are one tap away.
 
@@ -88,16 +91,16 @@ The app is two deployables that talk to each other across origins.
 
 ## 3. The app, screen by screen
 
-**Landing.** A hero and two independent, optional routes joined by an "or": a dish search box with live suggestions, and a fridge card (up to three photos, camera or gallery) whose button, "Add a fridge photo", only adds the photo. Below them are a servings picker (1 to 8), one main button and a popular-dishes shelf. The button's label follows what was given: "Get recipe" for a dish, "Find dishes from my fridge" for photos alone, "Get recipe using my fridge" for both. It stays disabled, with a line saying why, until there is a dish or at least one photo, and a blank dish counts as empty. Photos are downscaled in the browser to at most 1200 px on the long edge and re-encoded as JPEG before upload, using native decoder downscaling where the browser supports it, which keeps memory use low for large phone photos. A dish with no photo works without a scan, and photos with no dish scan the fridge and suggest dishes.
+**Landing.** A hero and two independent, optional routes joined by an "or": a dish search box with live suggestions, and a fridge card (up to three photos, camera or gallery) whose button, "Add a fridge photo", only adds the photo. Optional food preference chips sit under the dish box. Below the two routes are a servings picker (1 to 8), one main button, a popular-dishes shelf and the "Cook again" list of saved recipes. The button's label follows what was given: "Get recipe" for a dish, "Find dishes from my fridge" for photos alone, "Get recipe using my fridge" for both. It stays disabled, with a line saying why, until there is a dish or at least one photo, and a blank dish counts as empty. Photos are downscaled in the browser to at most 1200 px on the long edge and re-encoded as JPEG before upload, using native decoder downscaling where the browser supports it, which keeps memory use low for large phone photos. A dish with no photo works without a scan, and photos with no dish scan the fridge and suggest dishes.
 
 **Scan and planning screens.** A full-screen photo scan screen shows the scan line, a progress bar and detected ingredients as they arrive. Recipe planning has its own progress view. Both are fed by Server-Sent Events from the backend (`progress`, `step1_partial` (a first look at the pass-1 ingredients while pass 2 still runs), `step1`, `step2`, `awaiting_user_choice`, `top_up`, `complete`, plus `auth_required` and `error`), and both can be backed out of. A stalled or failed scan lands on a clear, retryable error state.
 
-**Results.** A dish hero photo, a sticky summary bar ("6 of 9 ingredients, 3 to order"), and two tabs:
+**Results.** A dish hero photo with a Save button, a sticky summary bar ("6 of 9 ingredients, 3 to order"), and two tabs:
 
 - **Order** holds the ingredient checklist. Staples and fridge matches are pre-checked and labelled; tap any row to override. Each missing ingredient previews its real Instamart match. Below it are two equal choices, **Order missing items from Instamart** and **Order the dish from Swiggy**, with no AI "best choice" badge. Top Up suggestions, your usual Instamart items and a "Report a problem" path sit alongside.
 - **Recipe** holds the numbered method and a how-to video carousel.
 
-**Ordering sheets.** Both flows are bottom sheets driven by the real Swiggy cart: pick products or a dish (with variants and add-ons), review items and totals, choose cash on delivery or UPI, place the order, then follow it. Instamart and Food each have their own order history and live tracking sheet.
+**Ordering sheets.** Both flows are bottom sheets driven by the real Swiggy cart: pick products or a dish (with variants and add-ons), review items and totals (Instamart also takes an optional budget), choose cash on delivery or UPI, place the order, then follow it. Instamart and Food each have their own order history and live tracking sheet.
 
 **Header and account menu.** One control in the header opens the account menu: connection status, **Instamart orders**, **Food orders** (while Food ordering is enabled) and a light/dark theme switch. Every deep screen has a consistent back button. The app defaults to a dark theme and follows the stored or system preference.
 
@@ -240,7 +243,7 @@ fridge-to-fork/
 │   │                               # Command-line entry point and dry-run simulation
 │   └── swiggy_live_mcp.py          # Legacy stdio MCP stub, unused by the running app
 ├── templates/index.html            # Legacy vanilla-JS page. Retired, not served
-├── tests/                          # Backend tests (39 test files) and eval harnesses
+├── tests/                          # Backend tests (40 test files) and eval harnesses
 ├── scripts/                        # Developer scripts (SSE scan runner, live checks)
 ├── docs/                           # Design proposals and implementation plans
 ├── Dockerfile                      # Backend image
@@ -322,7 +325,7 @@ pytest --continue-on-collection-errors
 cd frontend && npm test
 ```
 
-**Backend.** `tests/` holds 39 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 21 test files (198 tests, all passing) cover the pure logic: scan state, image sizing, account menu, order polling, search, theme and a guard that keeps em dashes out of UI copy.
+**Backend.** `tests/` holds 40 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 25 test files (233 tests, all passing) cover the pure logic: scan state, image sizing, account menu, order polling, search, theme and a guard that keeps em dashes out of UI copy.
 
 **Known failures.** The backend suite is not fully green, and contributors should know before running it:
 
@@ -330,7 +333,7 @@ cd frontend && npm test
 - `tests/test_step3_order_router.py` fails at import (`order_dish_from_swiggy` no longer exists in `step3_order_router.py`).
 - 7 tests in `tests/test_step2_meal_planner.py` fail: their mocked Gemini responses no longer reach the planner, which falls through its model chain instead.
 
-The last full run was 703 passing, 7 failing and 2 collection errors. All three predate recent work and are stale tests, not known product bugs, but they are real and worth cleaning up. `--continue-on-collection-errors` lets the rest of the suite run past the two import failures.
+The last full run was 716 passing, 7 failing and 2 collection errors. All three predate recent work and are stale tests, not known product bugs, but they are real and worth cleaning up. `--continue-on-collection-errors` lets the rest of the suite run past the two import failures.
 
 ## 14. Deployment
 
