@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { formatInr, type AppliedCoupon, type CouponList, type InstamartReview as Review } from '@/lib/instamart';
 import { CouponSection } from './CouponSection';
 import { ProductThumb } from './ProductThumb';
@@ -26,10 +27,12 @@ interface ReviewProps {
   disabled: boolean;
   onSelectPayment: (key: string) => void;
   onApplyCoupon: (code: string) => void;
+  /** Budget check, shown right under the bill it is compared with. */
+  budget?: ReactNode;
 }
 
 /** The real Instamart cart, exactly as Swiggy will bill it. Items are read-only: editing goes back a step. */
-export function InstamartReview({ review, adjustments, coupons, appliedCoupon, couponBusy, paymentKey, disabled, onSelectPayment, onApplyCoupon }: ReviewProps) {
+export function InstamartReview({ review, adjustments, coupons, appliedCoupon, couponBusy, paymentKey, disabled, onSelectPayment, onApplyCoupon, budget }: ReviewProps) {
   const where = [review.address.label, review.address.text].filter(Boolean).join(', ');
   return (
     <div>
@@ -61,6 +64,8 @@ export function InstamartReview({ review, adjustments, coupons, appliedCoupon, c
         ))}
         <div className={styles.billTotal}><span>{review.totalLabel}</span><span>{review.total}</span></div>
       </div>
+
+      {budget}
 
       <p className={styles.sectionLabel}>Pay with</p>
       <div role="radiogroup" aria-label="Payment method" className={styles.payOptions}>
