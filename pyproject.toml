@@ -12,7 +12,9 @@ dependencies = [
     # The web app imports these directly (app.py; the Dockerfile runs uvicorn). They used to arrive only as
     # transitive dependencies of google-adk, so they are declared here with the same floors that ADK pinned.
     "fastapi>=0.133,<1",
-    "google-genai>=1.0.0",
+    # Pinned: 3.x defaults to the v1 API, which broke every Gemini call in production on 2026-12-07.
+    # 2.29.0 calls v1beta. Upgrade deliberately, then run one real scan.
+    "google-genai==2.29.0",
     "httpx>=0.27.0",
     "cryptography>=42",
     "itsdangerous>=2.1.0",
