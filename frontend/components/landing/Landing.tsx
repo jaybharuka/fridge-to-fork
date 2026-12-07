@@ -8,6 +8,7 @@ import { ServingsSelector } from './ServingsSelector';
 import { GetRecipeButton } from './GetRecipeButton';
 import { PhotoUploadArea } from './PhotoUploadArea';
 import { PopularDishes } from './PopularDishes';
+import { PreferenceChips } from './PreferenceChips';
 import styles from './landing.module.css';
 
 interface LandingProps {
@@ -46,6 +47,7 @@ export function Landing({
           <span className={styles.optionalChip}>Optional</span>
         </div>
         <DishInput value={targetDish} onChange={onTargetDishChange} />
+        <PreferenceChips />
         <div className={styles.orDivider} role="separator"><span>or</span></div>
         <PhotoUploadArea
           photos={photos.photos}

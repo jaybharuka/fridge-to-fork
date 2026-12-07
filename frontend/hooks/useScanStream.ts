@@ -3,6 +3,7 @@
 import { useCallback, useReducer, useState } from 'react';
 import { authHeaders } from '../lib/auth';
 import { BACKEND_URL } from '../lib/backend';
+import { preferenceFields } from '../lib/preferences';
 import { createScanGuard } from '../lib/scanGuard';
 import { readSSEStream } from '../lib/sse';
 import type { ChecklistItem, DetectedIngredient, MealSuggestion, TopUpSuggestion } from '../lib/types';
@@ -41,6 +42,9 @@ export function useScanStream() {
       }
       if (targetDish) form.append('target_dish', targetDish);
       form.append('servings', String(servings));
+      const { diet, spice } = preferenceFields();
+      if (diet) form.append('diet', diet.join(','));
+      if (spice) form.append('spice', spice);
       try {
         const res = await fetch(`${BACKEND_URL}/api/scan`, { method: 'POST', body: form, credentials: 'include', headers: await authHeaders(), signal });
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
@@ -92,6 +96,7 @@ export function useScanStream() {
             servings,
             recipe_ingredients: suggestion.recipe_ingredients,
             cooking_steps: suggestion.cooking_steps,
+            ...preferenceFields(),
           }),
         });
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
@@ -115,7 +120,7 @@ export function useScanStream() {
         const res = await fetch(`${BACKEND_URL}/api/replan`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dish_name: dishName, fridge_ingredients: detectedIngredients, servings }),
+          body: JSON.stringify({ dish_name: dishName, fridge_ingredients: detectedIngredients, servings, ...preferenceFields() }),
         });
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
         const body = await res.json();
