@@ -485,8 +485,23 @@ def _call_gemini_vision(image_bytes: bytes, prompt: str, client: genai.Client, m
             raw_text = raw_text[4:]
         raw_text = raw_text.strip()
 
-    items = json.loads(raw_text)
-    return items if isinstance(items, list) else []
+    return _usable_items(json.loads(raw_text))
+
+
+def _usable_items(reply: object) -> list[dict]:
+    """The rows of a vision reply that name a food with a 0-100 confidence. [] only for a reply that really is an empty
+    list: anything else with no usable row raises, so the next model is asked instead of reporting an empty fridge.
+    A list whose confidences are all 1 or less (fractions) counts as unusable: every row would be filtered out."""
+    if not isinstance(reply, list):
+        raise ValueError("vision reply is not a list")
+    rows = [
+        row for row in reply
+        if isinstance(row, dict) and isinstance(row.get("name"), str) and row["name"].strip()
+        and isinstance(row.get("confidence"), (int, float))
+    ]
+    if reply and not any(row["confidence"] > 1 for row in rows):
+        raise ValueError("vision reply has no usable item")
+    return rows
 
 
 # What each kind of failure means for what is tried next lives in gemini_resilience.py (shared with the planner):

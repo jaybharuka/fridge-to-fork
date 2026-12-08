@@ -657,12 +657,17 @@ def _parse_meal_plan_payload(raw_text: str) -> MealPlan:
                     estimated_price_inr=int(ri.get("estimated_price_inr", 0) or 0),
                     category=_safe_category(ri.get("category", ""), ri.get("name", "")),
                 )
-                for ri in s.get("recipe_ingredients", [])
+                for ri in s.get("recipe_ingredients") or []
+                if ri.get("name")
             ] or None,
             cooking_steps=[step for step in s.get("cooking_steps", []) if step],
         )
         for s in payload.get("suggestions", [])
     ]
+    # A dish with no ingredients would read as "Nothing. You have everything." A reply with none at all is a failure.
+    suggestions = [s for s in suggestions if s.recipe_ingredients]
+    if not suggestions:
+        raise ValueError("plan reply has no recipe")
 
     decision = Decision(payload.get("decision", Decision.COOK))
     recommended_name = payload.get("recommended_meal", "")

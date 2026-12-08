@@ -99,6 +99,9 @@ def _mock_client(response_json: dict) -> MagicMock:
 
 
 def _mock_stream_client(response_json: dict) -> MagicMock:
+    # These fixtures predate recipe_ingredients, which a plan now needs.
+    recipe = {"recipe_ingredients": [{"name": "egg"}]}
+    response_json = {**response_json, "suggestions": [{**recipe, **s} for s in response_json["suggestions"]]}
     client = MagicMock()
     client.models.generate_content_stream.return_value = iter([MagicMock(text=json.dumps(response_json))])
     return client

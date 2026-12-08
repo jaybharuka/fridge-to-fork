@@ -139,7 +139,7 @@ def test_vision_only_during_an_outage_is_503_not_an_empty_fridge():
 
 def test_failing_add_ons_never_block_a_real_plan():
     plan_text = json.dumps({"decision": "cook", "recommended_meal": "Omelette", "reasoning": "r",
-                            "suggestions": [{"name": "Omelette", "recipe_ingredients": [], "cooking_steps": []}]})
+                            "suggestions": [{"name": "Omelette", "recipe_ingredients": [{"name": "egg"}], "cooking_steps": []}]})
     text_client = MagicMock()
     text_client.models.generate_content_stream.side_effect = lambda **_: iter([SimpleNamespace(text=plan_text)])
     text_client.models.generate_content.side_effect = QUOTA_ERR
