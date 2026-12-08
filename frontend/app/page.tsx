@@ -80,6 +80,8 @@ export default function Home() {
     // The dish is trimmed so a whitespace-only box counts as empty (as the button's label already assumes).
     const dish = targetDish.trim();
     if (!landingAction(dish, photos.photos.length).enabled) return;
+    // The button can be far down the landing page; results opened at that offset hide the progress heading.
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setTab('order');
     setPhotoDetectionRevealed(false);
     setRecipeDotDismissed(false);
