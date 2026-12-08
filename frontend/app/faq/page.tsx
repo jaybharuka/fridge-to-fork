@@ -18,7 +18,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Do I need a Swiggy account to use this?',
-    a: 'No, you can scan your fridge and get a recipe without connecting anything. You only need to connect a Swiggy account when you actually want to place an order (either for the missing ingredients via Instamart, or for the finished dish via Swiggy Food).',
+    a: 'You need to connect your Swiggy account first. Scanning, recipes and ordering all work after you connect.',
   },
   {
     q: "What if an ingredient isn't detected correctly?",
