@@ -513,6 +513,9 @@ async def auth_login(request: Request, next: str = "/"):
             "<h2>Couldn't reach Swiggy to start login.</h2><p><a href='/'>Go back</a></p>",
             status_code=502,
         )
+    # The token exchange must present the same client, and the callback may land on another process. A client_id is
+    # public (it is in the authorize URL), so the signed-but-readable cookie is a fine place for it.
+    request.session["oauth_client_id"] = client_id
     redirect_uri = _app_base_url() + "/auth/callback"
 
     params = urllib.parse.urlencode({
@@ -543,7 +546,7 @@ async def auth_callback(request: Request, code: str = "", state: str = ""):
     # value ever ending up somewhere unexpected.
     next_path = _safe_next_path(request.session.pop("oauth_next", None))
     redirect_uri = _app_base_url() + "/auth/callback"
-    client_id = await _get_swiggy_client_id()
+    client_id = request.session.pop("oauth_client_id", None) or await _get_swiggy_client_id()
 
     async with httpx.AsyncClient() as client:
         resp = await client.post(
