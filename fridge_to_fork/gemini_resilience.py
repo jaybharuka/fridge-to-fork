@@ -13,6 +13,8 @@ What each failure now means (see failure_kind):
 - QUOTA        this project's quota is spent                          -> next KEY (each project has its own quota)
 - OVERLOADED   503 "high demand", transient                           -> next key, but only MAX_OVERLOADED_PER_MODEL times
 - UNAVAILABLE  404 "no longer available to new users" (per key)       -> never retry that (model, key); skip it for hours
+- LOCATION     "User location is not supported": Google refuses where the SERVER is, so no key or model helps
+               -> never repeated in place; after MAX_LOCATION_KEYS different keys the whole call stops (see location_blocked)
 - OTHER        anything else (bad JSON, ...)                          -> next key
 """
 
@@ -28,10 +30,12 @@ from typing import Callable, Iterable, Iterator, Sequence
 from google.genai import types
 
 TIMEOUT, QUOTA, OVERLOADED, UNAVAILABLE, OTHER = "timeout", "quota", "overloaded", "unavailable", "other"
+LOCATION = "location"
 
 MODEL_COOLDOWN_SECONDS = 600.0          # a model that timed out is skipped this long
 UNAVAILABLE_COOLDOWN_SECONDS = 6 * 3600.0  # a (model, key) that 404'd "no longer available" is skipped this long
 MAX_OVERLOADED_PER_MODEL = 2
+MAX_LOCATION_KEYS = 2  # two, so that one odd answer on one key does not end a call that would have worked on another
 
 NEXT_KEY, NEXT_MODEL = "next_key", "next_model"
 
@@ -75,6 +79,15 @@ _now = time.monotonic  # patchable in tests
 _lock = threading.Lock()
 _cold_until: dict[str, float] = {}
 _unavailable_until: dict[tuple[str, str], float] = {}
+
+
+class GeminiCallFailed(RuntimeError):
+    """No attempt of one call got an answer. `kind` is the last failure_kind (or "location" / "no_key"). Callers must
+    say so: an outage is never an empty fridge or a made-up recipe."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(f"Gemini call failed ({kind})")
+        self.kind = kind
 
 
 class StreamStalledTimeout(TimeoutError):
@@ -138,6 +151,8 @@ def iter_with_idle_timeout(
 
 def failure_kind(exc: BaseException) -> str:
     text = f"{type(exc).__name__} {exc}"
+    if "User location is not supported" in text:
+        return LOCATION
     if "timeout" in type(exc).__name__.lower() or "DEADLINE_EXCEEDED" in text or "timed out" in text.lower() or re.search(r"\b504\b", text):
         return TIMEOUT
     if "RESOURCE_EXHAUSTED" in text or re.search(r"\b429\b", text):
@@ -177,10 +192,17 @@ def note_success(model: str) -> None:
 
 
 class ModelAttempt:
-    """Per-model bookkeeping while a loop walks the keys: counts overloaded answers so the loop can give up on a model."""
+    """Per-model bookkeeping while a loop walks the keys: counts overloaded answers so the loop can give up on a model.
+    `location_keys` is one set per CALL, shared by its models: the keys that answered "location not supported"."""
 
-    def __init__(self) -> None:
+    def __init__(self, location_keys: set[str] | None = None) -> None:
         self.overloaded = 0
+        self.location_keys = set() if location_keys is None else location_keys
+
+
+def location_blocked(location_keys: set[str]) -> bool:
+    """True once enough different keys were refused for the server's location: the loop must try nothing else."""
+    return len(location_keys) >= MAX_LOCATION_KEYS
 
 
 def note_failure(model: str, key_label: str, exc: BaseException, attempt: ModelAttempt) -> str:
@@ -196,6 +218,12 @@ def note_failure(model: str, key_label: str, exc: BaseException, attempt: ModelA
         with _lock:
             _unavailable_until[(model, key_label)] = _now() + UNAVAILABLE_COOLDOWN_SECONDS
         print(f"[Gemini] {model} is not available to {key_label}: skipping that pair for {UNAVAILABLE_COOLDOWN_SECONDS / 3600:g}h")
+        return NEXT_KEY
+    if kind == LOCATION:
+        attempt.location_keys.add(key_label)
+        if location_blocked(attempt.location_keys):
+            print(f"[Gemini] location not supported on {len(attempt.location_keys)} keys: stopping this call (kind={LOCATION})")
+            return NEXT_MODEL
         return NEXT_KEY
     if kind == OVERLOADED:
         attempt.overloaded += 1

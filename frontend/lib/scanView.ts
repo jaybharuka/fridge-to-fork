@@ -14,6 +14,12 @@ export function showsOnlyErrorCard(phase: ScanState['phase'], resultsAlreadyShow
   return phase === 'error' && !resultsAlreadyShown;
 }
 
+/** The planning checklist (PlanningProgress): only while a plan is being written and nothing has failed. In photo mode its
+ *  first line reads "Fridge scanned", so it also needs the real step1 to have arrived. */
+export function showsPlanningProgress(state: Pick<ScanState, 'hasPhoto' | 'step1Received' | 'awaitingChoice' | 'scanError' | 'recommendedMeal'>): boolean {
+  return !state.recommendedMeal && !state.awaitingChoice && !state.scanError && (!state.hasPhoto || state.step1Received);
+}
+
 /** Fridge-scan bar. An elapsed-time ESTIMATE (Gemini reports no progress): eases toward 90% (half-life 14s, calibrated on real
  *  step-1 durations: median 21s, p90 ~45s, none past 48s) and never reaches it; only the real step1 event (`done`) shows 100.
  *  A first-look event (pass 1 of a photo finished) is a real checkpoint: it lifts the bar to at least `firstLookBarFloor` and

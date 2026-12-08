@@ -32,7 +32,7 @@ export type ScanEvent =
       missing_ingredients: string[]; total_order_price_inr: number }
   | { type: 'top_up'; suggestions: TopUpSuggestion[] }
   | { type: 'complete' }
-  | { type: 'error'; message: string }
+  | { type: 'error'; message: string; kind?: 'scan_failed' | 'plan_failed' | 'photo_unreadable' }
   | { type: 'auth_required'; message?: string };
 
 export interface ChecklistItem {

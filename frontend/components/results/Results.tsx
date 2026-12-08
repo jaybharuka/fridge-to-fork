@@ -16,7 +16,7 @@ import { ChoiceCard } from './ChoiceCard';
 import { ChecklistSkeleton, ChoiceSkeleton } from './ResultsSkeleton';
 import { PlanningProgress } from '../loading/PlanningProgress';
 import { ScanStatusCard } from './ScanStatusCard';
-import { showsOnlyErrorCard } from '@/lib/scanView';
+import { showsOnlyErrorCard, showsPlanningProgress } from '@/lib/scanView';
 import { FoodOrderSheet } from './FoodOrderSheet';
 import { InstamartOrderSheet } from './InstamartOrderSheet';
 import { RecipeStepsSection } from './RecipeStepsSection';
@@ -176,7 +176,7 @@ export function Results({
           </div>
         )}
         {/* Until the plan names a dish there is no hero: show progress in the hero's own footprint instead of a blank gap. */}
-        {tab === 'order' && !dishName && contentPending && <PlanningProgress hasPhoto={state.hasPhoto} />}
+        {tab === 'order' && showsPlanningProgress(state) && <PlanningProgress hasPhoto={state.hasPhoto} />}
 
         {tab === 'order' && (
           <div>

@@ -1,0 +1,19 @@
+# What `gcloud run deploy --source` uploads. Allow-list: everything is left out except what the Dockerfile copies, so
+# .env and .env.*, .git, node_modules, .next, frontend/, tests/, docs/, brag-output*/ and other video output,
+# .claude-flow/, .swarm/, worktrees, clones and any new folder stay on this machine without being listed one by one.
+*
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!app.py
+!fridge_to_fork/
+!fridge_to_fork/**
+!templates/
+!templates/**
+
+# Inside the two allowed folders:
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db

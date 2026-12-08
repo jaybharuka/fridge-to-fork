@@ -31,7 +31,7 @@ export function ScanStatusCard({ result, resultsAlreadyShown, onRetry, onConnect
   if (!result) return null;
 
   if (result.kind === 'error') {
-    if (resultsAlreadyShown) {
+    if (resultsAlreadyShown && !result.detail) {
       return (
         <div className={styles.errorCard}>
           <CircleAlert />
@@ -43,7 +43,7 @@ export function ScanStatusCard({ result, resultsAlreadyShown, onRetry, onConnect
       <div className={`${styles.card} ${styles.scanStateCard}`}>
         <CircleAlert className={styles.scanStateIcon} />
         <div className={styles.scanStateHeading}>Something went wrong</div>
-        <div className={styles.scanStateSub}>The scan didn&apos;t complete. Please try again.</div>
+        <div className={styles.scanStateSub}>{result.detail ?? "The scan didn't complete. Please try again."}</div>
         <button type="button" className={styles.ctaSecondaryBtn} onClick={onRetry}>
           Try again
         </button>

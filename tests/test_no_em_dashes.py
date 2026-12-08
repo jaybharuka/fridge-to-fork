@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from fridge_to_fork import gemini_resilience as res
 from fridge_to_fork import prompt_rules
 from fridge_to_fork import step1_fridge_vision as vision
 from fridge_to_fork import step2_meal_planner as planner
@@ -76,7 +77,8 @@ def test_the_meal_plan_prompt_is_what_the_stream_call_actually_sends():
 
     client.models.generate_content_stream.side_effect = stream
     with patch.object(planner, "_build_text_clients", return_value=[("key1", client)]):
-        list(planner.plan_meals_stream(FRIDGE, target_dish="Poha"))  # falls back locally after the failure
+        with pytest.raises(res.GeminiCallFailed):
+            list(planner.plan_meals_stream(FRIDGE, target_dish="Poha"))
     assert_styled(seen["prompt"])
 
 

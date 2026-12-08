@@ -13,8 +13,9 @@ from fastapi.testclient import TestClient
 
 import app as a
 from fridge_to_fork.models import Decision, MealPlan, MealSuggestion, RecipeIngredient
+from tests.login import signed_in
 
-client = TestClient(a.app)
+client = signed_in(TestClient(a.app))
 
 
 def _known_meal(name="Butter Chicken"):

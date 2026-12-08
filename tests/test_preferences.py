@@ -13,8 +13,9 @@ import app as a
 from fridge_to_fork import prompt_rules
 from fridge_to_fork import step2_meal_planner as planner
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion
+from tests.login import signed_in
 
-client = TestClient(a.app)
+client = signed_in(TestClient(a.app))
 
 FRIDGE = FridgeContents(ingredients=[Ingredient(name="egg", confidence=0.9), Ingredient(name="bread", confidence=0.9)])
 MEAL = MealSuggestion(name="Poha", description="d", can_cook_now=True)
@@ -61,17 +62,6 @@ def test_top_up_prompt_gets_the_rules():
     with patch.object(planner, "_build_text_clients", return_value=[("key1", gemini)]):
         planner.generate_top_up_suggestions(FRIDGE, MEAL, Decision.COOK, preferences=prompt_rules.preferences_from("jain", None))
     assert "onion or garlic" in gemini.models.generate_content.call_args.kwargs["contents"]
-
-
-@pytest.mark.parametrize("target", [None, "chole omelette sandwich"])
-def test_offline_fallback_plan_does_not_break_the_preference(target):
-    prefs = prompt_rules.preferences_from("jain,eggless", None)
-    plan = planner._fallback_meal_plan(FRIDGE, target, prefs)
-    words = " ".join(
-        [s.name if not target else "" for s in plan.suggestions]
-        + [m for s in plan.suggestions for m in s.missing_ingredients]
-    ).lower()
-    assert not prompt_rules.breaks(prefs, words), words
 
 
 def test_banned_words_match_whole_words_only():

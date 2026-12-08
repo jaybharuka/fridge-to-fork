@@ -486,106 +486,6 @@ def _build_text_clients() -> list[tuple[str, genai.Client]]:
 
 
 # ---------------------------------------------------------------------------
-# Fallback suggestions (when API quota is exceeded)
-# ---------------------------------------------------------------------------
-
-def _fallback_meal_plan(
-    fridge: FridgeContents,
-    target_dish: Optional[str] = None,
-    preferences: Optional[prompt_rules.Preferences] = None,
-) -> MealPlan:
-    """Return sensible defaults when Google API quota is exceeded."""
-    if target_dish:
-        # Small heuristic mapping for a few common dishes to create a sensible shopping list
-        core_map = {
-            "chole": ["chickpeas (dried or canned)", "onion", "garlic", "ginger", "tomato", "spices (cumin, coriander, garam masala)", "oil"],
-            "bhature": ["all-purpose flour (maida)", "yeast or baking soda", "oil for frying"],
-            "omelette": ["eggs", "salt", "pepper", "oil or butter"],
-            "pancake": ["flour", "milk", "egg", "baking powder", "oil or butter"],
-            "sandwich": ["bread", "butter", "cheese or spread", "vegetables"],
-        }
-
-        low = target_dish.lower()
-        core = []
-        for k, v in core_map.items():
-            if k in low:
-                core = v
-                break
-
-        if not core:
-            # Generic fallback shopping list for an unknown target dish
-            core = ["flour", "oil", "salt", "spices", "one fresh vegetable"]
-
-        missing = [
-            it for it in core
-            if not prompt_rules.breaks(preferences, it)
-            and not any(it.split()[0].lower() in ing.name.lower() for ing in fridge.ingredients)
-        ]
-
-        suggestions = [
-            MealSuggestion(
-                name=target_dish,
-                description=f"A practical suggestion to make {target_dish}.",
-                can_cook_now=(len(missing) == 0),
-                missing_ingredients=missing or [],
-                cuisine="Various",
-                prep_time_minutes=30,
-                cooking_steps=[
-                    "Gather and prep all the ingredients listed above.",
-                    f"Follow your usual method for {target_dish}, adjusting seasoning to taste.",
-                    "Cook until done, then serve hot.",
-                ],
-            )
-        ]
-        decision = Decision.COOK if len(missing) == 0 else Decision.ORDER_GROCERIES
-        if len(missing) == 0:
-            reasoning = f"You appear to have the core ingredients to make {target_dish}."
-        else:
-            reasoning = (
-                f"You're missing {len(missing)} core items for {target_dish}. "
-                f"Suggested quick grocery items: {', '.join(missing[:6])}."
-            )
-    else:
-        has_eggs = any(ing.name.lower() in ["eggs", "egg"] for ing in fridge.ingredients)
-        has_bread = any(ing.name.lower() in ["bread", "bread rolls", "flatbread"] for ing in fridge.ingredients)
-        has_veggies = any(
-            ing.name.lower() in ["tomato", "cucumber", "lettuce", "carrot", "onion"]
-            for ing in fridge.ingredients
-        )
-        
-        suggestions = []
-        if has_eggs and has_bread and not prompt_rules.breaks(preferences, "egg"):
-            suggestions.append(MealSuggestion(
-                name="Egg Toast", description="Quick breakfast.",
-                can_cook_now=True, missing_ingredients=[], cuisine="Simple", prep_time_minutes=10,
-            ))
-        if has_veggies:
-            suggestions.append(MealSuggestion(
-                name="Vegetable Salad", description="Fresh & healthy.",
-                can_cook_now=True, missing_ingredients=[], cuisine="International", prep_time_minutes=5,
-            ))
-        if len(fridge.ingredients) >= 3:
-            suggestions.append(MealSuggestion(
-                name="Stir-fry", description="With available ingredients.",
-                can_cook_now=True, missing_ingredients=[], cuisine="Asian", prep_time_minutes=15,
-            ))
-        if not suggestions:
-            suggestions.append(MealSuggestion(
-                name="Order Food",
-                description="You have limited usable ingredients, so ordering a ready dish is recommended.",
-                can_cook_now=False,
-                missing_ingredients=["pantry staples: salt, oil, spices, flour"],
-                cuisine="Any",
-                prep_time_minutes=0,
-            ))
-
-        decision = Decision.COOK if any(s.can_cook_now for s in suggestions) else Decision.ORDER_DISH
-        reasoning = "Based on what's in your fridge right now."
-    
-    recommended = suggestions[0] if suggestions else None
-    return MealPlan(suggestions=suggestions, decision=decision, recommended_meal=recommended, reasoning=reasoning)
-
-# ---------------------------------------------------------------------------
 # Prompts
 # ---------------------------------------------------------------------------
 
@@ -757,12 +657,17 @@ def _parse_meal_plan_payload(raw_text: str) -> MealPlan:
                     estimated_price_inr=int(ri.get("estimated_price_inr", 0) or 0),
                     category=_safe_category(ri.get("category", ""), ri.get("name", "")),
                 )
-                for ri in s.get("recipe_ingredients", [])
+                for ri in s.get("recipe_ingredients") or []
+                if ri.get("name")
             ] or None,
             cooking_steps=[step for step in s.get("cooking_steps", []) if step],
         )
         for s in payload.get("suggestions", [])
     ]
+    # A dish with no ingredients would read as "Nothing. You have everything." A reply with none at all is a failure.
+    suggestions = [s for s in suggestions if s.recipe_ingredients]
+    if not suggestions:
+        raise ValueError("plan reply has no recipe")
 
     decision = Decision(payload.get("decision", Decision.COOK))
     recommended_name = payload.get("recommended_meal", "")
@@ -871,7 +776,7 @@ def plan_meals_stream(
 ):
     """
     Streaming counterpart of plan_meals(): same model fallback chain,
-    retry/backoff behavior, and local-fallback-on-total-failure, but
+    retry/backoff behavior, and GeminiCallFailed on total failure, but
     yields ("partial", text_chunk) as Gemini streams its response, then
     exactly one ("result", MealPlan) once the full response has arrived
     and been parsed. The prompt, JSON schema, and parsing logic are
@@ -884,8 +789,12 @@ def plan_meals_stream(
     # Model-first/key-second, same reasoning as vision's
     # _call_gemini_vision_with_fallback: try the strongest available model
     # on every key before ever settling for a weaker model.
+    location_keys: set[str] = set()
+    last_kind = "no_key"
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        attempt = resilience.ModelAttempt()
+        if resilience.location_blocked(location_keys):
+            break
+        attempt = resilience.ModelAttempt(location_keys)
         for key_label, key_client in model_clients:
             started = time.monotonic()
             try:
@@ -899,11 +808,12 @@ def plan_meals_stream(
                         yield ("result", _enrich_recipe_ingredients(payload, fridge))
                         return
             except Exception as e:
+                last_kind = resilience.failure_kind(e)
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
 
-    console.print("[yellow][WARNING] All Gemini text models quota exhausted, using fallback[/yellow]")
-    yield ("result", _enrich_recipe_ingredients(_fallback_meal_plan(fridge, target_dish, preferences), fridge))
+    console.print("[yellow][WARNING] All Gemini text models failed, no plan[/yellow]")
+    raise resilience.GeminiCallFailed(resilience.LOCATION if resilience.location_blocked(location_keys) else last_kind)
 
 
 def plan_meals(
@@ -941,7 +851,7 @@ def plan_meals(
     Retries transient API errors (quota/overload) up to 3 times with
     exponential backoff per model. If a model's quota is exhausted (or it
     keeps failing after retries), moves on to the next model in the
-    fallback chain before giving up and returning a local fallback plan.
+    fallback chain before giving up with GeminiCallFailed.
     """
     for kind, payload in plan_meals_stream(
         fridge, target_dish=target_dish, model=model, client=client, servings=servings, preferences=preferences
@@ -1014,7 +924,7 @@ def _parse_top_up_response(raw_text: str) -> list[dict]:
 
     items = json.loads(raw_text)
     if not isinstance(items, list):
-        return []
+        raise ValueError("add-ons reply is not a JSON list")
 
     valid_sources = {"instamart", "swiggy_food"}
     suggestions = []
@@ -1038,6 +948,8 @@ def _parse_top_up_response(raw_text: str) -> list[dict]:
             "source": source,
             "emoji": item.get("emoji", "✨"),
         })
+    if items and not suggestions:
+        raise ValueError("add-ons reply has no usable item")
     return suggestions[:5]
 
 
@@ -1081,8 +993,11 @@ def generate_top_up_suggestions(
 
     # Model-first/key-second, same reasoning as vision's
     # _call_gemini_vision_with_fallback and plan_meals_stream above.
+    location_keys: set[str] = set()
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        attempt = resilience.ModelAttempt()
+        if resilience.location_blocked(location_keys):
+            break
+        attempt = resilience.ModelAttempt(location_keys)
         for key_label, client in model_clients:
             print(f"[TOP_UP] Attempting with model: {chain_model} on {key_label}")
             started = time.monotonic()
@@ -1097,11 +1012,11 @@ def generate_top_up_suggestions(
                     if not _fuzzy_ingredient_match(s["name"], missing_names)
                 ]
                 print(f"[TOP_UP] Result: {_ascii_safe(suggestions)}")
-                if suggestions:
-                    resilience.log_success("top_up", chain_model, key_label, started)
-                    resilience.note_success(chain_model)
-                    console.print(f"[green][OK] Top-up suggestions succeeded with model: {chain_model} on {key_label}[/green]")
-                    return suggestions[:5]
+                # An empty list is an answer too: asking every other key and model the same thing burned ~30 requests.
+                resilience.log_success("top_up", chain_model, key_label, started)
+                resilience.note_success(chain_model)
+                console.print(f"[green][OK] Top-up suggestions succeeded with model: {chain_model} on {key_label}[/green]")
+                return suggestions[:5]
             except Exception as e:
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
