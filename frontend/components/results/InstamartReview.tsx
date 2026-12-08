@@ -27,7 +27,7 @@ interface ReviewProps {
   disabled: boolean;
   onSelectPayment: (key: string) => void;
   onApplyCoupon: (code: string) => void;
-  /** Budget check, shown right under the bill it is compared with. */
+  /** Optional budget check, first thing after the address so it is seen without scrolling. */
   budget?: ReactNode;
 }
 
@@ -39,6 +39,8 @@ export function InstamartReview({ review, adjustments, coupons, appliedCoupon, c
       <p className={styles.address}>Delivering to <strong>{where || 'your saved address'}</strong></p>
 
       {adjustments.map(a => <p key={a} className={styles.adjust}>{a}</p>)}
+
+      {budget}
 
       <div>
         {review.items.map(item => (
@@ -64,8 +66,6 @@ export function InstamartReview({ review, adjustments, coupons, appliedCoupon, c
         ))}
         <div className={styles.billTotal}><span>{review.totalLabel}</span><span>{review.total}</span></div>
       </div>
-
-      {budget}
 
       <p className={styles.sectionLabel}>Pay with</p>
       <div role="radiogroup" aria-label="Payment method" className={styles.payOptions}>

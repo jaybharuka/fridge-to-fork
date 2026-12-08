@@ -314,6 +314,8 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .choiceBtnSub { font-size: var(--text-base); margin-top: var(--space-2); white-space: normal; word-wrap: break-word; overflow-wrap: break-word; word-break: normal; }
 .choiceBtnPrimary .choiceBtnSub { color: var(--on-accent); }
 .choiceBtnOutline .choiceBtnSub { color: var(--accent-text); }
+/* Only on the filled Instamart button: says where the budget field is. */
+.choiceBtnHint { margin-top: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--on-accent); }
 .choiceMeta { flex-shrink: 0; white-space: nowrap; font-size: var(--text-base); font-weight: var(--weight-bold); text-align: right; }
 .choiceBtnPrimary .choiceMeta { color: var(--on-accent); }
 .choiceBtnOutline .choiceMeta { color: var(--accent-text); }

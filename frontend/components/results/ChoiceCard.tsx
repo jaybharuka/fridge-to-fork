@@ -93,6 +93,7 @@ export function ChoiceCard({ recommendedMeal, reasoning, itemsToOrder, onOrderGr
           <div className={styles.choiceText}>
             <div className={styles.choiceBtnTitle}>Order missing items from Instamart</div>
             <div className={styles.choiceBtnSub}>{missingText}</div>
+            {itemsToOrder.length > 0 && <div className={styles.choiceBtnHint}>Set a budget in the cart</div>}
           </div>
         </button>
         <button

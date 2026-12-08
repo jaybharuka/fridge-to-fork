@@ -22,13 +22,13 @@ export function BudgetSection({ total, budget, swaps, couponApplied, disabled, o
   return (
     <section className={styles.budget} aria-label="Budget">
       <label className={styles.budgetLabel}>
-        <span>Budget in ₹ (optional)</span>
+        <span>Budget (optional)</span>
         <input
           className={styles.budgetInput}
           type="text"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="e.g. 300"
+          placeholder="e.g. ₹300"
           value={budget}
           onChange={e => onBudgetChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
         />
