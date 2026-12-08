@@ -63,3 +63,8 @@ gcp-credentials*.json
 
 # Design rationale screenshots are kept on purpose (see docs/design-proposals/README.md)
 !docs/design-proposals/*.png
+
+# Local tool state and personal study notes
+.claude-flow/
+.swarm/
+docs/learning/

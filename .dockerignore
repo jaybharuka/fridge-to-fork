@@ -13,3 +13,20 @@ tests/
 .worktrees/
 *.md
 inventory.db
+
+# Nested copies of secrets and caches (the patterns above only match at the root), and local-only folders.
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/*.db
+**/node_modules
+**/.next
+brag-output*
+**/*.mp4
+.claude
+.claude-flow
+.swarm
+.code-review-graph
+graphify-out
+.vercel
