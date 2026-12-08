@@ -29,8 +29,8 @@ interface LandingProps {
 const HELP_ID = 'get-recipe-help';
 
 // Assembles #landingSection — templates/index.html:1793-1898. Composition only: every piece owns its own markup and CSS
-// module. Two independent, optional routes (a dish, a fridge photo) joined by "or", then the servings and one button whose
-// label follows what was given (lib/landingAction.ts) and which stays disabled until there is a dish or a photo.
+// module. Two independent, optional routes (a dish, a fridge photo) joined by "or", then the settings that apply to both
+// (servings, food preferences) and one button whose label follows what was given (lib/landingAction.ts) and which stays disabled until there is a dish or a photo.
 export function Landing({
   targetDish,
   onTargetDishChange,
@@ -51,7 +51,6 @@ export function Landing({
           <span className={styles.optionalChip}>Optional</span>
         </div>
         <DishInput value={targetDish} onChange={onTargetDishChange} />
-        <PreferenceChips />
         <div className={styles.orDivider} role="separator"><span>or</span></div>
         <PhotoUploadArea
           photos={photos.photos}
@@ -61,6 +60,7 @@ export function Landing({
           hasDish={hasDish(targetDish)}
         />
         <ServingsSelector value={servings} onChange={onServingsChange} />
+        <PreferenceChips />
         <GetRecipeButton
           state={submitState}
           label={action.label}

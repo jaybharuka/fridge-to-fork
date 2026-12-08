@@ -281,20 +281,39 @@
 .addPhotoPlus:active { background: rgba(252, 128, 25, 0.14); border-color: rgba(252, 128, 25, 0.6); }
 .photoThumbRemove:active { background: rgba(220, 50, 50, 0.8); }
 
-/* Food preferences: toggle chips, 44px tall. A chosen chip has a tick as well as the fill. */
-.prefs { margin-top: var(--space-4); }
-.prefRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
-.prefRowLabel { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+/* Food preferences: a closed row that says what is chosen, opening to two rows of toggle chips with the same structure. */
+.prefs { margin: 0 0 var(--space-5); }
+.prefPanel { border: 1px solid var(--border-control); border-radius: var(--radius); }
+.prefSummary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius); list-style: none; cursor: pointer; font-size: var(--text-md); color: var(--text-secondary);
+}
+.prefSummary::-webkit-details-marker { display: none; }
+.prefSummary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.prefSummary:active { background-image: linear-gradient(var(--press-overlay), var(--press-overlay)); }
+.prefSummary svg { width: 18px; height: 18px; flex-shrink: 0; transition: transform 0.15s ease; }
+.prefPanel[open] .prefSummary svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .prefSummary svg { transition: none; }
+}
+.prefChosen { font-weight: var(--weight-bold); color: var(--text-primary); }
+.prefRows { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); }
+/* The label column is the same width in both rows, so the chips line up; em so it grows with the text. */
+.prefRow { display: grid; grid-template-columns: 3.25em minmax(0, 1fr); column-gap: var(--space-1); align-items: start; font-size: var(--text-base); }
+.prefRowLabel { line-height: 44px; font-weight: var(--weight-semibold); color: var(--text-secondary); }
+.prefChips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* A chosen chip has a tick as well as the fill. The tick takes its room from the padding (18px), so choosing a chip never changes
+   its width or makes the row re-wrap. Fill and text colours match the servings pill. */
 .prefChip {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-pill);
-  border: 1px solid var(--border-control); background: transparent; color: var(--text-secondary);
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; min-width: 44px; padding: 0 15px;
+  border-radius: var(--radius-pill); border: 1px solid var(--border-control); background: transparent; color: var(--text-secondary);
   font-family: inherit; font-size: var(--text-base); font-weight: var(--weight-semibold); cursor: pointer;
 }
-.prefChip svg { width: 14px; height: 14px; }
+.prefChip svg { width: 14px; height: 14px; flex-shrink: 0; }
 @media (hover: hover) {
   .prefChip:hover { border-color: var(--text-secondary); color: var(--text-primary); }
 }
-.prefChip.active { background: var(--orange); border-color: var(--orange); color: var(--on-accent); }
+.prefChip.active { padding: 0 6px; background: var(--orange); border-color: var(--orange); color: var(--on-accent); box-shadow: var(--shadow-1); }
 .prefChip:active { filter: brightness(0.92); }
 .prefHint { margin: var(--space-2) 0 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-muted); }
 
