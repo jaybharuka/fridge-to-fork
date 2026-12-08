@@ -8,7 +8,7 @@ Blueprint, unrelated to the `Dockerfile` it also happens to use.)
 
 ## Current live deployment
 
-- Backend: `https://fridge-to-fork-j584.onrender.com` (Render, Singapore region, free plan)
+- Backend: `https://fridge-to-fork-us.onrender.com` (Render service `fridge-to-fork-us`, Oregon region, free plan, auto-deploys `main`)
 - Frontend: `https://fridge-to-fork-cyan.vercel.app` (Vercel, auto-assigned production alias)
   - `https://fridgetofork-app.vercel.app` also points here, but sits behind
     Vercel's account-wide Deployment Protection (redirects to a Vercel
@@ -17,26 +17,41 @@ Blueprint, unrelated to the `Dockerfile` it also happens to use.)
 
 ## 1. Backend on Render
 
-Render Blueprint deploy (what was actually used): **dashboard.render.com →
-New → Blueprint → connect the GitHub repo → branch
-`feat/nextjs-frontend-migration`** → Render reads `render.yaml` and creates
-the `fridge-to-fork` web service (Docker, `./Dockerfile`, Singapore, free
-plan). This step needs your own GitHub App authorization click — not
-scriptable.
+**dashboard.render.com → New → Web Service → connect the GitHub repo**, then:
+branch `main`, runtime Docker (`./Dockerfile`), region **Oregon**, free plan,
+auto-deploy on, no health check path. This needs your own GitHub App
+authorization click.
+
+### Why Oregon
+
+In December 2026 Google's Gemini API began refusing every request from the
+original Singapore service (`400 FAILED_PRECONDITION: User location is not
+supported`), with the same keys that worked elsewhere. A test service in
+Oregon was accepted, so the backend moved there. Render cannot change a
+service's region, so this is a new service with a new URL. The old
+`fridge-to-fork` service is suspended, not deleted.
+
+**`render.yaml` does not describe the live service.** It still declares the old
+Singapore `fridge-to-fork` service through a Blueprint that tracks a branch
+which no longer exists. Do not point that Blueprint at `main` or run a manual
+sync.
 
 ### Environment variables (Render → service → Environment, not committed anywhere)
 
 | Variable | Value |
 |---|---|
 | `GOOGLE_API_KEY` | your Gemini key |
+| `GOOGLE_API_KEY_2` to `_5` | optional extra Gemini keys |
 | `GEMINI_SUGGESTIONS_API_KEY` | your Gemini key |
 | `YOUTUBE_API_KEY` | your YouTube Data API key |
 | `UNSPLASH_ACCESS_KEY` | your Unsplash key |
-| `SWIGGY_CLIENT_ID` | your Swiggy OAuth client ID |
 | `SECRET_KEY` | fresh random value — `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `DELIVERY_ADDRESS` | e.g. `Mumbai, India` |
 | `APP_BASE_URL` | the Vercel frontend URL, e.g. `https://fridge-to-fork-cyan.vercel.app` |
 | `FRONTEND_ORIGIN` | same Vercel frontend URL |
+
+The server refuses to start on Render if `SECRET_KEY` is missing or is a value
+from this repo. No Swiggy client ID is needed: the app registers itself.
 
 Render injects `PORT` itself; the `Dockerfile`'s `CMD` already reads it.
 
@@ -61,7 +76,7 @@ See §3 below for the mitigation.
      by `useScanStream.ts`, to call `/api/scan` and `/api/order` directly
      instead of through the proxy (see §3). Must carry the `NEXT_PUBLIC_`
      prefix or Next.js won't bundle it into the browser build. Currently:
-     **`https://fridge-to-fork-j584.onrender.com`**
+     **`https://fridge-to-fork-us.onrender.com`**
 4. Redeploy after adding/changing env vars — Vercel doesn't hot-reload them
    into an already-built deployment.
 
@@ -120,7 +135,7 @@ nobody's pinged it recently.
 **Set up one of these — needs your own account, not scriptable from here:**
 
 - **cron-job.org** (simplest): free account → Create Cronjob → URL
-  `https://fridge-to-fork-j584.onrender.com/health` → schedule "every 10
+  `https://fridge-to-fork-us.onrender.com/health` → schedule "every 10
   minutes" → save. No code, no repo changes.
 - **GitHub Actions**, if you'd rather keep it in-repo — add
   `.github/workflows/keep-warm.yml`:
@@ -133,7 +148,7 @@ nobody's pinged it recently.
     ping:
       runs-on: ubuntu-latest
       steps:
-        - run: curl -sf https://fridge-to-fork-j584.onrender.com/health
+        - run: curl -sf https://fridge-to-fork-us.onrender.com/health
   ```
   (GitHub's schedule trigger is best-effort and can slip by several minutes
   under load — fine for this purpose, not a guarantee.)

@@ -5,7 +5,7 @@
 Fridge to Fork is an AI kitchen assistant. Type a dish or photograph your fridge, and it builds a full recipe, works out exactly which ingredients you already have, and then hands off to deterministic, staged Swiggy flows: **Instamart** for the ingredients you're missing and **Swiggy Food** for the finished dish. You always see the real cart, the real total and the real payment options before any money moves.
 
 - Live app: https://fridge-to-fork-cyan.vercel.app
-- Backend API: https://fridge-to-fork-j584.onrender.com (`/health`)
+- Backend API: https://fridge-to-fork-us.onrender.com (`/health`), on Render in Oregon (Gemini refuses requests from the Singapore region the app used before)
 - Source: https://github.com/jaybharuka/fridge-to-fork
 
 ```
@@ -175,7 +175,7 @@ Dry-run order simulation and a console entry point (`fridge-to-fork`) remain for
 ## 7. Security
 
 - **The Swiggy token is never stored or sent in plaintext.** `token_vault.py` seals it with Fernet (AES-128-CBC with an HMAC-SHA256 integrity tag and an issue timestamp), keyed from `SECRET_KEY`. The same sealed blob is what the session cookie holds and what `/auth/session-token` hands the page as its bearer. A tampered, expired, too-old or wrongly keyed blob simply fails to open.
-- **`SECRET_KEY` is required in production.** It signs the session cookie and also keys the token encryption. Set a long random value. The code ships a development fallback (`dev-secret-fallback-change-in-prod`) which is for local use only and must never reach production. Rotating `SECRET_KEY` invalidates every session, so each user reconnects once.
+- **`SECRET_KEY` is required in production.** It signs the session cookie and also keys the token encryption. Set a long random value: on Render or Cloud Run the server refuses to start without one. The code ships a development fallback (`dev-secret-fallback-change-in-prod`) which is for local use only and must never reach production. Rotating `SECRET_KEY` invalidates every session, so each user reconnects once.
 - **No server-side revocation.** The app is stateless by design (the host has an ephemeral disk), so a sealed token stays valid until it expires. Logging out clears the cookie and the in-memory bearer.
 - **CORS is locked to one origin.** `FRONTEND_ORIGIN` is the only allowed cross-origin caller. If it is unset, only `http://localhost:3000` and `http://127.0.0.1:3000` are allowed, and a startup log line says so. There is never a wildcard. Methods and headers are limited to what the frontend sends (`GET`, `POST`, `OPTIONS`; `Authorization`, `Content-Type`).
 - **Session cookie:** `SameSite=None`, `Secure`, five day lifetime.
@@ -243,7 +243,7 @@ fridge-to-fork/
 │   │                               # Command-line entry point and dry-run simulation
 │   └── swiggy_live_mcp.py          # Legacy stdio MCP stub, unused by the running app
 ├── templates/index.html            # Legacy vanilla-JS page. Retired, not served
-├── tests/                          # Backend tests (40 test files) and eval harnesses
+├── tests/                          # Backend tests (47 test files) and eval harnesses
 ├── scripts/                        # Developer scripts (SSE scan runner, live checks)
 ├── docs/                           # Design proposals and implementation plans
 ├── Dockerfile                      # Backend image
@@ -282,7 +282,7 @@ npm run dev                          # http://localhost:3000
 
 The dev server proxies `/api/*` and `/auth/*` to `http://localhost:8000` (override with `BACKEND_URL`). The backend allows `http://localhost:3000` by default, so no `FRONTEND_ORIGIN` is needed locally.
 
-**3. Open the app** at http://localhost:3000. Dish search and recipes work with just a Gemini key. To place real orders, tap **Connect Swiggy** and complete the OAuth flow. Orders on a connected account are real orders with real charges.
+**3. Open the app** at http://localhost:3000. Scanning, dish search and recipes need a Gemini key and a connected Swiggy account: tap **Connect Swiggy** and complete the OAuth flow. Orders on a connected account are real orders with real charges.
 
 For the frontend's own details see [`frontend/README.md`](frontend/README.md). For deployment see [`DEPLOY.md`](DEPLOY.md).
 
@@ -325,7 +325,7 @@ pytest --continue-on-collection-errors
 cd frontend && npm test
 ```
 
-**Backend.** `tests/` holds 40 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 25 test files (233 tests, all passing) cover the pure logic: scan state, image sizing, account menu, order polling, search, theme and a guard that keeps em dashes out of UI copy.
+**Backend.** `tests/` holds 47 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 28 test files (242 tests, all passing) cover the pure logic: scan state, image sizing, account menu, order polling, search, theme and a guard that keeps em dashes out of UI copy.
 
 **Known failures.** The backend suite is not fully green, and contributors should know before running it:
 
@@ -333,11 +333,11 @@ cd frontend && npm test
 - `tests/test_step3_order_router.py` fails at import (`order_dish_from_swiggy` no longer exists in `step3_order_router.py`).
 - 7 tests in `tests/test_step2_meal_planner.py` fail: their mocked Gemini responses no longer reach the planner, which falls through its model chain instead.
 
-The last full run was 716 passing, 7 failing and 2 collection errors. All three predate recent work and are stale tests, not known product bugs, but they are real and worth cleaning up. `--continue-on-collection-errors` lets the rest of the suite run past the two import failures.
+The last full run was 798 passing, 7 failing and 2 collection errors. All three predate recent work and are stale tests, not known product bugs, but they are real and worth cleaning up. `--continue-on-collection-errors` lets the rest of the suite run past the two import failures.
 
 ## 14. Deployment
 
-- **Backend:** Render, from `render.yaml` and the `Dockerfile`, on the `main` branch with auto-deploy. `GET /health` is the liveness check.
+- **Backend:** Render web service `fridge-to-fork-us` in Oregon, built from the `Dockerfile`, on the `main` branch with auto-deploy (`render.yaml` still describes the old Singapore service and is not used). `GET /health` is the liveness check.
 - **Frontend:** Vercel, project root `frontend/`.
 - **Required wiring:** `FRONTEND_ORIGIN` on Render must equal the Vercel origin, and `NEXT_PUBLIC_BACKEND_URL` on Vercel must equal the Render origin. Set a real `SECRET_KEY` on Render.
 
