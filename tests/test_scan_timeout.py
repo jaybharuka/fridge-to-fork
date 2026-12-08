@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 import app as a
-from fridge_to_fork.models import FridgeContents, Ingredient
+from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion
 
 client = TestClient(a.app)
 PHOTO = {"fridge_photo_0": ("fridge.jpg", b"not-really-a-jpeg", "image/jpeg")}
@@ -33,7 +33,9 @@ def fast_vision(_paths, _dish="", **_kw):
 
 
 def finish_planning(_fridge, _dish, _servings, q):
-    q.put(("done", None))  # no plan: the route falls back to its local plan, which is all this test needs
+    meal = MealSuggestion(name="Omelette", description="", can_cook_now=True)
+    q.put(("result", MealPlan(suggestions=[meal], decision=Decision.COOK, recommended_meal=meal, reasoning="")))
+    q.put(("done", None))
 
 
 class VisionTimeoutTests(unittest.TestCase):

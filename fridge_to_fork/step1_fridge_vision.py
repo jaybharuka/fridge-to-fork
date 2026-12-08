@@ -116,17 +116,6 @@ def _build_vision_clients() -> list[tuple[str, "genai.Client"]]:
     return [(f"key{i + 1}", genai.Client(api_key=k)) for i, k in enumerate(VISION_API_KEYS)]
 
 
-def _fallback_fridge_contents() -> FridgeContents:
-    """Return a small, safe placeholder fridge inventory when vision fails."""
-    return FridgeContents(
-        ingredients=[
-            Ingredient(name="eggs", quantity="3 eggs", confidence=0.85),
-            Ingredient(name="bread", quantity="1 loaf", confidence=0.8),
-            Ingredient(name="tomatoes", quantity="2 tomatoes", confidence=0.75),
-        ],
-        raw_description="Fallback fridge inventory used because vision analysis was unavailable.",
-    )
-
 # ---------------------------------------------------------------------------
 # Two-pass scan prompts — used by identify_ingredients() below.
 # (The old single-pass _build_vision_prompt() this superseded, and the
@@ -519,10 +508,12 @@ def _call_gemini_vision_with_fallback(
     clients: list[tuple[str, "genai.Client"]], image_bytes: bytes, prompt: str, model: str | None = None
 ) -> list[dict]:
     """Walks VISION_MODEL_FALLBACK_CHAIN (an explicit `model` override first, if given), strongest first, following the
-    rules in gemini_resilience (see its docstring). Returns [] only if every attempt fails.
+    rules in gemini_resilience (see its docstring). Raises GeminiCallFailed if every attempt fails, so a [] always means
+    Gemini really answered "no items".
     `clients` is a list of (label, Client) pairs; the label (never the key value) is what gets logged."""
     chain = _dedupe([model, *VISION_MODEL_FALLBACK_CHAIN]) if model else VISION_MODEL_FALLBACK_CHAIN
     location_keys: set[str] = set()
+    last_kind = "no_key"
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
         if resilience.location_blocked(location_keys):
             break
@@ -537,9 +528,10 @@ def _call_gemini_vision_with_fallback(
                     console.print(f"[green][Gemini] {chain_model} succeeded on {key_label}[/green]")
                 return result
             except Exception as e:
+                last_kind = resilience.failure_kind(e)
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
-    return []
+    raise resilience.GeminiCallFailed(resilience.LOCATION if resilience.location_blocked(location_keys) else last_kind)
 
 
 def _gemini_wide_scan(image_bytes: bytes, dish_name: str, clients: list[tuple[str, "genai.Client"]], model: str | None = None) -> list[dict]:
@@ -680,7 +672,7 @@ def identify_ingredients(
                 raise RuntimeError("no GOOGLE_API_KEY configured")
     except Exception as e:
         console.print(f"[yellow][WARNING] Could not init Gemini client: {type(e).__name__}: {e}[/yellow]")
-        return _fallback_fridge_contents()
+        raise resilience.GeminiCallFailed("no_key") from e
 
     # name -> the winning full item dict (highest confidence across all
     # photos/passes) — keeps the extended schema fields (category, state,
@@ -688,6 +680,22 @@ def identify_ingredients(
     # confidence, not just the bare number the old dict[str, int] held.
     all_items: dict[str, dict] = {}
     emitted_names: list[str] = []  # every name ever sent through on_pass1, in order
+
+    answered = False  # at least one Gemini call came back, even with no items
+    failure: resilience.GeminiCallFailed | None = None
+
+    def ask(scan_pass, *args) -> list[dict]:
+        """One pass. A failed pass adds nothing; a scan where no pass answered fails below."""
+        nonlocal answered, failure
+        try:
+            items = scan_pass(*args)
+        except resilience.GeminiCallFailed as e:
+            if e.kind == resilience.LOCATION and not answered:
+                raise  # the other passes would be refused too
+            failure = e
+            return []
+        answered = True
+        return items
 
     for photo_number, source in enumerate(sources, 1):
         try:
@@ -697,7 +705,7 @@ def identify_ingredients(
             console.print(f"[yellow][WARNING] Could not prepare image: {type(e).__name__}: {e}[/yellow]")
             continue
 
-        pass1_items = _gemini_wide_scan(image_bytes, dish_name, clients, model)
+        pass1_items = ask(_gemini_wide_scan, image_bytes, dish_name, clients, model)
         console.print(f"[green][Gemini Pass 1] Found {len(pass1_items)} item(s)[/green]")
         for item in pass1_items:
             name = item.get("name", "").lower().strip()
@@ -727,13 +735,16 @@ def identify_ingredients(
         # found in a previous photo in a multi-photo scan — it's hunting
         # for what this specific image's first pass missed.
         found_names = list(all_items.keys())
-        pass2_items = _gemini_deep_scan(image_bytes, found_names, clients, model)
+        pass2_items = ask(_gemini_deep_scan, image_bytes, found_names, clients, model)
         console.print(f"[green][Gemini Pass 2] Found {len(pass2_items)} additional item(s)[/green]")
         for item in pass2_items:
             name = item.get("name", "").lower().strip()
             if not name or name in all_items:
                 continue
             all_items[name] = item
+
+    if failure and not answered:
+        raise failure
 
     if not all_items:
         console.print("[yellow][WARNING] Gemini found nothing across both passes[/yellow]")

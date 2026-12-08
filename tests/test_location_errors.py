@@ -54,7 +54,9 @@ def test_location_error_is_its_own_kind_and_is_not_retried_in_place():
 def test_vision_stops_after_two_keys():
     clients = fake_clients()
     with patch.object(vision, "_call_gemini_vision", side_effect=LOCATION_ERR) as call:
-        vision._call_gemini_vision_with_fallback(clients, b"i", "p")
+        with pytest.raises(res.GeminiCallFailed) as failed:
+            vision._call_gemini_vision_with_fallback(clients, b"i", "p")
+    assert failed.value.kind == res.LOCATION
     assert call.call_count == 2
     assert call.call_args_list[0].args[2] is not call.call_args_list[1].args[2]  # two different keys
 
@@ -62,7 +64,8 @@ def test_vision_stops_after_two_keys():
 def test_planner_stream_stops_after_two_keys():
     clients = fake_clients()
     with patch.object(planner, "_build_text_clients", return_value=clients):
-        list(planner.plan_meals_stream(FRIDGE))
+        with pytest.raises(res.GeminiCallFailed):
+            list(planner.plan_meals_stream(FRIDGE))
     assert requests_made(clients) == 2
 
 
@@ -88,12 +91,14 @@ def test_one_key_succeeding_after_one_location_error_still_works():
 
 def test_other_kinds_still_walk_every_key():
     with patch.object(vision, "_call_gemini_vision", side_effect=RuntimeError("429 RESOURCE_EXHAUSTED")) as call:
-        vision._call_gemini_vision_with_fallback(fake_clients(), b"i", "p")
+        with pytest.raises(res.GeminiCallFailed):
+            vision._call_gemini_vision_with_fallback(fake_clients(), b"i", "p")
     assert call.call_count == 5 * len(vision.VISION_MODEL_FALLBACK_CHAIN)
 
 
 def test_the_count_is_per_call_not_remembered_across_calls():
     with patch.object(vision, "_call_gemini_vision", side_effect=LOCATION_ERR) as call:
-        vision._call_gemini_vision_with_fallback(fake_clients(), b"i", "pass1")
-        vision._call_gemini_vision_with_fallback(fake_clients(), b"i", "pass2")
+        for prompt in ("pass1", "pass2"):
+            with pytest.raises(res.GeminiCallFailed):
+                vision._call_gemini_vision_with_fallback(fake_clients(), b"i", prompt)
     assert call.call_count == 4

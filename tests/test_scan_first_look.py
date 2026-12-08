@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 import app as a
 from fridge_to_fork import step1_fridge_vision as vision
-from fridge_to_fork.models import FridgeContents, Ingredient
+from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion
 
 
 def item(name, confidence, **extra):
@@ -153,6 +153,8 @@ def events(response):
 
 
 def finish_planning(_fridge, _dish, _servings, q):
+    meal = MealSuggestion(name="Omelette", description="", can_cook_now=True)
+    q.put(("result", MealPlan(suggestions=[meal], decision=Decision.COOK, recommended_meal=meal, reasoning="")))
     q.put(("done", None))
 
 

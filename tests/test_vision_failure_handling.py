@@ -148,9 +148,9 @@ def test_a_model_that_404s_for_a_key_is_never_tried_on_that_key_again():
     assert res.is_unavailable(M1, "key1") and res.is_unavailable(M1, "key2") and not res.is_unavailable(M1, "key3")
 
 
-def test_everything_failing_returns_empty_rather_than_raising():
-    result, _ = run_vision({}, CLIENTS[:2])
-    assert result == []
+def test_everything_failing_raises_so_it_cannot_pass_for_an_empty_fridge():
+    with pytest.raises(res.GeminiCallFailed):
+        run_vision({}, CLIENTS[:2])
 
 
 # ---- thinking is turned down only where it is known to be accepted ----------------------------------------------------

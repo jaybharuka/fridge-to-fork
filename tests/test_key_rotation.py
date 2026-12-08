@@ -7,6 +7,9 @@ Gemini call functions are mocked, zero network/quota cost.
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from fridge_to_fork import gemini_resilience as res
 from fridge_to_fork import step1_fridge_vision as vision
 from fridge_to_fork import step2_meal_planner as text
 
@@ -57,7 +60,8 @@ def test_vision_tries_every_key_for_one_model_before_the_next_model():
 
     clients = [("key1", "clientA"), ("key2", "clientB")]
     with patch.object(vision, "_call_gemini_vision", side_effect=fake_call):
-        result = vision._call_gemini_vision_with_fallback(clients, b"img", "prompt")
+        with pytest.raises(res.GeminiCallFailed):  # every (model, key) failed
+            vision._call_gemini_vision_with_fallback(clients, b"img", "prompt")
 
     first_model = vision.VISION_MODEL_FALLBACK_CHAIN[0]
     second_model = vision.VISION_MODEL_FALLBACK_CHAIN[1]
@@ -65,7 +69,6 @@ def test_vision_tries_every_key_for_one_model_before_the_next_model():
     assert calls[0] == (first_model, "clientA")
     assert calls[1] == (first_model, "clientB")
     assert calls[2] == (second_model, "clientA")
-    assert result == []  # every (model, key) failed
 
 
 def test_vision_stops_on_first_success_without_trying_weaker_models():

@@ -63,17 +63,6 @@ def test_top_up_prompt_gets_the_rules():
     assert "onion or garlic" in gemini.models.generate_content.call_args.kwargs["contents"]
 
 
-@pytest.mark.parametrize("target", [None, "chole omelette sandwich"])
-def test_offline_fallback_plan_does_not_break_the_preference(target):
-    prefs = prompt_rules.preferences_from("jain,eggless", None)
-    plan = planner._fallback_meal_plan(FRIDGE, target, prefs)
-    words = " ".join(
-        [s.name if not target else "" for s in plan.suggestions]
-        + [m for s in plan.suggestions for m in s.missing_ingredients]
-    ).lower()
-    assert not prompt_rules.breaks(prefs, words), words
-
-
 def test_banned_words_match_whole_words_only():
     assert prompt_rules.breaks(prompt_rules.preferences_from("eggless", None), "2 eggs")
     assert not prompt_rules.breaks(prompt_rules.preferences_from("eggless", None), "eggplant")

@@ -44,6 +44,7 @@ def _ascii_safe(value) -> str:
 
 
 from fridge_to_fork import db, prompt_rules
+from fridge_to_fork import gemini_resilience as resilience
 from fridge_to_fork.step1_fridge_vision import identify_ingredients
 from fridge_to_fork.step2_meal_planner import (
     classify_and_enrich_known_meal,
@@ -55,7 +56,7 @@ from fridge_to_fork.features import FOOD_MOVED_MESSAGE
 from fridge_to_fork import token_vault
 from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
-from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion, RecipeIngredient
+from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
 from fridge_to_fork.scan_routes import make_router as make_scan_router
 from fridge_to_fork.seed_canonical_ingredients import seed as _seed_canonical_ingredients
 
@@ -288,55 +289,6 @@ def _run_plan_meals_stream(fridge, target_dish, servings, q: "queue.Queue", pref
         q.put(("error", e))
     finally:
         q.put(("done", None))
-
-
-# ---------------------------------------------------------------------------
-# Local fallback plan (unchanged)
-# ---------------------------------------------------------------------------
-
-def _local_fallback_plan(fridge, target_dish: str | None = None) -> MealPlan:
-    if target_dish:
-        suggestion = MealSuggestion(
-            name=target_dish,
-            description=f"A simple fallback suggestion for {target_dish}.",
-            can_cook_now=False,
-            missing_ingredients=["Review the recipe"],
-            cuisine="Various",
-            prep_time_minutes=30,
-        )
-        return MealPlan(
-            suggestions=[suggestion],
-            decision=Decision.ORDER_GROCERIES,
-            recommended_meal=suggestion,
-            reasoning="Based on what's in your fridge right now.",
-        )
-
-    ingredient_names = [ingredient.name.lower() for ingredient in fridge.ingredients]
-    if any(name in ingredient_names for name in ["bread", "bread rolls", "flatbread"]):
-        suggestion = MealSuggestion(
-            name="Quick Toast",
-            description="A fast fallback recipe based on what is already in the fridge.",
-            can_cook_now=True,
-            missing_ingredients=[],
-            cuisine="Simple",
-            prep_time_minutes=10,
-        )
-    else:
-        suggestion = MealSuggestion(
-            name="Simple Stir-fry",
-            description="A practical fallback meal using available ingredients.",
-            can_cook_now=True,
-            missing_ingredients=[],
-            cuisine="Asian",
-            prep_time_minutes=15,
-        )
-
-    return MealPlan(
-        suggestions=[suggestion],
-        decision=Decision.COOK,
-        recommended_meal=suggestion,
-        reasoning="Based on what's in your fridge right now.",
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -648,6 +600,8 @@ async def auth_logout(request: Request):
 
 # A hung Gemini vision call must not hang the whole scan (see the step1 timeout in /api/scan).
 STEP1_TIMEOUT_SECONDS = 60.0
+SCAN_FAILED_MESSAGE = "The scan didn't complete. This is not your photo. Please try again in a few minutes."
+PLAN_FAILED_MESSAGE = "We couldn't plan a dish just now. Please try again in a few minutes."
 # How often the vision wait wakes up to forward first-look events (step1_partial). Completion itself is not polled.
 FIRST_LOOK_POLL_SECONDS = 0.25
 
@@ -691,6 +645,7 @@ async def scan(
         fridge = None
         top_up_task = None
         vision_task = None
+        plan_sent = False
         try:
             if scan_mode == "recipe":
                 # ── Step 1: No fridge data at all — recipe checklist starts
@@ -751,6 +706,11 @@ async def scan(
                     print(f"[STEP1 TIMEOUT] identify_ingredients exceeded {STEP1_TIMEOUT_SECONDS:g}s ({time.time() - t_vision:.2f}s), stopping the scan")
                     vision_timed_out = True
                     fridge = FridgeContents(ingredients=[])
+                except resilience.GeminiCallFailed as e:
+                    # Not an empty fridge: nothing looked at the photo. No step1, so nothing claims it was scanned.
+                    print(f"[STEP1 FAILED] no vision answer ({e.kind}), stopping the scan")
+                    yield _sse({"type": "error", "kind": "scan_failed", "message": SCAN_FAILED_MESSAGE})
+                    return
                 except Exception as e:
                     import traceback
                     print(f"[STEP1 ERROR] identify_ingredients failed: {e}")
@@ -825,13 +785,15 @@ async def scan(
                         break
                 print(f"[TIMING] plan_meals_stream_complete: {time.time() - t_plan:.2f}s")
                 if plan is None:
-                    plan = _local_fallback_plan(fridge, target_dish)
+                    raise RuntimeError("the plan stream ended without a plan")
             except Exception as e:
-                import traceback
                 print(f"[STEP2 ERROR] plan_meals failed: {e}")
-                traceback.print_exc()
-                plan = _local_fallback_plan(fridge, target_dish)
-                top_up_task = None
+                if not isinstance(e, resilience.GeminiCallFailed):
+                    import traceback
+                    traceback.print_exc()
+                # No canned recipe: it read as a real result ("Nothing, you have everything") during an outage.
+                yield _sse({"type": "error", "kind": "plan_failed", "message": PLAN_FAILED_MESSAGE})
+                return
 
             yield _sse({
                 "type": "step2",
@@ -866,6 +828,7 @@ async def scan(
                     plan.recommended_meal.total_order_price_inr if plan.recommended_meal else 0
                 ),
             })
+            plan_sent = True
 
             # ── Top-up suggestions — best-effort upsell, never blocks the choice
             # above. top_up_task was already started in the background the
@@ -898,51 +861,9 @@ async def scan(
                 yield _sse({"type": "error", "message": f"Order service error: {exc.response.status_code}"})
 
         except Exception:
-            if fridge is not None:
-                plan = _local_fallback_plan(fridge, target_dish)
-                yield _sse({
-                    "type": "step2",
-                    "decision": plan.decision.value,
-                    "recommended_meal": plan.recommended_meal.name if plan.recommended_meal else None,
-                    "reasoning": plan.reasoning,
-                    "suggestions": [_serialize_suggestion(s) for s in plan.suggestions],
-                    "recipe_ingredients": _serialize_recipe_ingredients(
-                        plan.recommended_meal.recipe_ingredients
-                        if plan.recommended_meal
-                        and getattr(plan.recommended_meal, "recipe_ingredients", None)
-                        else []
-                    ),
-                    "cooking_steps": (
-                        plan.recommended_meal.cooking_steps
-                        if plan.recommended_meal
-                        and getattr(plan.recommended_meal, "cooking_steps", None)
-                        else []
-                    ),
-                    "matched_fridge_items": plan.matched_fridge_items or [],
-                })
-                yield _sse({
-                    "type": "awaiting_user_choice",
-                    "reasoning": plan.reasoning,
-                    "recommended_meal": plan.recommended_meal.name if plan.recommended_meal else None,
-                    "missing_ingredients": (
-                        plan.recommended_meal.missing_ingredients if plan.recommended_meal else []
-                    ),
-                    "total_order_price_inr": (
-                        plan.recommended_meal.total_order_price_inr if plan.recommended_meal else 0
-                    ),
-                })
-
-                if plan.recommended_meal is not None:
-                    t_topup = time.time()
-                    top_up_suggestions = await asyncio.to_thread(
-                        generate_top_up_suggestions, fridge, plan.recommended_meal, plan.decision, **pref_kwargs
-                    )
-                    print(f"[TIMING] top_up_call: {time.time() - t_topup:.2f}s")
-                    print(f"[TOP_UP] Generated {len(top_up_suggestions)} suggestions: {_ascii_safe(top_up_suggestions)}")
-                    if top_up_suggestions:
-                        yield _sse({"type": "top_up", "suggestions": top_up_suggestions})
-
-                print(f"[TIMING] TOTAL: {time.time() - t_total:.2f}s")
+            import traceback
+            traceback.print_exc()
+            if plan_sent:  # a real plan is on screen; only something after it (add-ons) broke
                 yield _sse({"type": "complete"})
             else:
                 yield _sse({"type": "error", "message": "Unable to complete analysis."})
@@ -982,7 +903,10 @@ async def scan_vision_only(file: UploadFile = File(...)):
             tmp.write(img_bytes)
             tmp_path = tmp.name
 
-        fridge = await asyncio.to_thread(identify_ingredients, tmp_path)
+        try:
+            fridge = await asyncio.to_thread(identify_ingredients, tmp_path)
+        except resilience.GeminiCallFailed:
+            raise HTTPException(503, SCAN_FAILED_MESSAGE)
 
         return {
             "raw_description": fridge.raw_description,
@@ -1071,7 +995,10 @@ async def replan(body: ReplanRequest):
         meal = classify_and_enrich_known_meal(meal, fridge)
         decision, reasoning = Decision.COOK, ""
     else:
-        plan = await asyncio.to_thread(plan_meals, fridge, target_dish=dish_name, servings=body.servings, **pref_kwargs)
+        try:
+            plan = await asyncio.to_thread(plan_meals, fridge, target_dish=dish_name, servings=body.servings, **pref_kwargs)
+        except resilience.GeminiCallFailed:
+            raise HTTPException(503, PLAN_FAILED_MESSAGE)
         meal = plan.recommended_meal
         if meal is None:
             raise HTTPException(502, "Could not plan this dish")

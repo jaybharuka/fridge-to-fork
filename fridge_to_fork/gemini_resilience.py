@@ -81,6 +81,15 @@ _cold_until: dict[str, float] = {}
 _unavailable_until: dict[tuple[str, str], float] = {}
 
 
+class GeminiCallFailed(RuntimeError):
+    """No attempt of one call got an answer. `kind` is the last failure_kind (or "location" / "no_key"). Callers must
+    say so: an outage is never an empty fridge or a made-up recipe."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(f"Gemini call failed ({kind})")
+        self.kind = kind
+
+
 class StreamStalledTimeout(TimeoutError):
     """A stream that had started went quiet for longer than the idle limit. Its name contains "timeout", so failure_kind() files
     it as a TIMEOUT: next model, and the slow model is skipped for MODEL_COOLDOWN_SECONDS, exactly like a total timeout."""

@@ -230,7 +230,7 @@ export default function Home() {
   const snapshotToSaveRef = useRef<ResultsSnapshot | null>(null);
   useEffect(() => {
     snapshotToSaveRef.current =
-      state.phase === 'results'
+      state.phase === 'results' && state.recommendedMeal // a failed plan leaves nothing worth restoring
         ? { recommendedMeal: state.recommendedMeal ?? '', reasoning: state.reasoning, checklist: state.checklist, topUpSuggestions: state.topUpSuggestions, targetDish, servings, tab, cookingSteps: state.cookingSteps }
         : null;
   });

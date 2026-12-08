@@ -98,6 +98,12 @@ def _mock_client(response_json: dict) -> MagicMock:
     return client
 
 
+def _mock_stream_client(response_json: dict) -> MagicMock:
+    client = MagicMock()
+    client.models.generate_content_stream.return_value = iter([MagicMock(text=json.dumps(response_json))])
+    return client
+
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
@@ -138,7 +144,7 @@ def test_plan_meals_order_groceries_decision():
 
 def test_plan_meals_empty_fridge():
     fridge = FridgeContents(ingredients=[])
-    client = _mock_client(SPARSE_FRIDGE_RESPONSE)
+    client = _mock_stream_client(SPARSE_FRIDGE_RESPONSE)
 
     plan = plan_meals(fridge, client=client)
 
@@ -161,7 +167,7 @@ def test_plan_meals_fallback_recommended_meal():
     """If recommended_meal name doesn't match any suggestion, fall back to first."""
     response = dict(FULL_FRIDGE_RESPONSE)
     response["recommended_meal"] = "NonExistentDish"
-    client = _mock_client(response)
+    client = _mock_stream_client(response)
 
     plan = plan_meals(_make_fridge("eggs"), client=client)
 

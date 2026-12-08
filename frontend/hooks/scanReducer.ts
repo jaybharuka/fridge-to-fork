@@ -66,7 +66,8 @@ export interface ScanState {
   scanOutcome:
     | null
     | { kind: 'auth_required'; message?: string }
-    | { kind: 'error'; message: string };
+    /** `detail`: text the server wrote for the user (a failed scan or plan), shown on the card with Try again. */
+    | { kind: 'error'; message: string; detail?: string };
   scanError: string | null;
   timedOutVision: boolean;
   /** True once the 'step1' event has actually arrived, even if it detected
@@ -305,7 +306,7 @@ export function reducer(state: ScanState, action: Action): ScanState {
         // forever. Results that were already on screen stay 'results' —
         // ScanStatusCard keys its inline-vs-full error card off that.
         phase: state.phase === 'results' ? 'results' : 'error',
-        scanOutcome: { kind: 'error', message: action.message },
+        scanOutcome: { kind: 'error', message: action.message, ...(action.kind ? { detail: action.message } : {}) },
         scanError: action.message,
       };
 
