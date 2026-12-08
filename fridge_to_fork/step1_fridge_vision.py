@@ -522,8 +522,11 @@ def _call_gemini_vision_with_fallback(
     rules in gemini_resilience (see its docstring). Returns [] only if every attempt fails.
     `clients` is a list of (label, Client) pairs; the label (never the key value) is what gets logged."""
     chain = _dedupe([model, *VISION_MODEL_FALLBACK_CHAIN]) if model else VISION_MODEL_FALLBACK_CHAIN
+    location_keys: set[str] = set()
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        attempt = resilience.ModelAttempt()
+        if resilience.location_blocked(location_keys):
+            break
+        attempt = resilience.ModelAttempt(location_keys)
         for key_label, client in model_clients:
             try:
                 started = time.monotonic()

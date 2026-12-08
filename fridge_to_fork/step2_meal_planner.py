@@ -884,8 +884,11 @@ def plan_meals_stream(
     # Model-first/key-second, same reasoning as vision's
     # _call_gemini_vision_with_fallback: try the strongest available model
     # on every key before ever settling for a weaker model.
+    location_keys: set[str] = set()
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        attempt = resilience.ModelAttempt()
+        if resilience.location_blocked(location_keys):
+            break
+        attempt = resilience.ModelAttempt(location_keys)
         for key_label, key_client in model_clients:
             started = time.monotonic()
             try:
@@ -1081,8 +1084,11 @@ def generate_top_up_suggestions(
 
     # Model-first/key-second, same reasoning as vision's
     # _call_gemini_vision_with_fallback and plan_meals_stream above.
+    location_keys: set[str] = set()
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        attempt = resilience.ModelAttempt()
+        if resilience.location_blocked(location_keys):
+            break
+        attempt = resilience.ModelAttempt(location_keys)
         for key_label, client in model_clients:
             print(f"[TOP_UP] Attempting with model: {chain_model} on {key_label}")
             started = time.monotonic()
