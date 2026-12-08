@@ -919,7 +919,7 @@ def _parse_top_up_response(raw_text: str) -> list[dict]:
 
     items = json.loads(raw_text)
     if not isinstance(items, list):
-        return []
+        raise ValueError("add-ons reply is not a JSON list")
 
     valid_sources = {"instamart", "swiggy_food"}
     suggestions = []
@@ -943,6 +943,8 @@ def _parse_top_up_response(raw_text: str) -> list[dict]:
             "source": source,
             "emoji": item.get("emoji", "✨"),
         })
+    if items and not suggestions:
+        raise ValueError("add-ons reply has no usable item")
     return suggestions[:5]
 
 
@@ -1005,11 +1007,11 @@ def generate_top_up_suggestions(
                     if not _fuzzy_ingredient_match(s["name"], missing_names)
                 ]
                 print(f"[TOP_UP] Result: {_ascii_safe(suggestions)}")
-                if suggestions:
-                    resilience.log_success("top_up", chain_model, key_label, started)
-                    resilience.note_success(chain_model)
-                    console.print(f"[green][OK] Top-up suggestions succeeded with model: {chain_model} on {key_label}[/green]")
-                    return suggestions[:5]
+                # An empty list is an answer too: asking every other key and model the same thing burned ~30 requests.
+                resilience.log_success("top_up", chain_model, key_label, started)
+                resilience.note_success(chain_model)
+                console.print(f"[green][OK] Top-up suggestions succeeded with model: {chain_model} on {key_label}[/green]")
+                return suggestions[:5]
             except Exception as e:
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
