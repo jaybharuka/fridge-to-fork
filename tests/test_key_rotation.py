@@ -102,8 +102,8 @@ def test_identify_ingredients_with_injected_client_bypasses_rotation_pool():
             # identify_ingredients() fails fast on a bad path either way; what
             # matters is _build_vision_clients was never called when a client
             # was injected.
-            result = vision.identify_ingredients("nonexistent.jpg", client=injected)
-    assert result.ingredients == []
+            with pytest.raises(vision.UnreadablePhoto):
+                vision.identify_ingredients("nonexistent.jpg", client=injected)
 
 
 # ---------------------------------------------------------------------------

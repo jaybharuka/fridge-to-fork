@@ -616,6 +616,10 @@ def _superseded_early(emitted: list[str], final_items: list[dict]) -> list[dict]
     return out
 
 
+class UnreadablePhoto(Exception):
+    """A photo could not be opened, and nothing was found elsewhere: not the same thing as an empty fridge."""
+
+
 def identify_ingredients(
     image_source: Union[str, Path, bytes, list[Union[str, Path, bytes]]],
     dish_name: str = "",
@@ -697,10 +701,11 @@ def identify_ingredients(
     emitted_names: list[str] = []  # every name ever sent through on_pass1, in order
 
     answered = False  # at least one Gemini call came back, even with no items
+    unreadable = False  # a photo that could not be opened
     failure: resilience.GeminiCallFailed | None = None
 
     def ask(scan_pass, *args) -> list[dict]:
-        """One pass. A failed pass adds nothing; a scan where no pass answered fails below."""
+        """One pass. A failed pass adds nothing; if the others find nothing either, the scan fails below."""
         nonlocal answered, failure
         try:
             items = scan_pass(*args)
@@ -718,6 +723,7 @@ def identify_ingredients(
             image_bytes = _preprocess_for_gemini(raw_bytes)
         except Exception as e:
             console.print(f"[yellow][WARNING] Could not prepare image: {type(e).__name__}: {e}[/yellow]")
+            unreadable = True
             continue
 
         pass1_items = ask(_gemini_wide_scan, image_bytes, dish_name, clients, model)
@@ -758,14 +764,16 @@ def identify_ingredients(
                 continue
             all_items[name] = item
 
-    if failure and not answered:
+    items = _merge_and_filter(all_items)
+    # "0 items" is a claim about the fridge: only make it when every photo was opened and every pass answered.
+    if not items and failure:
         raise failure
+    if not items and unreadable:
+        raise UnreadablePhoto()
 
     if not all_items:
         console.print("[yellow][WARNING] Gemini found nothing across both passes[/yellow]")
         return FridgeContents(ingredients=[])
-
-    items = _merge_and_filter(all_items)
 
     superseded = _superseded_early(emitted_names, items) if emitted_names else []
     if emitted_names:

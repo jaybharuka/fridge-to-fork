@@ -45,7 +45,7 @@ def _ascii_safe(value) -> str:
 
 from fridge_to_fork import db, prompt_rules
 from fridge_to_fork import gemini_resilience as resilience
-from fridge_to_fork.step1_fridge_vision import identify_ingredients
+from fridge_to_fork.step1_fridge_vision import UnreadablePhoto, identify_ingredients
 from fridge_to_fork.step2_meal_planner import (
     classify_and_enrich_known_meal,
     generate_top_up_suggestions,
@@ -630,6 +630,7 @@ async def auth_logout(request: Request):
 # A hung Gemini vision call must not hang the whole scan (see the step1 timeout in /api/scan).
 STEP1_TIMEOUT_SECONDS = 60.0
 SCAN_FAILED_MESSAGE = "The scan didn't complete. This is not your photo. Please try again in a few minutes."
+UNREADABLE_PHOTO_MESSAGE = "We couldn't read that photo, try another"
 PLAN_FAILED_MESSAGE = "We couldn't plan a dish just now. Please try again in a few minutes."
 # How often the vision wait wakes up to forward first-look events (step1_partial). Completion itself is not polled.
 FIRST_LOOK_POLL_SECONDS = 0.25
@@ -741,6 +742,9 @@ async def scan(
                     # Not an empty fridge: nothing looked at the photo. No step1, so nothing claims it was scanned.
                     print(f"[STEP1 FAILED] no vision answer ({e.kind}), stopping the scan")
                     yield _sse({"type": "error", "kind": "scan_failed", "message": SCAN_FAILED_MESSAGE})
+                    return
+                except UnreadablePhoto:
+                    yield _sse({"type": "error", "kind": "photo_unreadable", "message": UNREADABLE_PHOTO_MESSAGE})
                     return
                 except Exception as e:
                     import traceback
@@ -940,6 +944,8 @@ async def scan_vision_only(request: Request, file: UploadFile = File(...)):
             fridge = await asyncio.to_thread(identify_ingredients, tmp_path)
         except resilience.GeminiCallFailed:
             raise HTTPException(503, SCAN_FAILED_MESSAGE)
+        except UnreadablePhoto:
+            raise HTTPException(422, UNREADABLE_PHOTO_MESSAGE)
 
         return {
             "raw_description": fridge.raw_description,
