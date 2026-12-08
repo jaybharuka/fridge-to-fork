@@ -95,7 +95,20 @@ DEFAULT_DELIVERY_ADDRESS = "Mumbai, India"
 # SameSite=None cookies must be Secure or browsers drop them. It's a
 # harmless superset locally too (dev runs over http, so https_only is
 # effectively bypassed by browsers for localhost).
-_SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-fallback-change-in-prod")
+_DEV_SECRET_KEY = "dev-secret-fallback-change-in-prod"
+
+
+def _session_secret(environ) -> str:
+    """SECRET_KEY, or the development value on a local machine. On Cloud Run (K_SERVICE) or Render (RENDER) a missing
+    or published value is fatal: with it anyone could forge a session and pass the login gate."""
+    secret = environ.get("SECRET_KEY", "").strip()
+    published = ("", _DEV_SECRET_KEY, "change-me-to-a-random-secret")  # the last one is .env.example's
+    if (environ.get("K_SERVICE") or environ.get("RENDER")) and secret in published:
+        raise RuntimeError("SECRET_KEY must be set to a private random value on a hosted server")
+    return environ.get("SECRET_KEY") or _DEV_SECRET_KEY
+
+
+_SECRET_KEY = _session_secret(os.environ)
 _SESSION_MAX_AGE = 5 * 24 * 60 * 60  # 5 days, matching Swiggy token lifetime
 app.add_middleware(
     SessionMiddleware,
