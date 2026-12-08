@@ -13,8 +13,9 @@ import app as a
 from fridge_to_fork import prompt_rules
 from fridge_to_fork import step2_meal_planner as planner
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion
+from tests.login import signed_in
 
-client = TestClient(a.app)
+client = signed_in(TestClient(a.app))
 
 FRIDGE = FridgeContents(ingredients=[Ingredient(name="egg", confidence=0.9), Ingredient(name="bread", confidence=0.9)])
 MEAL = MealSuggestion(name="Poha", description="d", can_cook_now=True)

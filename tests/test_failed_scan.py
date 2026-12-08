@@ -16,13 +16,14 @@ from fridge_to_fork import gemini_resilience as res
 from fridge_to_fork import step1_fridge_vision as vision
 from fridge_to_fork import step2_meal_planner as planner
 from fridge_to_fork.models import FridgeContents, Ingredient
+from tests.login import signed_in
 
 LOCATION_ERR = RuntimeError("400 FAILED_PRECONDITION. User location is not supported for the API use.")
 QUOTA_ERR = RuntimeError("429 RESOURCE_EXHAUSTED")
 SCAN_FAILED = "The scan didn't complete. This is not your photo. Please try again in a few minutes."
 PLAN_FAILED = "We couldn't plan a dish just now. Please try again in a few minutes."
 PHOTO = [("fridge_photo_0", ("f.jpg", b"jpg", "image/jpeg"))]
-client = TestClient(a.app)
+client = signed_in(TestClient(a.app))
 
 
 @pytest.fixture(autouse=True)

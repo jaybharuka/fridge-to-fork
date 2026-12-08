@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useReducer, useState } from 'react';
-import { authHeaders } from '../lib/auth';
+import { authHeaders, rejectedByLogin } from '../lib/auth';
 import { BACKEND_URL } from '../lib/backend';
 import { preferenceFields } from '../lib/preferences';
 import { createScanGuard } from '../lib/scanGuard';
@@ -47,6 +47,11 @@ export function useScanStream() {
       if (spice) form.append('spice', spice);
       try {
         const res = await fetch(`${BACKEND_URL}/api/scan`, { method: 'POST', body: form, credentials: 'include', headers: await authHeaders(), signal });
+        if (rejectedByLogin(res)) {
+          // Not a scan error: the Connect screen takes over, and the half-started scan is dropped.
+          if (guard.isCurrent(gen)) dispatch({ type: 'RESET' });
+          return;
+        }
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
         await readSSEStream(res, ev => {
           if (guard.isCurrent(gen)) dispatch(ev);
@@ -89,7 +94,8 @@ export function useScanStream() {
       try {
         const res = await fetch(`${BACKEND_URL}/api/replan`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+          credentials: 'include',
           body: JSON.stringify({
             dish_name: suggestion.name,
             fridge_ingredients: detectedIngredients,
@@ -99,6 +105,7 @@ export function useScanStream() {
             ...preferenceFields(),
           }),
         });
+        rejectedByLogin(res); // the recipe on screen is kept: Connect stashes it for after the sign-in
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
         const body = await res.json();
         if (guard.isCurrent(gen)) dispatch({ type: 'top_up', suggestions: body.top_up_suggestions ?? [] });
@@ -119,9 +126,11 @@ export function useScanStream() {
       try {
         const res = await fetch(`${BACKEND_URL}/api/replan`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+          credentials: 'include',
           body: JSON.stringify({ dish_name: dishName, fridge_ingredients: detectedIngredients, servings, ...preferenceFields() }),
         });
+        rejectedByLogin(res);
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
         const body = await res.json();
         const suggestion: MealSuggestion = {

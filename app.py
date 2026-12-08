@@ -224,6 +224,17 @@ def _access_token(request: Request) -> str | None:
     return auth[0] if auth else None
 
 
+def _login_required(request: Request) -> JSONResponse | None:
+    """The 401 for a route that spends Gemini quota, or None when the caller has a valid sealed session (bearer or
+    cookie). Checked locally by token_vault: no Swiggy call."""
+    if _auth(request):
+        return None
+    return JSONResponse(
+        {"ok": False, "error": {"code": "auth_required", "message": "Connect your Swiggy account to continue."}},
+        status_code=401,
+    )
+
+
 # ---------------------------------------------------------------------------
 # SSE helper
 # ---------------------------------------------------------------------------
@@ -390,7 +401,9 @@ async def youtube_recipe_video(dish: str):
 
 
 @app.get("/api/dish-suggestions")
-async def dish_suggestions(q: str):
+async def dish_suggestions(request: Request, q: str):
+    if refusal := _login_required(request):
+        return refusal
     if len(q) < 2:
         return {"suggestions": []}
 
@@ -630,6 +643,8 @@ async def scan(
     diet: str | None = Form(None),  # optional, comma-separated: veg, jain, eggless
     spice: str | None = Form(None),  # optional: mild, medium, hot
 ):
+    if refusal := _login_required(request):
+        return refusal
     scan_mode = mode
     pref_kwargs = _preference_kwargs(diet, spice)
     t_upload = time.time()
@@ -897,7 +912,9 @@ async def scan(
 # ---------------------------------------------------------------------------
 
 @app.post("/api/scan/vision-only")
-async def scan_vision_only(file: UploadFile = File(...)):
+async def scan_vision_only(request: Request, file: UploadFile = File(...)):
+    if refusal := _login_required(request):
+        return refusal
     img_bytes = await file.read()
     suffix = Path(file.filename or "image.jpg").suffix or ".jpg"
     tmp_path = None
@@ -967,7 +984,9 @@ class ReplanRequest(BaseModel):
 
 
 @app.post("/api/replan")
-async def replan(body: ReplanRequest):
+async def replan(request: Request, body: ReplanRequest):
+    if refusal := _login_required(request):
+        return refusal
     dish_name = body.dish_name.strip()
     if not dish_name:
         raise HTTPException(400, "dish_name is required")

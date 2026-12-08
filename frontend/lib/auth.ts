@@ -56,6 +56,13 @@ export function markDisconnected() {
   setState(DISCONNECTED);
 }
 
+/** A route that needs a session said no: disconnect, which puts the Connect screen up. */
+export function rejectedByLogin(res: { status: number }): boolean {
+  if (res.status !== 401) return false;
+  markDisconnected();
+  return true;
+}
+
 export async function authHeaders(): Promise<Record<string, string>> {
   await loadAuth();
   if (state.status === 'connected' && isExpired(state.expiresAt)) markDisconnected();
