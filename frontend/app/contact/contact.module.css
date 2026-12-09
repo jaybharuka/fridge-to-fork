@@ -2,13 +2,13 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 20px;
-  border-radius: 14px;
+  padding: 14px var(--space-5);
+  border-radius: var(--radius);
   background: var(--orange-light);
   border: 1px solid var(--border);
   color: var(--accent-text);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
   text-decoration: none;
 }
 @media (hover: hover) {

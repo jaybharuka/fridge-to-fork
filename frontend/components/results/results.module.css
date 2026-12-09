@@ -11,7 +11,7 @@
   box-shadow: var(--shadow-2); transition: background .2s ease;
 }
 .appHeaderInner {
-  position: relative; max-width: 480px; margin: 0 auto; height: 100%; padding: 0 12px;
+  position: relative; max-width: 480px; margin: 0 auto; height: 100%; padding: 0 var(--space-3);
   display: flex; align-items: center; justify-content: space-between;
 }
 .headerSide { width: 44px; display: flex; align-items: center; }
@@ -21,8 +21,8 @@
    space left between the side slots. */
 .brand {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap;
-  font-family: var(--font-heading); font-weight: 700; font-size: 17px;
+  display: flex; align-items: center; gap: var(--space-2); color: var(--text); white-space: nowrap;
+  font-family: var(--font-heading); font-weight: var(--weight-bold); font-size: 17px;
   border: none; background: none; padding: 0; text-align: left;
 }
 button.brand { cursor: pointer; }
@@ -37,7 +37,7 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .stickySummaryBar {
   display: flex; align-items: center; justify-content: space-between;
   max-width: 480px; margin: 0 auto;
-  padding: 10px 20px;
+  padding: 10px var(--space-5);
   background: rgba(10, 10, 10, 0.85);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
@@ -47,10 +47,10 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
   pointer-events: none;
 }
 .stickySummaryBar.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
-.stickySummaryText { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.stickySummaryText { font-size: var(--text-base); font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.9); }
 .stickySummaryText strong { color: var(--accent-text); }
 .stickySummaryDish {
-  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted);
   text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 40%;
 }
 :global([data-theme="light"]) .stickySummaryBar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid rgba(0, 0, 0, 0.07); }
@@ -60,11 +60,11 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .resultTabBar {
   display: flex; background: var(--bg); border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   max-width: 480px; margin: 0 auto;
-  padding: 0 20px; gap: 0; flex-direction: row;
+  padding: 0 var(--space-5); gap: 0; flex-direction: row;
 }
 .resultTab {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 14px 0; font-size: 14px; font-weight: 600; color: var(--text-muted);
+  padding: 14px 0; font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text-muted);
   background: transparent; border: none; border-bottom: 2px solid transparent;
   cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; position: relative;
   font-family: inherit;
@@ -90,10 +90,10 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
    Opacity-driven visible/hidden (no display:none) so the thumbnail can sit
    at opacity:0 in its final position during the photo-scan screen, then
    crossfade in — see FridgeSummaryHeader.tsx for the full explanation. */
-.fridgeSummaryHeader { position: relative; margin-bottom: 20px; opacity: 0; transition: opacity 0.45s ease; }
+.fridgeSummaryHeader { position: relative; margin-bottom: var(--space-5); opacity: 0; transition: opacity 0.45s ease; }
 .fridgeSummaryHeader.visible { opacity: 1; }
 .fridgeSummaryRow {
-  display: flex; align-items: center; gap: 14px; padding: 16px 0;
+  display: flex; align-items: center; gap: 14px; padding: var(--space-4) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07); cursor: pointer; user-select: none;
 }
 @media (hover: hover) {
@@ -109,10 +109,10 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .fridgeThumbImg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fridgeSummaryText { flex: 1; min-width: 0; }
 .fridgeSummaryLabel {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted);
+  font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; color: var(--text-muted);
   text-transform: uppercase; margin: 0 0 3px;
 }
-.fridgeSummaryCount { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85); margin: 0; }
+.fridgeSummaryCount { font-size: var(--text-md); font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.85); margin: 0; }
 .fridgeDropdownChevron { margin-left: auto; flex-shrink: 0; color: var(--text-muted); transition: transform 0.2s ease; }
 .fridgeDropdownChevron svg { width: 16px; height: 16px; stroke-width: 1.5; }
 .fridgeDropdownChevron.open { transform: rotate(180deg); }
@@ -127,7 +127,7 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .fridgeChipsDropdown {
   position: absolute; top: calc(100% + 8px); left: 50%; width: 100%; max-width: 100%;
   background: #1a1a1a; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
-  padding: 16px; box-sizing: border-box; z-index: 200; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  padding: var(--space-4); box-sizing: border-box; z-index: 200; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   opacity: 0; pointer-events: none;
   transform: translateX(-50%) translateY(-6px);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -135,8 +135,8 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 }
 .fridgeChipsDropdown.visible { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
 .fridgeChipsDropdownHeader {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
-  font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3);
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
 }
 .fridgeChipsClose {
   position: relative; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.08);
@@ -155,10 +155,10 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 }
 
 /* Ingredient chips — templates/index.html:416-466 */
-.chipsInner { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+.chipsInner { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-start; }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
-  font-size: 11px; font-weight: 600; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border);
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-pill);
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border);
 }
 .chipDot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .chip.high .chipDot { background: var(--success); }
@@ -168,9 +168,9 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .chip.other { opacity: 0.6; }
 .otherFridgeItems { width: 100%; }
 .otherFridgeToggle {
-  position: relative; display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 8px 14px; border-radius: 999px;
+  position: relative; display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: var(--space-2) 14px; border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.55);
-  font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; transition: background 0.2s ease; width: auto;
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); font-family: inherit; cursor: pointer; transition: background 0.2s ease; width: auto;
 }
 @media (hover: hover) {
   .otherFridgeToggle:hover { background: rgba(255, 255, 255, 0.09); color: rgba(255, 255, 255, 0.8); }
@@ -179,21 +179,21 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .otherFridgeToggle svg { width: 14px; height: 14px; stroke-width: 1.5; }
 .otherFridgeChevron { margin-left: auto; transition: transform 0.2s ease; }
 .otherFridgeChevron.open { transform: rotate(180deg); }
-.otherFridgeChipsWrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.otherFridgeChipsWrap { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 :global([data-theme="light"]) .otherFridgeToggle { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.08); color: var(--text-secondary); }
 @media (hover: hover) {
   :global([data-theme="light"]) .otherFridgeToggle:hover { color: rgba(0, 0, 0, 0.75); }
 }
 
 /* No-detection empty state — templates/index.html:4490-4497 */
-.scanStateCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 8px; text-align: center; }
-.scanStateIcon { width: 26px; height: 26px; color: var(--text-muted); margin-bottom: 4px; }
-.scanStateHeading { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-.scanStateSub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.scanStateCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--space-5) var(--space-2); text-align: center; }
+.scanStateIcon { width: 26px; height: 26px; color: var(--text-muted); margin-bottom: var(--space-1); }
+.scanStateHeading { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.scanStateSub { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; }
 .ctaSecondaryBtn {
-  margin-top: 16px; height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: var(--space-4); height: 52px; padding: 0 var(--space-5); display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   background: rgba(252, 128, 25, 0.12); color: var(--accent-text); border: 1.5px solid rgba(252, 128, 25, 0.3);
-  border-radius: 14px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
+  border-radius: var(--radius); font-size: var(--text-md); font-weight: var(--weight-semibold); font-family: inherit; cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 @media (hover: hover) {
@@ -225,7 +225,7 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
    (markup), 3599-3652 (waterfall). Dark-only by design, matches the page
    background rather than following the light/dark toggle — see the
    comment above #dishHeroSection in the source. */
-.dishHeroSection { margin: -20px -20px 24px -20px; border-radius: 0 0 20px 20px; overflow: hidden; }
+.dishHeroSection { margin: -20px -20px var(--space-6) -20px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden; }
 .dishHeroImageWrap { position: relative; width: 100%; height: 220px; background: #1a1a1a; overflow: hidden; }
 .dishHeroImg { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.4s ease; }
 .dishHeroImg.loaded { opacity: 1; }
@@ -237,24 +237,24 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
   position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(to bottom, transparent 20%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.85) 100%);
 }
-.dishHeroOverlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 20px; z-index: 2; }
-.dishHeroName { font-family: var(--font-heading); font-size: 22px; font-weight: 800; color: #ffffff; margin: 0 0 4px 0; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-.dishHeroMeta { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.75); margin: 0; }
+.dishHeroOverlay { position: absolute; bottom: 0; left: 0; right: 0; padding: var(--space-4) var(--space-5); z-index: 2; }
+.dishHeroName { font-family: var(--font-heading); font-size: 22px; font-weight: var(--weight-extrabold); color: #ffffff; margin: 0 0 var(--space-1) 0; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.dishHeroMeta { font-size: var(--text-base); font-weight: var(--weight-medium); color: rgba(255,255,255,0.75); margin: 0; }
 .dishHeroPlaceholder {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #1a1a1a, #2a2a2a); z-index: 0; transition: opacity 0.4s ease;
 }
 .dishHeroPlaceholder.hidden { opacity: 0; }
-.dishHeroInitial { font-size: 64px; font-weight: 800; color: rgba(252,128,25,0.3); font-family: var(--font-heading); line-height: 1; }
+.dishHeroInitial { font-size: 64px; font-weight: var(--weight-extrabold); color: rgba(252,128,25,0.3); font-family: var(--font-heading); line-height: 1; }
 .fridgeLightboxClose svg { width: 18px; height: 18px; stroke-width: 2; }
 
 /* Generic result-card shell — templates/index.html:410-414, 530-531 */
 @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes contentFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .card {
-  background: transparent; border: none; border-radius: 0; box-shadow: none; padding: 20px;
+  background: transparent; border: none; border-radius: 0; box-shadow: none; padding: var(--space-5);
   overflow-wrap: break-word; word-break: normal; opacity: 0; animation: fadeSlideUp .35s ease forwards;
-  margin-bottom: 32px;
+  margin-bottom: var(--space-8);
 }
 .contentFadeIn { animation: contentFadeIn .25s ease-out forwards; }
 /* ChoiceCard combines .card + .contentFadeIn on one element — both declare
@@ -331,29 +331,29 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
    otherwise it renders near-invisible in light mode. .orderSheetItems/.orderSheetItem/.orderSheetItemQty/
    .orderSheetTopUpLabel/.orderSheetConfirm removed here: confirmed zero references after the checkout sheets moved
    their cart/confirm UI onto InstamartReview/FoodReview + the shared Button. */
-.orderSheetSwiggy { text-align: center; margin: -4px 0 16px 0; font-size: 11px; font-weight: 500; color: var(--text-3); letter-spacing: .02em; }
-.orderSheetSwiggy strong { color: var(--accent-text); font-weight: 600; }
-.orderSheetTopUpCards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; margin-bottom: 8px; }
+.orderSheetSwiggy { text-align: center; margin: -4px 0 var(--space-4) 0; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--text-3); letter-spacing: .02em; }
+.orderSheetSwiggy strong { color: var(--accent-text); font-weight: var(--weight-semibold); }
+.orderSheetTopUpCards { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: none; margin-bottom: var(--space-2); }
 .orderSheetTopUpCards::-webkit-scrollbar { display: none; }
 
 /* Inline auth/error notices — shown in place of (rather than instead of
    closing) the sheet when a confirm attempt can't complete, so the sheet
    never just vanishes with no explanation and top-up selections survive. */
 .orderSheetAuthNotice {
-  margin-top: 20px; padding: 14px 16px; background: var(--orange-light);
-  border: 1px solid var(--orange-border); border-radius: 14px; text-align: center;
+  margin-top: var(--space-5); padding: 14px var(--space-4); background: var(--orange-light);
+  border: 1px solid var(--orange-border); border-radius: var(--radius); text-align: center;
 }
-.orderSheetAuthNotice p { font-size: 13px; color: var(--text-2); margin: 0 0 12px 0; }
+.orderSheetAuthNotice p { font-size: var(--text-base); color: var(--text-2); margin: 0 0 var(--space-3) 0; }
 .orderSheetAuthCta {
-  display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px;
-  background: var(--orange); color: var(--on-accent); font-weight: 600; font-size: 14px;
-  border-radius: 10px; text-decoration: none; transition: background 0.15s ease;
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: 10px var(--space-5);
+  background: var(--orange); color: var(--on-accent); font-weight: var(--weight-semibold); font-size: var(--text-md);
+  border-radius: var(--radius-sm); text-decoration: none; transition: background 0.15s ease;
 }
 @media (hover: hover) {
   .orderSheetAuthCta:hover { background: var(--orange-dark); }
 }
 .orderSheetAuthCta svg { width: 16px; height: 16px; }
-.orderSheetErrorNotice { margin-top: 16px; font-size: 13px; color: var(--red-text); text-align: center; }
+.orderSheetErrorNotice { margin-top: var(--space-4); font-size: var(--text-base); color: var(--red-text); text-align: center; }
 
 /* Top Up cards inside the order sheet — templates/index.html:3910-3918
    (markup), 913-936 (CSS). Emoji fallback sits underneath at all times; the
@@ -362,7 +362,7 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
   /* button reset — this is a real <button> now (click-to-add), not a div */
   display: block; font: inherit; text-align: left; padding: 0; margin: 0;
   flex-shrink: 0; width: 130px; background: var(--swiggy-surface-2);
-  border: 1px solid var(--swiggy-border); border-radius: 14px;
+  border: 1px solid var(--swiggy-border); border-radius: var(--radius);
   overflow: hidden; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 .topupSheetCard:active { transform: scale(0.97); }
@@ -370,7 +370,7 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .topupSheetImgWrap { width: 100%; height: 90px; background: var(--swiggy-surface-2); overflow: hidden; position: relative; }
 .topupSheetImg { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s ease; }
 .topupSheetImg.loaded { opacity: 1; }
-.topupSheetEmojiFallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+.topupSheetEmojiFallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--text-4xl); }
 .topupSheetCheckBadge {
   position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%;
   background: #FC8019; display: flex; align-items: center; justify-content: center;
@@ -378,16 +378,16 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 }
 .topupSheetCheckBadge svg { width: 15px; height: 15px; stroke: var(--on-accent); color: var(--on-accent); }
 @keyframes topupCheckPop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
-.topupSheetInfo { padding: 10px 10px 12px 10px; }
-.topupSheetName { font-size: 12px; font-weight: 600; color: var(--swiggy-text); margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topupSheetPrice { font-size: 13px; font-weight: 700; color: var(--accent-text); margin: 0; }
+.topupSheetInfo { padding: 10px 10px var(--space-3) 10px; }
+.topupSheetName { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--swiggy-text); margin: 0 0 var(--space-1) 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topupSheetPrice { font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--accent-text); margin: 0; }
 
 /* Section label + generic empty-state — templates/index.html:403-405, 1696.
    Shared by YoutubeCarousel, RecipeStepsSection (via recipeChecklistCard)
    and MealSuggestionsSection. */
-.sectionLabel { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 32px 0 8px; }
+.sectionLabel { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: var(--space-8) 0 var(--space-2); }
 .sectionLabel svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
-.emptyState { text-align: center; padding: 40px 16px; color: var(--swiggy-text-3); font-size: 13px; }
+.emptyState { text-align: center; padding: var(--space-10) var(--space-4); color: var(--swiggy-text-3); font-size: var(--text-base); }
 @keyframes sectionFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 /* margin-bottom matches the page's established section-gap convention
    (var(--space-8), 32px — same value .card/.recipeChecklistCard/.authCard
@@ -402,36 +402,36 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
    3491-3497 (markup/behavior), 666-689 (CSS). Reuses the same
    .recipe-checklist-card shell as IngredientChecklistCard (source:
    templates/index.html:583). */
-.recipeChecklistCard { padding: 0; margin-bottom: 32px; border-radius: 0; overflow: hidden; background: transparent; border: none; box-shadow: none; opacity: 0; animation: fadeSlideUp .35s ease forwards; }
-.recipeStepsBlock { border-top: 1px solid rgba(255,255,255,0.07); padding-top: 20px; }
+.recipeChecklistCard { padding: 0; margin-bottom: var(--space-8); border-radius: 0; overflow: hidden; background: transparent; border: none; box-shadow: none; opacity: 0; animation: fadeSlideUp .35s ease forwards; }
+.recipeStepsBlock { border-top: 1px solid rgba(255,255,255,0.07); padding-top: var(--space-5); }
 :global([data-theme="light"]) .recipeStepsBlock { border-top-color: rgba(0,0,0,0.07); }
 .recipeStepsToggle {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  background: none; border: none; color: var(--grey-900); font-size: 14px; font-weight: 700;
-  cursor: pointer; font-family: inherit; padding: 16px 20px;
+  display: flex; align-items: center; gap: var(--space-2); width: 100%;
+  background: none; border: none; color: var(--grey-900); font-size: var(--text-md); font-weight: var(--weight-bold);
+  cursor: pointer; font-family: inherit; padding: var(--space-4) var(--space-5);
 }
 .recipeStepsToggle svg:first-child { width: 16px; height: 16px; color: var(--text-muted); }
 .recipeStepsChevron { margin-left: auto; width: 14px; height: 14px; color: var(--grey-400); transition: transform .2s ease; }
 .recipeStepsChevron.rotated { transform: rotate(180deg); }
 .recipeStepsList {
-  list-style: none; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 14px;
+  list-style: none; padding: 0 var(--space-5) var(--space-5); display: flex; flex-direction: column; gap: 14px;
   max-height: 2000px; overflow: hidden; margin: 0;
   transition: max-height .35s cubic-bezier(.4,0,.2,1), padding .35s cubic-bezier(.4,0,.2,1);
 }
 .recipeStepsList.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; }
-.recipeStepsList li { display: flex; gap: 12px; font-size: 14px; line-height: 1.6; color: var(--grey-900); padding: 6px 8px; border-radius: 8px; }
+.recipeStepsList li { display: flex; gap: var(--space-3); font-size: var(--text-md); line-height: 1.6; color: var(--grey-900); padding: 6px var(--space-2); border-radius: 8px; }
 .recipeStepsList li:nth-child(even) { background: var(--bg-secondary); }
 .recipeStepNum {
   flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--orange-light);
-  border: 1px solid var(--orange-light); color: var(--text-secondary); font-size: 11px; font-weight: 700;
+  border: 1px solid var(--orange-light); color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-bold);
   display: flex; align-items: center; justify-content: center;
 }
 
 /* Recipe video (YouTube embed) — templates/index.html:3378-3448 (markup/
    behavior), 691-748 (CSS). Always expanded, no toggle. */
-.ytVideoWrap { padding: 0 20px 16px; }
-.ytIframeWrap { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; background: #000; }
-.ytThumbnails { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-top: 12px; }
+.ytVideoWrap { padding: 0 var(--space-5) var(--space-4); }
+.ytIframeWrap { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: var(--radius); overflow: hidden; background: #000; }
+.ytThumbnails { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: var(--space-1); margin-top: var(--space-3); }
 .ytThumbnails::-webkit-scrollbar { display: none; }
 .ytThumbCard { width: 130px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s ease; background: none; border: none; text-align: left; font-family: inherit; padding: 0; }
 @media (hover: hover) {
@@ -441,14 +441,14 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .ytThumbImgWrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ytThumbCard.ytThumbActive .ytThumbImgWrap { outline: 2px solid #FC8019; outline-offset: -2px; }
 .ytThumbTitle {
-  font-size: 11px; font-weight: 600; color: var(--text-primary); line-height: 1.3;
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-primary); line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.ytThumbChannel { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ytThumbChannel { font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ytPlayingBadge {
   position: absolute; top: 6px; left: 6px;
-  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--on-accent); background: #FC8019; padding: 2px 6px; border-radius: 999px;
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--on-accent); background: #FC8019; padding: 2px 6px; border-radius: var(--radius-pill);
 }
 
 /* Meal suggestions cards — templates/index.html:2045-2048, 4569-4586
@@ -458,17 +458,17 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 @media (hover: hover) {
   .mealCard:hover { box-shadow: var(--shadow-lift); }
 }
-.mealHeaderBar { background: var(--swiggy-orange); color: var(--on-accent); height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.mealHeaderBar { background: var(--swiggy-orange); color: var(--on-accent); height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: var(--text-sm); font-weight: var(--weight-bold); text-transform: uppercase; letter-spacing: .03em; }
 .mealHeaderBar svg { width: 14px; height: 14px; }
 .mealBody { padding: 14px; }
-.mealName { font-family: var(--font-heading); font-size: 16px; font-weight: 600; color: var(--swiggy-text); overflow-wrap: break-word; word-break: normal; }
+.mealName { font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--swiggy-text); overflow-wrap: break-word; word-break: normal; }
 .mealDesc {
-  font-size: 13px; color: var(--swiggy-text-2); margin: 4px 0; line-height: 1.5;
+  font-size: var(--text-base); color: var(--swiggy-text-2); margin: var(--space-1) 0; line-height: 1.5;
   display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: break-word; word-break: normal; white-space: normal;
 }
-.mealTagsRow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.mealTag { display: inline-flex; align-items: center; gap: 4px; background: var(--swiggy-surface-2); color: var(--swiggy-text-3); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 20px; padding: 4px 10px; }
+.mealTagsRow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--space-2); }
+.mealTag { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--swiggy-surface-2); color: var(--swiggy-text-3); font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; border-radius: var(--radius-lg); padding: var(--space-1) 10px; }
 .mealTag svg { width: 11px; height: 11px; }
 
 /* Switching the active dish — 2026-10-01 feature. */
@@ -483,20 +483,20 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 /* "Want something else?" label + the free-text dish box. Form controls don't inherit the page font, so the input and the
    Go button set it explicitly (the input was rendering in Arial). The placeholder is kept short on purpose: it has to
    fit the ~186px left for text at 320px next to the Go button without clipping. */
-.customDishLabel { display: block; margin-top: 18px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
-.customDishRow { display: flex; gap: 8px; margin-top: 8px; }
+.customDishLabel { display: block; margin-top: 18px; font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--text-secondary); }
+.customDishRow { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .customDishInput {
   flex: 1; min-width: 0; background: var(--swiggy-surface); border: 1px solid var(--border); border-radius: 12px;
-  padding: 10px 14px; font-family: inherit; font-size: 14px; color: var(--swiggy-text);
+  padding: 10px 14px; font-family: inherit; font-size: var(--text-md); color: var(--swiggy-text);
 }
 .customDishInput:disabled { opacity: .6; }
 .customDishBtn {
   flex-shrink: 0; background: var(--swiggy-orange); color: var(--on-accent); border: none; border-radius: 12px;
-  padding: 0 18px; font-family: inherit; font-size: 14px; font-weight: 600; min-width: 56px;
+  padding: 0 18px; font-family: inherit; font-size: var(--text-md); font-weight: var(--weight-semibold); min-width: 56px;
   display: flex; align-items: center; justify-content: center;
 }
 .customDishBtn:disabled { opacity: .5; }
-.customDishError { color: var(--swiggy-danger, #e74c3c); font-size: 13px; margin-top: 8px; }
+.customDishError { color: var(--swiggy-danger, #e74c3c); font-size: var(--text-base); margin-top: var(--space-2); }
 .spin { width: 16px; height: 16px; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -504,23 +504,23 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
   background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); color: var(--swiggy-text);
-  padding: 12px 18px; border-radius: 12px; font-size: 13px; z-index: 60; opacity: 0;
+  padding: var(--space-3) 18px; border-radius: 12px; font-size: var(--text-base); z-index: 60; opacity: 0;
   transition: opacity .3s ease, transform .3s ease; pointer-events: none; max-width: 90%; text-align: center;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* Connect Swiggy (auth_required) — templates/index.html:953-966 */
-.authCard { background: transparent; border: none; box-shadow: none; border-radius: 0; padding: 20px; margin-bottom: 32px; text-align: center; }
+.authCard { background: transparent; border: none; box-shadow: none; border-radius: 0; padding: var(--space-5); margin-bottom: var(--space-8); text-align: center; }
 .authCardIcon {
   width: 56px; height: 56px; border-radius: 50%; background: var(--orange-light); border: 1px solid var(--border);
   color: var(--text-muted); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;
 }
 .authCardIcon svg { width: 32px; height: 32px; }
-.authCardTitle { font-weight: 700; font-size: 18px; color: var(--swiggy-text); }
-.authCardSub { font-size: 13px; color: var(--grey-400); margin-top: 6px; margin-bottom: 16px; overflow-wrap: break-word; word-break: normal; }
+.authCardTitle { font-weight: var(--weight-bold); font-size: var(--text-xl); color: var(--swiggy-text); }
+.authCardSub { font-size: var(--text-base); color: var(--grey-400); margin-top: 6px; margin-bottom: var(--space-4); overflow-wrap: break-word; word-break: normal; }
 .authCta {
-  width: 100%; height: 52px; border-radius: 14px; background: var(--swiggy-orange); color: var(--on-accent); font-weight: 700;
-  display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 14px; border: none; cursor: pointer;
+  width: 100%; height: 52px; border-radius: var(--radius); background: var(--swiggy-orange); color: var(--on-accent); font-weight: var(--weight-bold);
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); text-decoration: none; font-size: var(--text-md); border: none; cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 }
 @media (hover: hover) {
@@ -531,8 +531,8 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 
 /* Error card (inline, resultsAlreadyShown) — templates/index.html:987-1004 */
 .errorCard {
-  background: var(--red-dim); border: 1px solid var(--red-border); border-radius: 16px; padding: 16px; font-size: 13px;
-  color: var(--red-text); overflow-wrap: break-word; word-break: normal; display: flex; align-items: flex-start; gap: 8px;
+  background: var(--red-dim); border: 1px solid var(--red-border); border-radius: 16px; padding: var(--space-4); font-size: var(--text-base);
+  color: var(--red-text); overflow-wrap: break-word; word-break: normal; display: flex; align-items: flex-start; gap: var(--space-2);
 }
 .errorCard svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; }
 
@@ -553,8 +553,8 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
   background-size: 200% 100%;
 }
 .skeletonBtn { height: 52px; width: 100%; border-radius: 12px; }
-.skeletonButtons { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
-.skeletonBlock { display: flex; flex-direction: column; gap: 0; border-radius: 14px; overflow: hidden; }
+.skeletonButtons { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+.skeletonBlock { display: flex; flex-direction: column; gap: 0; border-radius: var(--radius); overflow: hidden; }
 .skelRow {
   height: 56px;
   background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.04) 30%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 70%, rgba(255,255,255,0.04) 100%);
@@ -587,12 +587,12 @@ button.brand::after { content: ''; position: absolute; inset: -9px -4px; } /* 26
 
 /* Recipe-card skeleton rows (ChecklistSkeleton): shaped like the real checklist card. */
 @keyframes skelRowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.skelStat { padding: 16px 20px 8px; display: flex; flex-direction: column; gap: 10px; }
+.skelStat { padding: var(--space-4) var(--space-5) var(--space-2); display: flex; flex-direction: column; gap: 10px; }
 .skelStatLine { height: 15px; width: 58%; }
 .skelHookLine { height: 12px; width: 78%; opacity: 0.7; }
-.skelRichRow { display: flex; align-items: center; gap: 12px; padding: 14px 20px; opacity: 0; animation: skelRowIn 0.4s ease forwards; }
+.skelRichRow { display: flex; align-items: center; gap: var(--space-3); padding: 14px var(--space-5); opacity: 0; animation: skelRowIn 0.4s ease forwards; }
 .skelCheck { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
-.skelLines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.skelLines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .skelName { height: 14px; }
 .skelQty { height: 11px; opacity: 0.7; }
 .skelTag { width: 52px; height: 18px; border-radius: 9px; flex-shrink: 0; }
@@ -635,9 +635,9 @@ button.brand:active { opacity: 0.7; }
 
 /* Save button on the dish photo: its own dark pill, so white text stays above 4.5:1 over any picture (8:1 or more). */
 .saveRecipe {
-  position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
-  border-radius: 999px; border: 1px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.72); color: #fff;
-  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4);
+  border-radius: var(--radius-pill); border: 1px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.72); color: #fff;
+  font-family: inherit; font-size: var(--text-base); font-weight: var(--weight-bold); cursor: pointer;
 }
 .saveRecipe svg { width: 16px; height: 16px; }
 .saveRecipe[aria-pressed="true"] svg { color: #FC8019; }

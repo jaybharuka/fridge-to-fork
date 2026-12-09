@@ -4,10 +4,10 @@
 }
 .title {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
   letter-spacing: -0.02em;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .lead {
   font-size: 15px;
@@ -16,13 +16,13 @@
   margin-bottom: 28px;
 }
 .content {
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--text-primary);
   line-height: 1.7;
 }
 .content h2 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
   margin: 28px 0 10px;
   color: var(--text-primary);
 }
@@ -32,15 +32,15 @@
 }
 .content a {
   color: var(--accent-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .backLink {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 32px;
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: var(--space-8);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   color: var(--accent-text);
   text-decoration: none;
 }

@@ -43,7 +43,7 @@
 }
 .rows::-webkit-scrollbar { width: 6px; }
 .rows::-webkit-scrollbar-track { background: transparent; }
-.rows::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.rows::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-pill); }
 @media (hover: hover) {
   .rows::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 }

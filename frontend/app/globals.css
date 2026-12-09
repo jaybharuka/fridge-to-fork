@@ -204,7 +204,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
   outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
 body {
-  font-family:var(--font-body); font-size:14px; line-height:1.5; font-weight:400;
+  font-family:var(--font-body); font-size:var(--text-md); line-height:1.5; font-weight:var(--weight-regular);
   background:var(--swiggy-bg); color:var(--swiggy-text); min-height:100vh; overflow-x:hidden;
   position:relative;
 }
@@ -212,7 +212,7 @@ body {
    Applied via class rather than h1-h6 since most "headings" in this app
    (dish name, meal card name, section label) are styled divs/spans, not
    semantic heading elements. */
-h1, h2, h3, .heading-text { font-family:var(--font-heading); font-weight:700; }
+h1, h2, h3, .heading-text { font-family:var(--font-heading); font-weight:var(--weight-bold); }
 .top-bar { height:1px; width:100%; background:linear-gradient(90deg, transparent, #FC8019, transparent); }
 /* Lucide renders each icon as an inline <svg class="lucide">. Sizing it
    at 1em lets every existing "icon-holder { font-size:Npx; color:... }"
@@ -229,12 +229,12 @@ svg.lucide { width:1em; height:1em; display:inline-block; vertical-align:middle;
 }
 
 /* Typography scale */
-.label-text { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); }
-.section-label-text { font-size:0.6875rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--grey-400); }
-.caption-text { font-size:12px; color:var(--text-3); }
+.label-text { font-size:var(--text-xs); font-weight:var(--weight-bold); letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); }
+.section-label-text { font-size:0.6875rem; font-weight:var(--weight-bold); letter-spacing:.12em; text-transform:uppercase; color:var(--grey-400); }
+.caption-text { font-size:var(--text-sm); color:var(--text-3); }
 .mono-text { font-family:'SF Mono','Courier New',monospace; color:var(--text); }
 
-.section-divider { height:1px; background:var(--border); margin:4px 20px 20px; }
+.section-divider { height:1px; background:var(--border); margin:var(--space-1) var(--space-5) var(--space-5); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
@@ -247,7 +247,7 @@ svg.lucide { width:1em; height:1em; display:inline-block; vertical-align:middle;
 /* Main content column — matches the 480px width StaticPage.module.css and
    the order sheet panel already use, so the whole app reads as one
    consistent column instead of stretching edge-to-edge on wide viewports. */
-.wrap { max-width:480px; margin:0 auto; padding:20px 20px 32px; }
+.wrap { max-width:480px; margin:0 auto; padding:var(--space-5) var(--space-5) var(--space-8); }
 
 /* Skip-to-content link — off-screen until keyboard-focused, then docks at
    the top-left so a keyboard user can jump past the header straight to
@@ -258,12 +258,12 @@ svg.lucide { width:1em; height:1em; display:inline-block; vertical-align:middle;
   left: -9999px;
   top: 0;
   z-index: 1000;
-  padding: 12px 20px;
+  padding: var(--space-3) var(--space-5);
   background: var(--orange);
   color: var(--on-accent);
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 0 0 10px 0;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-md);
+  border-radius: 0 0 var(--radius-sm) 0;
   text-decoration: none;
 }
 .skip-link:focus {

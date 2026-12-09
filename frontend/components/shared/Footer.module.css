@@ -1,11 +1,11 @@
 .footer {
   max-width: 480px;
   margin: 0 auto;
-  padding: 24px 20px 32px;
+  padding: var(--space-6) var(--space-5) var(--space-8);
   text-align: center;
 }
 .links {
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .links a {
@@ -22,6 +22,6 @@
 }
 }
 .dot {
-  margin: 0 8px;
+  margin: 0 var(--space-2);
   color: var(--border);
 }
