@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Camera, CircleCheck } from 'lucide-react';
 import type { ChecklistItem } from '@/lib/types';
-import { buildRecipeHookText } from '@/hooks/useRecipeChecklist';
+import { kitchenSummary } from '@/lib/kitchenSummary';
 import { useProductMatches } from '@/hooks/useInstamartProducts';
 import { useSelectedAddressId } from '@/lib/addressStore';
 import { formatInr, topAvailable } from '@/lib/instamart';
@@ -133,19 +133,16 @@ export function IngredientChecklistCard({ checklist, toggleChecklistItem, onOpen
 
   if (!checklist.length) return null;
 
-  const haveCount = checklist.filter(i => i.checked).length;
-  const total = checklist.length;
-  const toOrderCount = total - haveCount;
+  const { have, total, noun, stocked } = kitchenSummary(checklist);
 
   return (
     <Card padding="none" className={styles.card}>
       <div className={styles.statsRow}>
         <p className={styles.statLine}>
-          You already have <StatNumber target={haveCount} /> of <StatNumber target={total} /> ingredient{total === 1 ? '' : 's'}. Just{' '}
-          <StatNumber target={toOrderCount} className={styles.statZ} /> item{toOrderCount === 1 ? '' : 's'} to order.
+          <StatNumber target={have} /> of <StatNumber target={total} /> {noun} in your kitchen
         </p>
       </div>
-      <p className={styles.hookLine}>{buildRecipeHookText(checklist)}</p>
+      {stocked && <p className={styles.hookLine}>Your kitchen is fully stocked for this. Time to cook.</p>}
       <p className={styles.hintLine}>
         Checked items are already covered. Uncheck anything you&apos;d like to order, or check off what you don&apos;t need.
       </p>

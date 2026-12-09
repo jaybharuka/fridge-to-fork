@@ -47,7 +47,7 @@ describe('other errors', () => {
   it('the card shows the explanation with a Try again button, and the page uses the checklist rule', () => {
     const card = readFileSync(new URL('../components/results/ScanStatusCard.tsx', import.meta.url), 'utf8');
     assert.match(card, /resultsAlreadyShown && !result\.detail/);
-    assert.match(card, /result\.detail \?\?/);
+    assert.match(card, /errorCardText\(hasPhoto, result\.detail\)/);
     assert.match(card, /Try again/);
     const results = readFileSync(new URL('../components/results/Results.tsx', import.meta.url), 'utf8');
     assert.match(results, /showsPlanningProgress\(state\) && <PlanningProgress/);

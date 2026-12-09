@@ -1,10 +1,13 @@
 import { Bike, CircleAlert, Link2 } from 'lucide-react';
 import type { ScanState } from '@/hooks/useScanStream';
+import { errorCardText } from '@/lib/scanView';
 import styles from './results.module.css';
 
 interface ScanStatusCardProps {
   result: ScanState['scanOutcome'];
   resultsAlreadyShown: boolean;
+  /** A typed dish (no photo) fails with its own wording. */
+  hasPhoto: boolean;
   onRetry: () => void;
   /** Fired just before the auth card's "Connect with Swiggy" CTA navigates
    *  away, so the caller can stash current state to resume after the OAuth
@@ -27,7 +30,7 @@ function friendlyErrorMessage(message: string): string {
 // (inline strip once results are showing, else a full "try again" card) or an
 // expired Swiggy session. (Ordering has its own sheets; this card no longer
 // shows orders.) React auto-escapes text content.
-export function ScanStatusCard({ result, resultsAlreadyShown, onRetry, onConnectClick }: ScanStatusCardProps) {
+export function ScanStatusCard({ result, resultsAlreadyShown, hasPhoto, onRetry, onConnectClick }: ScanStatusCardProps) {
   if (!result) return null;
 
   if (result.kind === 'error') {
@@ -39,11 +42,12 @@ export function ScanStatusCard({ result, resultsAlreadyShown, onRetry, onConnect
         </div>
       );
     }
+    const { title, body } = errorCardText(hasPhoto, result.detail);
     return (
       <div className={`${styles.card} ${styles.scanStateCard}`}>
         <CircleAlert className={styles.scanStateIcon} />
-        <div className={styles.scanStateHeading}>Something went wrong</div>
-        <div className={styles.scanStateSub}>{result.detail ?? "The scan didn't complete. Please try again."}</div>
+        <div className={styles.scanStateHeading}>{title}</div>
+        <div className={styles.scanStateSub}>{body}</div>
         <button type="button" className={styles.ctaSecondaryBtn} onClick={onRetry}>
           Try again
         </button>
