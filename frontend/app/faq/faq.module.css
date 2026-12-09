@@ -1,7 +1,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 .item {
   border: 1px solid var(--border);
@@ -22,7 +22,7 @@
   cursor: pointer;
   font-family: inherit;
   text-align: left;
-  padding: 14px var(--space-4);
+  padding: var(--space-3) var(--space-4);
   font-weight: var(--weight-semibold);
   font-size: var(--text-md);
   color: var(--text-primary);
@@ -52,7 +52,7 @@
   max-height: 0;
 }
 .answer {
-  padding: 0 var(--space-4) 14px var(--space-4);
+  padding: 0 var(--space-4) var(--space-3) var(--space-4);
   font-size: var(--text-base);
   color: var(--text-secondary);
   line-height: 1.6;

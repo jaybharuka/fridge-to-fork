@@ -31,7 +31,7 @@
   display: flex; flex-direction: column; align-items: center;
 }
 .loadingFridge {
-  position: relative; width: 110px; height: 150px; border-radius: 16px; margin: 0 auto;
+  position: relative; width: 110px; height: 150px; border-radius: var(--radius); margin: 0 auto;
   background: #141414; border: 1.5px solid rgba(252, 128, 25, 0.25); overflow: hidden;
 }
 .loadingFridgeFreezerLine {
@@ -69,7 +69,7 @@
 /* Zone 2 — AI progress stages — templates/index.html:1602-1645 */
 .loadingStatusZone { position: relative; z-index: 1; max-width: 280px; width: 100%; margin: 36px auto 0; }
 .loadingHeadline {
-  font-family: var(--font-heading); font-size: 17px; font-weight: var(--weight-bold);
+  font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-bold);
   color: rgba(255, 255, 255, 0.95); text-align: center; margin-bottom: 28px;
   opacity: 0; transform: translateY(6px);
   transition: opacity .35s ease-out, transform .35s ease-out;
@@ -157,7 +157,7 @@
 .photoScanThumbStrip { display: none; gap: var(--space-2); justify-content: center; margin-top: var(--space-3); }
 .photoScanThumbStrip.show { display: flex; }
 .scanThumb {
-  width: 48px; height: 48px; border-radius: 8px; object-fit: cover;
+  width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover;
   border: 1.5px solid rgba(255, 255, 255, 0.15); opacity: 0.7; cursor: pointer;
   transition: opacity 0.15s ease, border-color 0.15s ease;
 }
@@ -166,20 +166,20 @@
   .scanThumb:hover:not(.active) { opacity: 0.9; }
 }
 .photoScanStatus {
-  margin-top: var(--space-5); font-size: 15px; font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.9);
+  margin-top: var(--space-5); font-size: var(--text-md); font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.9);
   text-align: center; letter-spacing: 0.01em; min-height: 20px;
   transition: opacity 0.3s ease, color 0.3s ease;
 }
 .photoScanStatus.complete { color: #FC8019; }
 .photoScanSubStatus {
-  margin-top: 6px; font-size: var(--text-sm); font-weight: var(--weight-regular); font-style: italic;
+  margin-top: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-regular); font-style: italic;
   color: rgba(255, 255, 255, 0.5); text-align: center; min-height: 16px;
   transition: opacity 0.3s ease;
 }
 .detectedItemsList {
   width: 100%; max-width: 320px; margin-top: var(--space-4);
   display: flex; flex-direction: column; gap: 0;
-  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--radius);
   padding: var(--space-1) var(--space-4); max-height: 35vh; overflow-y: auto; scrollbar-width: none;
 }
 .detectedItemsList::-webkit-scrollbar { display: none; }
@@ -199,7 +199,7 @@
 }
 .detectedItemCheck svg { width: 14px; height: 14px; stroke: rgba(255, 255, 255, 0.4); color: rgba(255, 255, 255, 0.4); stroke-width: 2.5; }
 .detectedItemName {
-  flex: 1; font-family: var(--font-body); font-size: 15px; font-weight: var(--weight-semibold);
+  flex: 1; font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-semibold);
   color: rgba(255, 255, 255, 0.92); text-transform: capitalize;
 }
 .detectedItemRow.high .detectedItemCheck { background: rgba(52, 199, 89, 0.12); border-color: rgba(52, 199, 89, 0.3); }
@@ -224,7 +224,7 @@
    a text-style link rather than a filled button, so it doesn't compete
    with the reassuring tone. */
 .photoScanRetryBtnSubtle {
-  position: relative; margin-top: 6px; background: none; border: none; padding: var(--space-1) var(--space-2);
+  position: relative; margin-top: var(--space-2); background: none; border: none; padding: var(--space-1) var(--space-2);
   color: rgba(255, 255, 255, 0.55); font-weight: var(--weight-semibold); font-size: var(--text-sm);
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-family: inherit;
   transition: color 0.15s ease;
@@ -243,7 +243,7 @@
 }
 
 /* Estimated fridge-scan progress (time-based; see scanBarPercent). */
-.photoScanBar { width: min(280px, 80%); height: 4px; margin: 14px auto 2px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.12); }
+.photoScanBar { width: min(280px, 80%); height: 4px; margin: var(--space-3) auto 2px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.12); }
 .photoScanBarFill { height: 100%; border-radius: 4px; background: #FC8019; transition: width 0.5s linear; }
 @media (prefers-reduced-motion: reduce) { .photoScanBarFill { transition: none; } }
 

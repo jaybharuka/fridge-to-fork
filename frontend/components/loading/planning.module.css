@@ -20,7 +20,7 @@
 }
 .heroInner {
   position: absolute; inset: 0 0 34px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 6px; padding: 0 var(--space-6); text-align: center;
+  gap: var(--space-2); padding: 0 var(--space-6); text-align: center;
 }
 
 /* two-arc spinner in Swiggy orange */
@@ -29,7 +29,7 @@
 .ring span:nth-child(1) { border-top-color: var(--orange); animation: planSpin 0.9s linear infinite; }
 .ring span:nth-child(2) { inset: 7px; border-bottom-color: rgba(252,128,25,0.55); animation: planSpin 1.4s linear infinite reverse; }
 
-.heroStatus { margin: 0; font-size: 17px; font-weight: var(--weight-bold); color: var(--text-primary); animation: planFadeUp 0.4s ease both; }
+.heroStatus { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary); animation: planFadeUp 0.4s ease both; }
 .dots::after { content: ''; display: inline-block; width: 1.1em; text-align: left; animation: planDots 1.4s steps(1, end) infinite; }
 .heroSub { margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); animation: planFadeUp 0.4s ease both; max-width: 280px; }
 .heroSubSlow { color: var(--accent-text); }
@@ -51,7 +51,7 @@
   animation: planSweep 1.6s ease-in-out infinite;
 }
 
-.steps { list-style: none; margin: 0 0 var(--space-6) 0; padding: var(--space-1) var(--space-5) 0; display: flex; flex-direction: column; gap: 14px; }
+.steps { list-style: none; margin: 0 0 var(--space-6) 0; padding: var(--space-1) var(--space-5) 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .step {
   display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-muted);
   opacity: 0; animation: planFadeUp 0.4s ease forwards; transition: color 0.3s ease;

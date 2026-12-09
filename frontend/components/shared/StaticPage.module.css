@@ -10,7 +10,7 @@
   margin-bottom: var(--space-2);
 }
 .lead {
-  font-size: 15px;
+  font-size: var(--text-md);
   color: var(--text-secondary);
   line-height: 1.6;
   margin-bottom: 28px;
@@ -23,11 +23,11 @@
 .content h2 {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  margin: 28px 0 10px;
+  margin: 28px 0 var(--space-2);
   color: var(--text-primary);
 }
 .content p {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
   color: var(--text-secondary);
 }
 .content a {
@@ -37,7 +37,7 @@
 .backLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: var(--space-8);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);

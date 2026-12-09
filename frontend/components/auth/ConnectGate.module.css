@@ -13,7 +13,7 @@
 .title { font-size: var(--text-3xl); font-weight: var(--weight-bold); line-height: 1.25; color: var(--text-primary); margin: 0 0 var(--space-3) 0; }
 .body { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); line-height: 1.5; color: var(--text-secondary); margin: 0 0 28px 0; max-width: 340px; }
 .cta {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 52px; padding: 0 28px; border-radius: var(--radius); text-decoration: none;
   background: var(--orange); color: var(--on-accent); font-size: var(--text-lg); font-weight: var(--weight-bold);
   transition: background 0.15s ease, transform 0.15s ease;
