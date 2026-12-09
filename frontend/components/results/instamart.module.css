@@ -232,7 +232,7 @@ select.input { appearance: auto; }
 .searchField { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-1) 0 var(--space-3); background: var(--swiggy-surface-2); border: 1px solid var(--border-control); border-radius: var(--radius); }
 .searchField:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
 .searchIcon { width: 16px; height: 16px; color: var(--swiggy-text-3); flex-shrink: 0; }
-.searchInput { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--swiggy-text); font-size: var(--text-md); padding: var(--space-3) 0; }
+.searchInput { flex: 1; min-width: 0; background: none; border: none; outline: none; color: var(--swiggy-text); font-family: inherit; font-size: var(--text-md); padding: var(--space-3) 0; min-height: var(--tap); }
 /* the field's own border shows focus (:focus-within above); the global input:focus-visible ring would draw a second box inside it */
 .searchInput:focus-visible { outline: none; }
 .searchInput::placeholder { color: var(--swiggy-text-3); }

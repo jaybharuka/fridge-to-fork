@@ -22,6 +22,15 @@
   --focus-ring: #D46C15;     /* 3.2:1 on white, the grey surfaces and the orange tint (brand orange is 2.3 to 2.6:1 there) */
   --border-control: #8E8E8E; /* 3:1 against both sides of a field boundary (the hairline --border is 1.2:1) */
   --press-overlay: rgba(0,0,0,0.07);
+  /* Status tints for badges and outcomes. Text on them uses --success-text, --warn-text, --red-text. */
+  --warn-text: #8A5A00;
+  --success-tint: #EAF9F0; --warn-tint: #FFF6DF; --red-tint: #FCEDED;
+  --toast-action: #FC8019;  /* the toast is the inverse of the page */
+  --tap: 44px;
+  /* Motion (docs/ui-defaults.md). The spring is only for the sheet, the tab indicator and the action bar. */
+  --dur-press: 120ms; --dur-swap: 200ms; --dur-move: 320ms; --dur-sheet-in: 400ms; --dur-sheet-out: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-decelerate: cubic-bezier(0, 0, 0, 1); --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: linear(0, 0.18 8%, 0.52 18%, 0.82 30%, 0.97 42%, 1.015 54%, 1.008 68%, 1);
 
   /* ---- Design-system tokens (Phase 1, 2026-09). Additive: nothing existing is removed or repointed here — these
      are the canonical scale for new/rebuilt components (components/ui/*) to use going forward. The audit found the
@@ -140,6 +149,9 @@
   --focus-ring: #FC8019;
   --border-control: #6E6E6E;
   --press-overlay: rgba(255,255,255,0.10);
+  --warn-text: #F2B84B;
+  --success-tint: #173023; --warn-tint: #342A15; --red-tint: #36201F;
+  --toast-action: #A5530F;
   --bg-secondary: #1A1A1A;
   --bg-card: #1E1E1E;
   --border: #2A2A2A;

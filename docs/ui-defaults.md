@@ -32,13 +32,14 @@ Use this when briefing design work. Each rule was checked against the cited sour
 - Unavailable content the user still has to read (a coupon that does not apply, with its reason and terms) is not a disabled control: no opacity. Use `--text-muted` (4.5:1 or more), a different edge (dashed, no fill) and a text label such as "Not applicable", and leave out the button that cannot be used. [house rule, from WCAG 1.4.3 and 1.4.1]
 
 ## Motion
-- Small state changes 100 to 200ms, sheets and panels 250 to 400ms. Keep normal UI under 500ms (a house limit; Material allows up to 1000ms for full-screen moves). Linear progress bars are the exception. [Material 3 duration tokens]
-- Standard easing `cubic-bezier(0.2, 0, 0, 1)`, entering elements `(0, 0, 0, 1)`, leaving ones `(0.3, 0, 1, 1)`. The older `(0.4, 0, 0.2, 1)` used here is Material's legacy curve and is fine. [material-web md-sys-motion]
+- Use the tokens: `--dur-press` 120ms (press feedback), `--dur-swap` 200ms (state change), `--dur-move` 320ms (something moves), `--dur-sheet-in` 400ms and `--dur-sheet-out` 240ms (leaving is quicker than arriving). Keep normal UI under 500ms (a house limit; Material allows up to 1000ms for full-screen moves). Linear progress bars are the exception. [Material 3 duration tokens]
+- `--ease-standard` `cubic-bezier(0.2, 0, 0, 1)`, entering elements `--ease-decelerate` `(0, 0, 0, 1)`, leaving ones `--ease-accelerate` `(0.3, 0, 1, 1)`. `--ease-spring` (a `linear()` curve) is for the sheet, the tab indicator and the action bar only. The older `(0.4, 0, 0.2, 1)` used here is Material's legacy curve and is fine. [material-web md-sys-motion]
 - Under `prefers-reduced-motion: reduce`, remove, shorten or replace non-essential motion, including smooth scrolling in CSS and in `scrollIntoView`. [WCAG 2.3.3, level AAA; MDN prefers-reduced-motion]
 
 ### Animation budget (React Bits experiment, 2026-11)
 These rules were checked in a production build against a mock backend (Chrome, 320 and 390px, light and dark, reduced motion emulated). `frontend/lib/motion.test.ts` guards the ones a stylesheet edit could break.
-- **Where animation is allowed, and nowhere else:** the landing headline (one glint, dark theme only, plays once), the scan wait (its existing scan line, real progress bar and status lines; no decorative glint on the bar) and the results reveal (rows and counts). Cart review, checkout, payment, outcome screens, Food sheets, the account menu and static pages stay static.
+- **Decorative animation is allowed here and nowhere else:** the landing headline (one glint, dark theme only, plays once), the scan wait (its existing scan line, real progress bar and status lines; no decorative glint on the bar) and the results reveal (rows and counts).
+- **Checkout, outcome and Food screens** (replaces the earlier "stay static" rule, 2026-12): motion may orient or confirm there, but never carries meaning on its own. "Unknown" and "failed" outcomes never animate. While an order is being placed nothing animates except a spinner. Motion on hidden screens stays paused.
 - **Reduced motion:** a CSS animation is switched off in the same stylesheet that defines it (`prefers-reduced-motion`). Script-driven motion (the results count-up) asks `prefersReducedMotion()` in `lib/motion.ts` and renders the final number from the first paint, because a CSS media query cannot stop a script.
 - **Content first:** the text must be in the DOM and readable with no JS and no animation. Text is only made transparent (to show a gradient) inside `@supports`, the dark theme, `prefers-reduced-motion: no-preference` and `forced-colors: none`, so every other case keeps the plain colour. The light theme title is static: the sweep blended to a muddy brown there.
 - **Contrast at every frame:** a gradient on text uses only colours that each pass 4.5:1 on the page (white title ink and #FC8019 on dark), so any blend of them passes too. Reasoned from the end colours and checked by eye on captured frames, not measured per frame.
@@ -47,6 +48,24 @@ These rules were checked in a production build against a mock backend (Chrome, 3
 - **Hidden or covered screens must not run animations.** If one screen is mounted behind another (the Results page sits behind the photo scan screen so its thumbnail is in place for the crossfade), mark it covered with `data-covered`, pause its endless loops (`animation-play-state: paused`) and skip painting it (`visibility: hidden`, keeping the one element the handoff needs). Leave short entrance animations alone so the reveal looks the same. Cost found in the scan wait: about 38 animations ran unseen, 15 to 30 fps at 4x CPU throttle on one day and 17 to 19 fps at 8x on another, against 56 to 89 fps once they stopped. Animate position with `transform`, not `top` or `left`, and use `will-change` only while the animation runs.
 - **Wait copy must not lie:** never claim the scan is nearly done before it has finished. A scan runs 15 to 60s and the screen has no signal for how close it is, so no line says "almost done", "almost there" or "a few more seconds", and the line list settles on its last entry ("Thorough scans can take up to a minute") instead of wrapping to the first.
 - **Source:** the headline glint follows the idea of React Bits "ShinyText" (reactbits.dev, MIT with Commons Clause, David Haz). No React Bits source is copied. If any is, keep its copyright and permission notice with the file.
+
+## Scales (2026-12)
+- Spacing, type, radius and weight in CSS come from `--space-*`, `--text-*`, `--radius-*` and `--weight-*`. Off-scale 6, 10 and 14px spacing, 15 and 17px text and 8, 12 and 16px corners were moved onto the scale. Exception: `.prefChip` padding, which keeps a chip the same width when ticked.
+- Not yet on tokens, migrate when a screen is rebuilt: colours written as hex or `rgb()`, most shadows, and older durations and `ease` curves.
+- Status colours: `--success-text`, `--warn-text`, `--red-text` on `--success-tint`, `--warn-tint`, `--red-tint`. Amber is for "unknown" and warnings, never for success or failure.
+
+## Primitives (`components/ui`)
+Button, IconButton, Chip, Card, Sheet, Stepper, SegmentedTabs, ListRow, Badge, Skeleton, Toast, EmptyState (and Icon). Every state is shown at `/dev/ui`, which exists under `next dev` only.
+- One filled orange button per view. Disabled is neutral, not faded orange; a loading button keeps its colour.
+- A chosen chip is a tint, an edge and a tick. Orange fills mean "act here".
+- Tabs: one tab stop, arrow keys, Home and End, `aria-controls` and a `tabpanel`.
+- Sheet: a swipe closes it only if it started with the content at the top. `dismissable={false}` blocks backdrop, Escape, swipe and close button together; use it while an order is being placed or its outcome is unknown. A closing sheet is `inert`.
+- Hidden UI leaves the tab order and the accessibility tree (unmounted, `inert`, or `visibility: hidden`), never only faded or moved.
+- Toast with undo only for local, reversible actions. Never for orders, coupons or cart calls.
+- Copy: never show a percentage or a "ready" claim that is not computed; say the count. A typed dish that fails must not say a scan failed.
+- When a pressed control is replaced or disabled, focus moves to the same action (Add to "+"), never to its opposite: a second Enter must not undo the first.
+- `button { font: inherit }` is global. Inputs are not covered: a text input sets `font-family: inherit` itself.
+- Check heights after changing padding: a field that was 44px only because of its padding gets `min-height: var(--tap)`.
 
 ## Dropped (no real backing)
 Card radius of 8px at most (this app uses 14 to 24px), an 8% hover lightness change, avoiding pure white on dark, the letter-spacing by size table, 65ch line length, a 10px text minimum, a 16px icon minimum, icon stroke weights, and everything about Pencil.dev, `.pen` files, scaffolds and sidebar layouts.
