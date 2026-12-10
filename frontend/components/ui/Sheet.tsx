@@ -113,7 +113,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   const header = (title || subtitle || closeButton) && (
     <div className={`${styles.header} ${closeButton ? styles.headerClose : ''}`}>
       <div className={styles.headerText}>
-        {title && <h3 className={styles.title}>{title}</h3>}
+        {title && <h2 className={styles.title}>{title}</h2>}
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
       {closeButton && <IconButton label="Close" icon={X} onClick={dismiss} disabled={!dismissable} />}

@@ -254,6 +254,7 @@ export function Results({
 
         {tab === 'recipe' && (
           <div>
+            <h1 className="sr-only">{dishName}</h1>
             {dishName && <YoutubeCarousel dishName={dishName} fetchVideos={fetchVideos} />}
             <RecipeStepsSection steps={state.cookingSteps} />
           </div>

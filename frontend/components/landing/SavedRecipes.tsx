@@ -18,7 +18,7 @@ export function SavedRecipes({ onOpen }: { onOpen: (recipe: SavedRecipe) => void
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <section className={styles.saved} aria-labelledby="cook-again">
-      <h2 id="cook-again" ref={heading} tabIndex={-1} className={styles.fieldLabel}>Cook again</h2>
+      <h2 id="cook-again" ref={heading} tabIndex={-1} className={styles.sectionLabel}>Cook again</h2>
       {saved.length === 0 ? (
         <p className={styles.savedEmpty}>Nothing saved yet. Tap Save on a recipe to keep it here.</p>
       ) : (

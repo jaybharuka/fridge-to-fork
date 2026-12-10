@@ -35,7 +35,6 @@ function ProductMatch({ ingredient, entry, onOpen }: { ingredient: string; entry
     <button
       type="button"
       className={styles.match}
-      aria-label={`Review ${product.name} for ${ingredient}`}
       onClick={e => { e.stopPropagation(); onOpen(); }} // don't also toggle the row's checkbox
     >
       <ProductThumb url={product.imageUrl} className={styles.matchThumb} fallbackClassName={styles.matchThumbFallback} />
@@ -49,6 +48,7 @@ function ProductMatch({ ingredient, entry, onOpen }: { ingredient: string; entry
           {discounted && <span className={styles.matchMrp}>{formatInr(product.mrp)}</span>}
         </span>
       )}
+      <span className="sr-only">Review for {ingredient}</span>
     </button>
   );
 }
@@ -80,7 +80,7 @@ export function IngredientChecklistCard({ checklist, toggleChecklistItem, onOpen
           role="button"
           tabIndex={0}
           aria-pressed={ing.checked}
-          aria-label={`${ing.name}, ${ing.checked ? 'in your kitchen' : 'to order'}. Double tap to move it.`}
+          aria-describedby="checklist-hint"
           onClick={() => toggleChecklistItem(idx)}
           onKeyDown={e => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -118,7 +118,7 @@ export function IngredientChecklistCard({ checklist, toggleChecklistItem, onOpen
           <p className={styles.groupEmpty}>Nothing marked as in your kitchen.</p>
         )}
       </section>
-      <p className={styles.hint}>Tap an ingredient to move it between the two lists.</p>
+      <p id="checklist-hint" className={styles.hint}>Tap an ingredient to move it between the two lists.</p>
     </div>
   );
 }

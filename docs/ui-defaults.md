@@ -28,7 +28,7 @@ Use this when briefing design work. Each rule was checked against the cited sour
 - Every control shows a keyboard focus ring. [WCAG 2.4.7, level AA] A solid 2px outline is the simplest way to meet 2.4.13, and it must have 3:1 against the surface behind it (the orange ring does on dark; on light the ring is `--focus-ring`, #D46C15, 3.5:1 on white). Never set `outline: none` without an equally visible replacement. [WCAG 2.4.13, 1.4.11]
 - Put hover effects inside `@media (hover: hover)` so touch screens never get a stuck hover. [MDN hover]
 - For hover and press feedback, Material uses an overlay: 8% for hover, 12% for focus and pressed. A reference value, not a requirement. [material-web md-sys-state]
-- Disabled controls: about 38% opacity for content and 12% for a filled container, and the control should really be disabled, not just dimmed. [material-web md-comp-filled-button]
+- Disabled controls really are disabled (`disabled`), not just dimmed. They are muted, not faded: `--text-muted` on a neutral surface keeps 4.5:1, so no opacity on a disabled button, chip, icon button or stepper (Phase 5; the 50% opacity the chips and icon buttons had was about 2:1 on white). [house rule, from WCAG 1.4.3]
 - Unavailable content the user still has to read (a coupon that does not apply, with its reason and terms) is not a disabled control: no opacity. Use `--text-muted` (4.5:1 or more), a different edge (dashed, no fill) and a text label such as "Not applicable", and leave out the button that cannot be used. [house rule, from WCAG 1.4.3 and 1.4.1]
 
 ## Motion
@@ -43,7 +43,7 @@ These rules were checked in a production build against a mock backend (Chrome, 3
 - **Reduced motion:** a CSS animation is switched off in the same stylesheet that defines it (`prefers-reduced-motion`). Script-driven motion (the results count-up) asks `prefersReducedMotion()` in `lib/motion.ts` and renders the final number from the first paint, because a CSS media query cannot stop a script.
 - **Content first:** the text must be in the DOM and readable with no JS and no animation. Text is only made transparent (to show a gradient) inside `@supports`, the dark theme, `prefers-reduced-motion: no-preference` and `forced-colors: none`, so every other case keeps the plain colour. The light theme title is static: the sweep blended to a muddy brown there.
 - **Contrast at every frame:** a gradient on text uses only colours that each pass 4.5:1 on the page (white title ink and #FC8019 on dark), so any blend of them passes too. Reasoned from the end colours and checked by eye on captured frames, not measured per frame.
-- **Results reveal under 400ms:** rows run 0.25s with the last delay at 0.15s, and the count-up is 350ms (`COUNT_UP_MS`).
+- **Results reveal under 400ms:** rows run `--dur-swap` (200ms) with the last delay at 150ms, and the count-up is 350ms (`COUNT_UP_MS`). `lib/motion.test.ts` reads the tokens and fails over 400ms.
 - **Bundle budget:** under 5 KB gzipped of added JS on the landing route. Measure by summing the gzipped `/_next/static` JS and CSS files listed in `.next/server/app/index.html` before and after. Measured for this change: +15 B JS, +163 B CSS. Prefer CSS and the Web Animations API; no WebGL, Three.js, OGL, GSAP or Tailwind, and no new dependency without asking.
 - **Hidden or covered screens must not run animations.** If one screen is mounted behind another (the Results page sits behind the photo scan screen so its thumbnail is in place for the crossfade), mark it covered with `data-covered`, pause its endless loops (`animation-play-state: paused`) and skip painting it (`visibility: hidden`, keeping the one element the handoff needs). Leave short entrance animations alone so the reveal looks the same. Cost found in the scan wait: about 38 animations ran unseen, 15 to 30 fps at 4x CPU throttle on one day and 17 to 19 fps at 8x on another, against 56 to 89 fps once they stopped. Animate position with `transform`, not `top` or `left`, and use `will-change` only while the animation runs.
 - **Wait copy must not lie:** never claim the scan is nearly done before it has finished. A scan runs 15 to 60s and the screen has no signal for how close it is, so no line says "almost done", "almost there" or "a few more seconds", and the line list settles on its last entry ("Thorough scans can take up to a minute") instead of wrapping to the first.
@@ -51,7 +51,8 @@ These rules were checked in a production build against a mock backend (Chrome, 3
 
 ## Scales (2026-12)
 - Spacing, type, radius and weight in CSS come from `--space-*`, `--text-*`, `--radius-*` and `--weight-*`. Off-scale 6, 10 and 14px spacing, 15 and 17px text and 8, 12 and 16px corners were moved onto the scale. Exception: `.prefChip` padding, which keeps a chip the same width when ticked.
-- Not yet on tokens, migrate when a screen is rebuilt: colours written as hex or `rgb()`, most shadows, and older durations and `ease` curves.
+- Colours, durations and easings are tokens (Phase 5). Brand orange and white are `--orange` and `--white`; the always-dark screens and overlays use the fixed alpha ramps `--white-aNN`, `--black-aNN` and `--orange-aNN` (exact aliases of the literals they replaced); anything that must follow the theme uses a semantic token. A transition or finite animation names a `--dur-*` and an `--ease-*`; endless ambient loops (shimmer, pulse, scan line) keep their own timing. `lib/phase5.test.ts` fails on a literal `ease`, a short literal duration, `#fff` or `#FC8019` in a stylesheet.
+- Left as literals on purpose: one-off colours on the always-dark scan screen (`#0a0a0a`, `#141414`), the status greens on the detected-item ticks, and 12 box-shadows that sit on photos or the sheet and need a theme-specific pair.
 - Status colours: `--success-text`, `--warn-text`, `--red-text` on `--success-tint`, `--warn-tint`, `--red-tint`. Amber is for "unknown" and warnings, never for success or failure.
 
 ## Primitives (`components/ui`)
@@ -90,6 +91,18 @@ Button, IconButton, Chip, Card, Sheet, Stepper, SegmentedTabs, ListRow, Badge, S
 - Controls are a real 44px, not a smaller control with a larger hit area: servings (two rows of four), the account button and its theme switch.
 - The 404 and offline pages have a primary button home. Other static pages have a quiet one.
 - Offline: the service worker answers a failed page load (navigations only) with the cached `/offline` page. API calls, scan streams and everything else are never intercepted.
+
+## Hardening (2026-12, Phase 5)
+- **Headings:** a page has one `h1` (the dish name; the recipe tab keeps a screen-reader-only one; a full-page failure card is the `h1`). A sheet's title is an `h2`; titles inside a sheet, such as an outcome's, are `h3`.
+- **Names:** a control's accessible name contains its visible text (WCAG 2.5.3). The ingredient rows and their product matches have no `aria-label`: the name comes from the content, and the hint is `aria-describedby`.
+- **Focus:** a sheet returns focus to its opener. When the opener unmounts with the open (a menu item), focus is parked on the control that stays first.
+- **Inert:** everything hidden or covered is `inert`, including the closed fridge lightbox.
+- **No backdrop blur.** Measured at 4x CPU throttle, 390 dark, 5 interleaved runs each (median): sheet open 43 fps with the blur and 50 without (worst frame 183 and 150 ms); sheet close 53 and 58. An earlier, noisier pair of runs showed a larger gap in the same direction. The header, the sheet backdrop and the lightbox no longer blur; the scrim and the 92% header background carry the separation.
+- **All-caps labels** are for short noun headings only (How it works, Popular right now, Cook again, Your fridge). Field labels and questions are sentence case at 12px (A dish in mind, For how many people?, Food preferences, address and report fields, and the Instamart sheet's Coupons, Pay with and Looking for something else?). The longest all-caps label found was 27 characters and four words; at 11px with tracking that is the least readable form, so the rule is three words or fewer and never a question.
+- **Disabled:** muted, not faded (see States).
+- **Targets:** the header logo is a real 44px button.
+- **Zoom:** the layout holds at 320 CSS px and under page zoom to 200%. Type is in px, so the browser's font-size setting is not followed (see `docs/design-system.md`).
+- **Checks:** `lib/phase5.test.ts` (headings, inert, names, tokens, motion tokens, contrast of every token pair in both themes) and the visual suite in `tests/visual/`.
 
 ## Dropped (no real backing)
 Card radius of 8px at most (this app uses 14 to 24px), an 8% hover lightness change, avoiding pure white on dark, the letter-spacing by size table, 65ch line length, a 10px text minimum, a 16px icon minimum, icon stroke weights, and everything about Pencil.dev, `.pen` files, scaffolds and sidebar layouts.

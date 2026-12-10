@@ -104,7 +104,17 @@ The app is two deployables that talk to each other across origins.
 
 **Header and account menu.** One control in the header opens the account menu: connection status, **Instamart orders**, **Food orders** (while Food ordering is enabled) and a light/dark theme switch. Every deep screen has a consistent back button. The app defaults to a dark theme and follows the stored or system preference.
 
-**Other pages.** About, FAQ, Contact and a design-system reference page.
+**Other pages.** About, FAQ, Contact, a 404 and an offline page, each with a button home. Privacy and Terms pages do not exist yet (they are legal text). A primitives reference page lives at `/dev/ui` under `next dev` only.
+
+**Design.** CSS Modules and design tokens only: no Tailwind, no component library, no animation library. The rules are in [`docs/ui-defaults.md`](docs/ui-defaults.md) and the component map, motion rules and "how to add one" are in [`docs/design-system.md`](docs/design-system.md). Measured at the end of the redesign (Phases 0 to 5):
+
+| | |
+|---|---|
+| Landing route, gzipped | JS 242,516 B and CSS 18,951 B (Phase 0: 243,892 B and 19,598 B). About, FAQ, Contact and 404: JS about 183 KB, CSS 18,240 B |
+| Accessibility | axe-core (WCAG 2.2 A and AA plus best practice) on 56 screens and states at 390 and 320 wide, dark and light: 354 flagged nodes on 22 screens before Phase 5, 8 after. The 8 are one `target-size` note on the four Food sheet states at 390: a page button sitting under the sheet's scrim, which cannot be tapped |
+| Lighthouse, mobile (median of 4) | Landing 81 performance, 100 accessibility, 96 best practices, 100 SEO. Static page 100, 100, 96, 100. Results (timespan) 89, TBT 241 ms, CLS 0.09 |
+| Frame rate at 4x CPU throttle, 390 dark (median of 5) | Scan wait 58 fps, tab switch 53 to 59, sheet open 50, sheet close 58 |
+| Tests | 36 test files (305 tests), plus a visual regression suite in `tests/visual/` that is not part of `npm test` |
 
 ## 4. AI pipeline
 
@@ -212,7 +222,7 @@ There is no offline mode, because the product is live AI and live ordering.
 fridge-to-fork/
 ├── app.py                          # FastAPI app: CORS, sessions, OAuth, SSE scan pipeline, image/video endpoints
 ├── frontend/                       # The app: Next.js frontend (see frontend/README.md)
-│   ├── app/                        #   routes: landing, about, faq, contact, design-system, manifest, icons
+│   ├── app/                        #   routes: landing, about, faq, contact, offline, 404, manifest, icons (and /dev/ui in dev)
 │   ├── components/                 #   landing, loading, results (checklist, order sheets), shared (back button, PWA)
 │   ├── hooks/                      #   scan stream, auth, theme, ordering and order-history hooks
 │   ├── lib/                        #   pure, unit-tested logic (scan guard, image sizing, account menu, polling)
@@ -243,9 +253,9 @@ fridge-to-fork/
 │   │                               # Command-line entry point and dry-run simulation
 │   └── swiggy_live_mcp.py          # Legacy stdio MCP stub, unused by the running app
 ├── templates/index.html            # Legacy vanilla-JS page. Retired, not served
-├── tests/                          # Backend tests (47 test files) and eval harnesses
+├── tests/                          # Backend tests (47 test files), eval harnesses, and tests/visual (visual regression, mock backend)
 ├── scripts/                        # Developer scripts (SSE scan runner, live checks)
-├── docs/                           # Design proposals and implementation plans
+├── docs/                           # ui-defaults.md, design-system.md, historical design proposals, implementation plans
 ├── Dockerfile                      # Backend image
 ├── render.yaml                     # Render blueprint
 ├── DEPLOY.md                       # Deployment guide (Render and Vercel)
@@ -325,7 +335,7 @@ pytest --continue-on-collection-errors
 cd frontend && npm test
 ```
 
-**Backend.** `tests/` holds 47 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 35 test files (292 tests, all passing) cover the pure logic: scan state, image sizing, account menu, order polling, search, theme and a guard that keeps em dashes out of UI copy.
+**Backend.** `tests/` holds 47 test files covering key rotation, Gemini failure handling and timeouts, the vision tiers, ingredient matching, token sealing and CORS, bearer auth, the scan routes, and the Instamart and Food flows (cart, checkout guards, payments, addresses, orders, support). **Frontend.** 36 test files (305 tests, all passing) cover the pure logic and the rules a stylesheet edit could break: scan state, image sizing, account menu, order polling, search, theme, motion and contrast tokens, heading order, and a guard that keeps em dashes out of UI copy. **Visual regression** is separate and not in the default run: `cd frontend && npm run test:visual` (setup and how to update the baselines: [`tests/visual/README.md`](tests/visual/README.md)).
 
 **Known failures.** The backend suite is not fully green, and contributors should know before running it:
 

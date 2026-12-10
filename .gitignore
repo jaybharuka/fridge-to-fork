@@ -68,3 +68,7 @@ gcp-credentials*.json
 .claude-flow/
 .swarm/
 docs/learning/
+
+# Visual regression baselines and failure output (tests/visual/README.md)
+tests/visual/baseline/
+tests/visual/out/

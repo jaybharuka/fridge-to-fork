@@ -147,7 +147,7 @@ function Panel({ initialOrderId, onClose }: { initialOrderId: string | null; onC
         {viewId && (
           <button type="button" className={styles.backBtn} onClick={() => setViewId(null)}><ChevronLeft aria-hidden /> All orders</button>
         )}
-        <h3 className={sheetStyles.title}>{viewId ? (order && itemsLine(order)) || `Order ${viewId}` : 'Your Instamart orders'}</h3>
+        <h2 className={sheetStyles.title}>{viewId ? (order && itemsLine(order)) || `Order ${viewId}` : 'Your Instamart orders'}</h2>
         <p className={sheetStyles.subtitle}>{viewId ? 'Live status and details' : 'Track an order or look back at past ones'}</p>
       </div>
 

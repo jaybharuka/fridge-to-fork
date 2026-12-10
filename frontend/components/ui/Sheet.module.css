@@ -2,7 +2,7 @@
    var(--bg-card)/var(--border) instead of a hardcoded #111111, so it follows the site's light/dark toggle. */
 .sheet { position: fixed; inset: 0; z-index: 500; }
 .backdrop {
-  position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+  position: absolute; inset: 0; background: var(--black-a60);
   opacity: 0; transition: opacity var(--dur-sheet-out) var(--ease-standard);
 }
 .backdrop.visible { opacity: 1; }

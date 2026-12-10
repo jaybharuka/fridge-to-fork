@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --no-warnings --test lib/*.test.ts hooks/*.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test lib/*.test.ts hooks/*.test.ts",
+    "test:visual": "python ../tests/visual/visual_regression.py"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

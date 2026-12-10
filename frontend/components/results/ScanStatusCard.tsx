@@ -49,7 +49,7 @@ export function ScanStatusCard({ result, resultsAlreadyShown, hasPhoto, onRetry,
     return (
       <div className={styles.failure} role="alert">
         <span className={styles.failureIcon}><Icon icon={CircleAlert} size="xl" /></span>
-        <h2>{title}</h2>
+        {resultsAlreadyShown ? <h2>{title}</h2> : <h1>{title}</h1>}
         <p>{body}</p>
         <div className={styles.failureActions}>
           <Button onClick={onRetry}>Try again</Button>

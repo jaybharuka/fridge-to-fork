@@ -6,9 +6,9 @@
 
 .hero {
   position: relative; margin: -20px -20px var(--space-5) -20px; height: 220px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden;
-  background: rgba(255,255,255,0.05);
+  background: var(--white-a05);
 }
-:global([data-theme="light"]) .hero { background: rgba(0,0,0,0.045); }
+:global([data-theme="light"]) .hero { background: var(--black-a04); }
 .heroInner {
   position: absolute; inset: 0 0 34px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--space-2); padding: 0 var(--space-6); text-align: center;
@@ -18,10 +18,10 @@
 .ring span { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2.5px solid var(--border); border-top-color: var(--orange); animation: planSpin 0.9s linear infinite; }
 
 .heroStatus { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary); }
-.heroSub { margin: 0; font-size: var(--text-base); color: var(--text-secondary); max-width: 280px; animation: planFadeIn var(--dur-swap) ease both; }
+.heroSub { margin: 0; font-size: var(--text-base); color: var(--text-secondary); max-width: 280px; animation: planFadeIn var(--dur-swap) var(--ease-standard) both; }
 
 /* placeholders for the title/meta the real hero shows at the bottom-left */
-.titleSkel, .metaSkel { position: absolute; left: 20px; border-radius: var(--radius-xs); background: rgba(255,255,255,0.10); }
+.titleSkel, .metaSkel { position: absolute; left: 20px; border-radius: var(--radius-xs); background: var(--white-a10); }
 .titleSkel { bottom: 40px; width: 46%; height: 18px; }
 .metaSkel { bottom: 20px; width: 28%; height: 11px; }
 :global([data-theme="light"]) .titleSkel, :global([data-theme="light"]) .metaSkel { background: rgba(0,0,0,0.09); }

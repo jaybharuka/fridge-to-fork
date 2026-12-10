@@ -17,7 +17,6 @@
   --red-text: #C41E1E;       /* 5.2:1 on every light surface and the red tints */
   --on-accent: #1A1A1A;       /* text and icons on an orange fill: 6.83:1 on #FC8019, 5.60:1 on --orange-dark (white was 2.55:1) */
   --accent-text: #A5530F;     /* orange text and links on light: 4.6 to 5.5:1 on white, the greys and the orange tints */
-  --accent-text-hover: #8F4609;
   --accent-ui: #D46C15;       /* orange icons, borders and marks that need 3:1 on light (brand orange is 2.3 to 2.6:1 there) */
   --focus-ring: #D46C15;     /* 3.2:1 on white, the grey surfaces and the orange tint (brand orange is 2.3 to 2.6:1 there) */
   --border-control: #8E8E8E; /* 3:1 against both sides of a field boundary (the hairline --border is 1.2:1) */
@@ -26,6 +25,40 @@
   --warn-text: #8A5A00;
   --success-tint: #EAF9F0; --warn-tint: #FFF6DF; --red-tint: #FCEDED;
   --toast-action: #FC8019;  /* the toast is the inverse of the page */
+  /* Fixed alpha ramps over the brand colours (Phase 5). Theme independent, for the screens that are always dark (the photo scan, image overlays)
+     and for tints of the brand orange. They are exact aliases of the literals they replaced. Prefer a semantic token (--border, --press-overlay,
+     --orange-light) for anything that has to follow the theme. */
+  --white: #FFFFFF;
+  --black-a04: rgba(0,0,0,0.04);
+  --black-a07: rgba(0,0,0,0.07);
+  --black-a08: rgba(0,0,0,0.08);
+  --black-a10: rgba(0,0,0,0.1);
+  --black-a30: rgba(0,0,0,0.3);
+  --black-a40: rgba(0,0,0,0.4);
+  --black-a60: rgba(0,0,0,0.6);
+  --black-a72: rgba(0,0,0,0.72);
+  --black-a85: rgba(0,0,0,0.85);
+  --orange-a05: rgba(252,128,25,0.05);
+  --orange-a12: rgba(252,128,25,0.12);
+  --orange-a30: rgba(252,128,25,0.3);
+  --orange-a60: rgba(252,128,25,0.6);
+  --white-a05: rgba(255,255,255,0.05);
+  --white-a06: rgba(255,255,255,0.06);
+  --white-a07: rgba(255,255,255,0.07);
+  --white-a08: rgba(255,255,255,0.08);
+  --white-a10: rgba(255,255,255,0.1);
+  --white-a12: rgba(255,255,255,0.12);
+  --white-a15: rgba(255,255,255,0.15);
+  --white-a20: rgba(255,255,255,0.2);
+  --white-a40: rgba(255,255,255,0.4);
+  --white-a50: rgba(255,255,255,0.5);
+  --white-a55: rgba(255,255,255,0.55);
+  --white-a60: rgba(255,255,255,0.6);
+  --white-a75: rgba(255,255,255,0.75);
+  --white-a80: rgba(255,255,255,0.8);
+  --white-a85: rgba(255,255,255,0.85);
+  --white-a90: rgba(255,255,255,0.9);
+  --white-a95: rgba(255,255,255,0.95);
   --tap: 44px;
   /* Motion (docs/ui-defaults.md). The spring is only for the sheet, the tab indicator and the action bar. */
   --dur-press: 120ms; --dur-swap: 200ms; --dur-move: 320ms; --dur-sheet-in: 400ms; --dur-sheet-out: 240ms;
@@ -79,31 +112,18 @@
      tinted soft shadow is invisible on a dark surface. */
   --shadow-lift: rgba(40, 44, 63, 0.15) 0 15px 40px -20px;
 
-  --grey-50: var(--bg-secondary);
-  --grey-100: #F0F0F0;
   --grey-200: var(--border);
   --grey-400: var(--text-muted);
   --grey-900: var(--text-primary);
 
-  --bg-1: var(--bg-secondary);
-  --bg-2: var(--bg-card);
-  --bg-3: var(--bg-secondary);
-  --border-2: var(--border);
   --text: var(--text-primary);
   --text-2: var(--text-secondary);
   --text-3: var(--text-muted);
-  --orange-dim: var(--orange-light);
   --orange-border: rgba(252,128,25,0.3);
   --green: var(--success);
   --green-deep: var(--success);
-  --green-dim: rgba(46,204,113,0.08);
-  --green-border: rgba(46,204,113,0.25);
   --red: #E02020;
-  --red-dim: rgba(224,32,32,0.06);
-  --red-border: rgba(224,32,32,0.2);
   --blue: var(--text-primary);
-  --blue-dim: rgba(28,28,28,0.05);
-  --blue-border: rgba(28,28,28,0.14);
   --yellow: #E0A32C;
   --radius: 14px;
   --radius-sm: 10px;
@@ -116,7 +136,6 @@
   --hint-faint: var(--border);
 
   --swiggy-orange: var(--orange);
-  --swiggy-orange-dark: var(--orange-dark);
   --swiggy-bg: var(--bg);
   --swiggy-surface: var(--bg-card);
   --swiggy-surface-2: var(--bg-secondary);
@@ -124,18 +143,6 @@
   --swiggy-text: var(--text-primary);
   --swiggy-text-2: var(--text-secondary);
   --swiggy-text-3: var(--text-muted);
-  --swiggy-green: var(--green);
-  --swiggy-green-deep: var(--green-deep);
-  --swiggy-blue: var(--blue);
-  --swiggy-red: var(--red);
-  --swiggy-yellow: var(--yellow);
-  --swiggy-placeholder: var(--placeholder);
-  --swiggy-header-bg: var(--header-bg);
-  --swiggy-nav-bg: var(--header-bg);
-  --swiggy-hairline: var(--hairline);
-  --swiggy-hover-overlay: var(--hover-overlay);
-  --swiggy-card-shadow: var(--card-shadow);
-  --swiggy-hint-faint: var(--hint-faint);
 }
 
 [data-theme="dark"] {
@@ -144,7 +151,6 @@
   --red-text: #FF8F8F;
   --on-accent: #1A1A1A;
   --accent-text: #FC8019;
-  --accent-text-hover: #E8700A;
   --accent-ui: #FC8019;
   --focus-ring: #FC8019;
   --border-control: #6E6E6E;
@@ -172,20 +178,13 @@
   --shadow-lift: var(--shadow-2);
   --bg-rgb: 15,15,15;
 
-  --grey-50: var(--bg-secondary);
-  --grey-100: #242424;
   --grey-200: var(--border);
   --grey-400: var(--text-muted);
   --grey-900: var(--text-primary);
 
-  --bg-1: var(--bg-secondary);
-  --bg-2: var(--bg-card);
-  --bg-3: var(--bg-secondary);
-  --border-2: var(--border);
   --text: var(--text-primary);
   --text-2: var(--text-secondary);
   --text-3: var(--text-muted);
-  --orange-dim: var(--orange-light);
   --hover-overlay: rgba(255,255,255,.06);
   --card-shadow: var(--shadow);
   --header-bg: rgba(15,15,15,.85);
@@ -194,7 +193,6 @@
   --placeholder: var(--text-muted);
 
   --swiggy-orange: var(--orange);
-  --swiggy-orange-dark: var(--orange-dark);
   --swiggy-bg: var(--bg);
   --swiggy-surface: var(--bg-card);
   --swiggy-surface-2: var(--bg-secondary);
@@ -202,13 +200,6 @@
   --swiggy-text: var(--text-primary);
   --swiggy-text-2: var(--text-secondary);
   --swiggy-text-3: var(--text-muted);
-  --swiggy-placeholder: var(--placeholder);
-  --swiggy-header-bg: var(--header-bg);
-  --swiggy-nav-bg: var(--header-bg);
-  --swiggy-hairline: var(--hairline);
-  --swiggy-hover-overlay: var(--hover-overlay);
-  --swiggy-card-shadow: var(--card-shadow);
-  --swiggy-hint-faint: var(--hint-faint);
 }
 * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; min-width:0; }
 html { scroll-behavior:smooth; }
