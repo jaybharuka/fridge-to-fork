@@ -349,7 +349,10 @@ The last full run was 798 passing, 7 failing and 2 collection errors. All three 
 
 - **Backend:** Render web service `fridge-to-fork-us` in Oregon, built from the `Dockerfile`, on the `main` branch with auto-deploy (`render.yaml` still describes the old Singapore service and is not used). `GET /health` is the liveness check.
 - **Frontend:** Vercel, project root `frontend/`.
-- **Required wiring:** `FRONTEND_ORIGIN` on Render must equal the Vercel origin, and `NEXT_PUBLIC_BACKEND_URL` on Vercel must equal the Render origin. Set a real `SECRET_KEY` on Render.
+- **Required wiring:** `FRONTEND_ORIGIN` on Render must equal the Vercel origin, and on Vercel both `BACKEND_URL` and `NEXT_PUBLIC_BACKEND_URL` must equal the Render origin (Production, then redeploy without the build cache). Set a real `SECRET_KEY` on Render.
+- **One instance only.** The duplicate-order guard is in this process's memory, so the Render service must stay at one instance (no scaling, no autoscaling). See [`DEPLOY.md`](DEPLOY.md) section 7.
+- **Pinned versions.** `google-genai==2.29.0` (3.x broke production) and every other dependency through `constraints.txt` on `python:3.11.18-slim`.
+- **Gemini location error.** If Google refuses the server's region, scans fail with the generic scan message and the logs say `User location is not supported`; see `DEPLOY.md` section 7 for the exact lines.
 
 Step-by-step instructions, including the Vercel proxy and cross-origin details, are in [`DEPLOY.md`](DEPLOY.md).
 
