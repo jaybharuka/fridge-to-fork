@@ -4,14 +4,14 @@ From the security and code reviews of the `fix/cloud-run-prep` work (December 20
 
 ## Medium
 
-- [ ] No rate limit and no upload size caps: any signed-in user can drain the Gemini quota.
-- [ ] The YouTube, dish image, ingredient image and `/api/fridge-scans` routes are open without login. `/api/fridge-scans` lets anyone write to its database.
+- [x] No rate limit and no upload size caps: any signed-in user can drain the Gemini quota. (Fixed on `fix/scan-limits-and-open-routes`: `fridge_to_fork/scan_guard.py`.)
+- [x] The YouTube, dish image, ingredient image and `/api/fridge-scans` routes are open without login. (All four now need a login; the frontend only calls the first three after the Connect gate.)
 - [ ] Duplicate-order protection lives in one process's memory. A second server instance would not see it, so settle this before running more than one.
 
 ## Low
 
-- [ ] Another website could start a scan using a visitor's cookie (spends quota only).
-- [ ] Uploads are read before the login check.
+- [x] Another website could start a scan using a visitor's cookie (spends quota only). (A browser POST whose Origin is not the frontend's gets a 403.)
+- [x] Uploads are read before the login check. (The guard runs before the body is read.)
 - [ ] If the proxied and direct backend URLs point at servers with different `SECRET_KEY`s, "Connect Swiggy" keeps reappearing.
 - [ ] An old page against a newer backend fails on replans until it is reloaded.
 - [ ] With only one Gemini key, a location outage takes 5 or 6 requests instead of 2.

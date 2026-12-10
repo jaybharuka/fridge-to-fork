@@ -18,13 +18,13 @@ from fridge_to_fork import gemini_resilience as res
 from fridge_to_fork import step1_fridge_vision as vision
 from fridge_to_fork import step2_meal_planner as planner
 from fridge_to_fork.models import FridgeContents, Ingredient
-from tests.login import signed_in
+from tests.login import TINY_JPEG, signed_in
 
 LOCATION_ERR = RuntimeError("400 FAILED_PRECONDITION. User location is not supported for the API use.")
 QUOTA_ERR = RuntimeError("429 RESOURCE_EXHAUSTED")
 SCAN_FAILED = "The scan didn't complete. This is not your photo. Please try again in a few minutes."
 PLAN_FAILED = "We couldn't plan a dish just now. Please try again in a few minutes."
-PHOTO = [("fridge_photo_0", ("f.jpg", b"jpg", "image/jpeg"))]
+PHOTO = [("fridge_photo_0", ("f.jpg", TINY_JPEG, "image/jpeg"))]
 client = signed_in(TestClient(a.app))
 UNREADABLE = "We couldn't read that photo, try another"
 REAL_PREPROCESS = vision._preprocess_for_gemini
@@ -137,7 +137,7 @@ def test_an_unreadable_photo_beside_a_good_one_keeps_the_good_ones_items():
 def test_the_endpoints_say_the_photo_could_not_be_read():
     with patch.object(vision, "_preprocess_for_gemini", side_effect=REAL_PREPROCESS),          patch.object(vision, "_build_vision_clients", return_value=fake_clients(QUOTA_ERR)):
         sent = events(client.post("/api/scan", files=PHOTO, data={"servings": "2"}))
-        response = client.post("/api/scan/vision-only", files={"file": ("f.jpg", b"jpg", "image/jpeg")})
+        response = client.post("/api/scan/vision-only", files={"file": ("f.jpg", TINY_JPEG, "image/jpeg")})
     assert [e["type"] for e in sent] == ["progress", "error"]
     assert (sent[-1]["kind"], sent[-1]["message"]) == ("photo_unreadable", UNREADABLE)
     assert (response.status_code, response.json()["detail"]) == (422, UNREADABLE)
@@ -190,7 +190,7 @@ def test_replan_of_a_typed_dish_during_an_outage_is_503():
 
 def test_vision_only_during_an_outage_is_503_not_an_empty_fridge():
     with patch.object(vision, "_build_vision_clients", return_value=fake_clients(QUOTA_ERR)):
-        response = client.post("/api/scan/vision-only", files={"file": ("f.jpg", b"jpg", "image/jpeg")})
+        response = client.post("/api/scan/vision-only", files={"file": ("f.jpg", TINY_JPEG, "image/jpeg")})
     assert (response.status_code, response.json()["detail"]) == (503, SCAN_FAILED)
 
 

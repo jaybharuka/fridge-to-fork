@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useCallback } from 'react';
+import { authHeaders } from '../lib/auth';
 
 export interface YoutubeVideo {
   id: string;
@@ -27,7 +28,9 @@ export function useYoutubeVideos() {
   const fetchVideos = useCallback(async (dishName: string): Promise<YoutubeData> => {
     if (cache.current?.dish === dishName) return cache.current.data;
     try {
-      const res = await fetch(`/api/youtube?dish=${encodeURIComponent(dishName)}`);
+      const res = await fetch(`/api/youtube?dish=${encodeURIComponent(dishName)}`, { headers: await authHeaders() });
+      // A refused request (signed out, rate limited) is not a result: nothing to cache, nothing to show.
+      if (!res.ok) return { videos: [], first_thumbnail: '' };
       const data: YoutubeData = await res.json();
       cache.current = { dish: dishName, data };
       return data;

@@ -18,8 +18,9 @@ from fastapi.testclient import TestClient
 
 import app as a
 from fridge_to_fork import db
+from tests.login import signed_in
 
-client = TestClient(a.app)
+client = signed_in(TestClient(a.app))
 
 
 class TestScanRoutes(unittest.TestCase):
@@ -112,7 +113,7 @@ class TestScanRoutes(unittest.TestCase):
         """Direct check of the isolation claim: adding this router doesn't
         break or shadow anything that already existed."""
         self.assertEqual(client.get("/health").status_code, 200)
-        self.assertEqual(client.get("/auth/status").json(), {"authenticated": False, "expires_at": None})
+        self.assertEqual(TestClient(a.app).get("/auth/status").json(), {"authenticated": False, "expires_at": None})
 
 
 class TestCanonicalIdResolution(unittest.TestCase):

@@ -24,7 +24,7 @@ from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from google import genai
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
@@ -58,6 +58,7 @@ from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
 from fridge_to_fork.scan_routes import make_router as make_scan_router
+from fridge_to_fork import scan_guard
 from fridge_to_fork.seed_canonical_ingredients import seed as _seed_canonical_ingredients
 
 
@@ -110,6 +111,18 @@ def _session_secret(environ) -> str:
 
 _SECRET_KEY = _session_secret(os.environ)
 _SESSION_MAX_AGE = 5 * 24 * 60 * 60  # 5 days, matching Swiggy token lifetime
+# Rate limit, concurrency cap, body cap, login check and Origin check for the routes that spend Gemini quota (scan_guard.py). It
+# is added BEFORE SessionMiddleware (the last one added is the outermost) so it runs inside the session, which it needs to read the
+# login, and inside CORS, so its refusals carry CORS headers. Its counters live in this process: the service must stay at ONE instance.
+scan_limiter = scan_guard.RateLimiter()
+scan_slots = scan_guard.Slots()
+app.add_middleware(
+    scan_guard.ScanGuard,
+    access_token=lambda request: _access_token(request),
+    allowed_origins=lambda: _allowed_origins(os.environ.get("FRONTEND_ORIGIN", "")),
+    limiter=scan_limiter,
+    slots=scan_slots,
+)
 app.add_middleware(
     SessionMiddleware,
     secret_key=_SECRET_KEY,
@@ -363,7 +376,9 @@ async def _youtube_search(client: httpx.AsyncClient, api_key: str, query: str) -
 
 
 @app.get("/api/youtube")
-async def youtube_recipe_video(dish: str):
+async def youtube_recipe_video(request: Request, dish: str):
+    if refusal := _login_required(request):
+        return refusal
     api_key = os.environ.get("YOUTUBE_API_KEY")
     if not api_key:
         return {"videos": [], "first_thumbnail": ""}
@@ -446,12 +461,14 @@ UNSPLASH_SEARCH_URL = "https://api.unsplash.com/search/photos"
 
 
 @app.get("/api/dish-image")
-async def get_dish_image(dish: str):
+async def get_dish_image(request: Request, dish: str):
     """Best-effort dish hero image via the real Unsplash Search API
     (Unsplash Source, the old redirect-based endpoint, was discontinued in
     2023 and always 503s now). Never raises — a missing key, no results,
     or a network/parse failure all just return found=False so the
     frontend keeps its placeholder."""
+    if refusal := _login_required(request):
+        return refusal
     unsplash_key = os.environ.get("UNSPLASH_ACCESS_KEY", "")
     if not unsplash_key:
         return {"image_url": "", "found": False}
@@ -481,12 +498,14 @@ async def get_dish_image(dish: str):
 
 
 @app.get("/api/ingredient-image")
-async def get_ingredient_image(name: str):
+async def get_ingredient_image(request: Request, name: str):
     """Best-effort Top Up product image via the same Unsplash key as
     /api/dish-image (replaces the old Google Custom Search-backed
     version). Never raises — a missing key, no results, or a
     network/parse failure all just return found=False so the frontend
     keeps its emoji fallback."""
+    if refusal := _login_required(request):
+        return refusal
     unsplash_key = os.environ.get("UNSPLASH_ACCESS_KEY", "")
     if not unsplash_key:
         return {"image_url": "", "found": False}
@@ -666,8 +685,15 @@ async def scan(
     # compatibility); the multi-photo upload area sends up to 3 as
     # fridge_photo_0/1/2. Whichever arrived, end up with one ordered list —
     # identify_ingredients() always gets a plain list of paths.
-    photo_uploads = [f for f in [file, fridge_photo_0, fridge_photo_1, fridge_photo_2] if f is not None][:3]
-    photo_bytes = [await f.read() for f in photo_uploads]
+    photo_uploads = [f for f in [file, fridge_photo_0, fridge_photo_1, fridge_photo_2] if f is not None]
+    if len(photo_uploads) > scan_guard.MAX_PHOTOS:
+        return scan_guard.too_many_photos()
+    photo_bytes = []
+    for upload in photo_uploads:
+        data, problem = await scan_guard.read_checked_photo(upload)
+        if problem:
+            return problem
+        photo_bytes.append(data)
     photo_suffixes = [Path(f.filename or "image.jpg").suffix or ".jpg" for f in photo_uploads]
     print(f"[TIMING] image_upload_handling: {time.time() - t_upload:.2f}s")
 
@@ -932,7 +958,9 @@ async def scan(
 async def scan_vision_only(request: Request, file: UploadFile = File(...)):
     if refusal := _login_required(request):
         return refusal
-    img_bytes = await file.read()
+    img_bytes, problem = await scan_guard.read_checked_photo(file)
+    if problem:
+        return problem
     suffix = Path(file.filename or "image.jpg").suffix or ".jpg"
     tmp_path = None
     try:
@@ -1073,7 +1101,14 @@ app.include_router(make_food_router(_access_token))
 # nothing in the current frontend calls these routes yet either.
 # ---------------------------------------------------------------------------
 
-app.include_router(make_scan_router())
+def _require_login(request: Request) -> None:
+    """Dependency for routers whose every route needs a valid sealed session (the response is FastAPI's {"detail": ...})."""
+    if not _auth(request):
+        raise HTTPException(401, detail={"code": "auth_required", "message": "Connect your Swiggy account to continue."})
+
+
+# The fridge-scan routes write to the database and nothing in the frontend calls them, so they are closed to anyone not signed in.
+app.include_router(make_scan_router(), dependencies=[Depends(_require_login)])
 
 
 # ---------------------------------------------------------------------------

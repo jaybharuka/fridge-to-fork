@@ -10,13 +10,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app as a
+from tests.login import TINY_JPEG
 from fridge_to_fork.models import FridgeContents
 
 AUTH_REQUIRED = {"ok": False, "error": {"code": "auth_required", "message": "Connect your Swiggy account to continue."}}
-PHOTO = {"fridge_photo_0": ("f.jpg", b"jpg", "image/jpeg")}
+PHOTO = {"fridge_photo_0": ("f.jpg", TINY_JPEG, "image/jpeg")}
 ROUTES = [
     ("post", "/api/scan", {"files": PHOTO}),
-    ("post", "/api/scan/vision-only", {"files": {"file": ("f.jpg", b"jpg", "image/jpeg")}}),
+    ("post", "/api/scan/vision-only", {"files": {"file": ("f.jpg", TINY_JPEG, "image/jpeg")}}),
     ("post", "/api/replan", {"json": {"dish_name": "Poha"}}),
     ("get", "/api/dish-suggestions?q=pan", {}),
 ]
