@@ -16,9 +16,30 @@ interface BudgetSectionProps {
 }
 
 /** Optional budget on the cart review. It only informs: a cheaper option is used when the user taps it, never by itself. */
+/** The budget state in words and an icon. Rendered in the pinned footer so it is seen without scrolling past the items. */
+export function BudgetStatusLine({ total, budget }: { total: string | null; budget: string }) {
+  const status = budgetStatus(total, budget);
+  if (!status) return <div role="status" />;
+  const Icon = status.over ? CircleAlert : CircleCheck;
+  return (
+    <div role="status">
+      <p className={`${styles.budgetStatus} ${status.over ? styles.budgetOver : styles.budgetUnder}`}>
+        <Icon aria-hidden="true" />
+        <span>
+          {status.over
+            ? `Over budget by ${formatInr(status.difference)}`
+            : status.difference === 0
+              ? 'Exactly on budget'
+              : `Within budget, ${formatInr(status.difference)} to spare`}
+          {`. Budget ${formatInr(status.budget)}.`}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 export function BudgetSection({ total, budget, swaps, couponApplied, disabled, onBudgetChange, onSwitch }: BudgetSectionProps) {
   const status = budgetStatus(total, budget);
-  const Icon = status?.over ? CircleAlert : CircleCheck;
   return (
     <section className={styles.budget} aria-label="Budget">
       <label className={styles.budgetLabel}>
@@ -33,21 +54,6 @@ export function BudgetSection({ total, budget, swaps, couponApplied, disabled, o
           onChange={e => onBudgetChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
         />
       </label>
-      <div role="status">
-        {status && (
-          <p className={`${styles.budgetStatus} ${status.over ? styles.budgetOver : styles.budgetUnder}`}>
-            <Icon aria-hidden="true" />
-            <span>
-              {status.over
-                ? `Over budget by ${formatInr(status.difference)}.`
-                : status.difference === 0
-                  ? 'Exactly on budget.'
-                  : `Within budget, ${formatInr(status.difference)} to spare.`}{' '}
-              To pay {total}, budget {formatInr(status.budget)}.
-            </span>
-          </p>
-        )}
-      </div>
       {status?.over && (
         swaps.length === 0 ? (
           <p className={styles.meta}>No cheaper option among the ones Instamart returned for these items.</p>

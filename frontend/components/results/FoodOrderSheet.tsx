@@ -1,12 +1,14 @@
 'use client';
 
-import { Link2, LoaderCircle } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useFoodOrder, type Stage } from '@/hooks/useFoodOrder';
 import { useAuth } from '@/hooks/useAuth';
 import { useSelectedAddressId } from '@/lib/addressStore';
 import { pickProblem } from '@/lib/foodSelection';
 import { openOrders } from '@/lib/ordersUi';
+import { sheetLocked } from '@/lib/uiLogic';
+import { Button } from '@/components/ui/Button';
 import { formatInr } from '@/lib/food';
 import type { ReportContext } from '@/lib/instamart';
 import { Sheet } from '@/components/ui/Sheet';
@@ -14,6 +16,7 @@ import { AddressPicker } from './AddressPicker';
 import { FoodOutcome } from './FoodOutcome';
 import { FoodPicker } from './FoodPicker';
 import { FoodReview } from './FoodReview';
+import { OrderFooter } from './OrderFooter';
 import { ReportProblem } from './ReportProblem';
 import resultsStyles from './results.module.css';
 import styles from './instamart.module.css';
@@ -92,6 +95,27 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
   );
   const needsConnect = auth.status === 'disconnected' || state.authNeeded;
   const busy = auth.status === 'loading' || state.stage === 'searching' || state.stage === 'building';
+  const locked = sheetLocked(state.stage, state.outcome?.status ?? null);
+
+  // Pinned under the scrolling list so the next step is never scrolled away.
+  const pickFooter = !needsConnect && !busy && state.stage === 'picking' && !addressOpen && !!openResult && !!state.picks && !!state.address && (
+    <OrderFooter label={`${state.picks.quantity} × ${openResult.name}`} value="">
+      <Button disabled={problem !== null} onClick={() => order.buildCart(state.address!.id, openResult, state.picks!)}>
+        {problem ? 'Finish your choices to continue' : 'Review cart'}
+      </Button>
+    </OrderFooter>
+  );
+  const reviewFooter = !needsConnect && !!state.review && (state.stage === 'reviewing' || placing) && (
+    <OrderFooter strong label="To pay" value={state.review.total !== null ? formatInr(state.review.total) : ''} note={placing ? 'Please keep this open until it finishes.' : null}>
+      <Button
+        loading={placing}
+        disabled={state.couponBusy !== null || !selectedPayment || !state.review.canCheckout || state.review.total === null || !state.idempotencyKey}
+        onClick={() => order.placeOrder(state.review!.address.id, state.review!.total!, state.idempotencyKey!, selectedPayment!.key)}
+      >
+        {placing ? 'Placing your order…' : selectedPayment?.type === 'cod' ? 'Place order · Pay on delivery' : 'Continue to payment'}
+      </Button>
+    </OrderFooter>
+  );
 
   return (
     <Sheet
@@ -101,6 +125,10 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
       ariaLabel={`Order ${dish} from Swiggy`}
       title={`Order ${dish} from Swiggy`}
       subtitle={needsConnect ? 'Connect Swiggy to continue' : SUBTITLES[state.stage]}
+      footer={pickFooter || reviewFooter || undefined}
+      closeButton
+      drag
+      dismissable={!locked}
     >
         <p className={resultsStyles.orderSheetSwiggy}>Powered by <strong>Swiggy</strong></p>
 
@@ -120,8 +148,8 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
         ) : state.stage === 'error' ? (
           <div className={styles.centered}>
             <p className={styles.outcomeBody}>{state.error}</p>
-            <button type="button" className={styles.primary} onClick={() => order.search(dish, selectedAddressId)}>Try again</button>
-            <button type="button" className={styles.secondary} onClick={close}>Close</button>
+            <Button onClick={() => order.search(dish, selectedAddressId)}>Try again</Button>
+            <Button variant="quiet" onClick={close}>Close</Button>
             <ReportProblem
               product="food"
               input={{ tool: state.errorTool ?? 'search_menu', errorMessage: state.error ?? 'Search failed', flow: 'Searched Swiggy Food for the dish', context: { ...((state.address?.id ?? selectedAddressId) ? { addressId: (state.address?.id ?? selectedAddressId) as string } : {}), query: dish } }}
@@ -144,10 +172,10 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
             {state.notice && <p className={styles.notice}>{state.notice}</p>}
             {noticeReport}
             {state.address && (
-              <p className={styles.address}>
-                Delivering to <strong>{state.address.label}</strong>, {state.address.addressLine}{' '}
-                <button type="button" className={styles.linkBtn} onClick={() => setAddressOpen(true)}>Change</button>
-              </p>
+              <div className={styles.addressRow}>
+                <p className={styles.address}>Delivering to <strong>{state.address.label}</strong>, {state.address.addressLine}</p>
+                <button type="button" className={styles.tapBtn} onClick={() => setAddressOpen(true)}>Change</button>
+              </div>
             )}
             <FoodPicker
               results={state.results}
@@ -161,16 +189,6 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
               onAddon={order.chooseAddon}
               onQuantity={order.setQty}
             />
-            {openResult && state.picks && state.address && (
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={problem !== null}
-                onClick={() => order.buildCart(state.address!.id, openResult, state.picks!)}
-              >
-                {problem ? 'Finish your choices to continue' : `Review cart · ${state.picks.quantity} × ${openResult.name}`}
-              </button>
-            )}
             <p className={styles.hint}>Nothing is ordered yet. You&apos;ll review the real cart next.</p>
           </>
         ) : state.review ? (
@@ -187,22 +205,7 @@ export function FoodOrderSheet({ open, dish, onClose, onDishImageFound }: FoodOr
               onSelectPayment={order.selectPayment}
               onApplyCoupon={code => order.applyCoupon(state.review!.address.id, code, state.review!.restaurant)}
             />
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={placing || state.couponBusy !== null || !selectedPayment || !state.review.canCheckout || state.review.total === null || !state.idempotencyKey}
-              onClick={() => order.placeOrder(state.review!.address.id, state.review!.total!, state.idempotencyKey!, selectedPayment!.key)}
-            >
-              {placing ? (
-                <><LoaderCircle className={styles.spin} style={{ width: 16, height: 16, verticalAlign: '-3px' }} /> Placing your order…</>
-              ) : (
-                selectedPayment?.type === 'cod'
-                  ? `Place order · ${state.review.total !== null ? formatInr(state.review.total) : ''} · Pay on delivery`
-                  : `Continue to payment · ${state.review.total !== null ? formatInr(state.review.total) : ''}`
-              )}
-            </button>
-            <button type="button" className={styles.secondary} disabled={placing} onClick={order.backToPicking}>Edit dish</button>
-            {placing && <p className={styles.hint}>Please keep this open until it finishes.</p>}
+            <Button variant="ghost" disabled={placing} onClick={order.backToPicking}>Edit dish</Button>
           </>
         ) : null}
         </div>

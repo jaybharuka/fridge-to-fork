@@ -1,10 +1,13 @@
 'use client';
 
-import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { formatInr, type FoodOutcome as Outcome } from '@/lib/food';
 import type { ReportContext } from '@/lib/instamart';
+import { OrderTick } from './OrderTick';
 import { PaymentPending } from './PaymentPending';
 import { ReportProblem } from './ReportProblem';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import styles from './instamart.module.css';
 
 interface OutcomeProps {
@@ -48,7 +51,7 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
       // role="status" + aria-live="polite" (ui-ux-pro-max audit phase 4):
       // matches InstamartOutcome.tsx's identical fix.
       <div className={styles.centered} role="status" aria-live="polite">
-        <CircleCheck className={`${styles.bigIcon} ${styles.ok}`} />
+        <OrderTick />
         <h4 className={styles.outcomeTitle}>Order placed</h4>
         <p className={styles.outcomeBody}>
           {outcome.detail?.restaurant && <>From {outcome.detail.restaurant}. </>}
@@ -59,19 +62,19 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
         {outcome.notice && <p className={styles.warn}>{outcome.notice}</p>}
         <p className={styles.hint}>Track it here or in the Swiggy app.</p>
         {!outcome.verified && <p className={styles.hint}>We couldn&apos;t double-check it with Swiggy, so it&apos;s worth a glance in the app.</p>}
-        {outcome.orderIds[0] && <button type="button" className={styles.primary} onClick={() => onTrack(outcome.orderIds[0])}>Track order</button>}
-        <button type="button" className={outcome.orderIds[0] ? styles.secondary : styles.primary} onClick={onClose}>Done</button>
+        {outcome.orderIds[0] && <Button onClick={() => onTrack(outcome.orderIds[0])}>Track order</Button>}
+        <Button variant={outcome.orderIds[0] ? 'quiet' : 'primary'} onClick={onClose}>Done</Button>
       </div>
     );
   }
   if (outcome.status === 'failed') {
     return (
       <div className={styles.centered} role="alert">
-        <CircleAlert className={`${styles.bigIcon} ${styles.bad}`} />
+        <Icon icon={CircleAlert} size="xl" className={`${styles.bigIcon} ${styles.bad}`} />
         <h4 className={styles.outcomeTitle}>Order not placed</h4>
         <p className={styles.outcomeBody}>{outcome.message}</p>
-        <button type="button" className={styles.primary} onClick={onBackToCart}>Back to your dish</button>
-        <button type="button" className={styles.secondary} onClick={onClose}>Close</button>
+        <Button onClick={onBackToCart}>Back to your dish</Button>
+        <Button variant="quiet" onClick={onClose}>Close</Button>
         {report}
       </div>
     );
@@ -79,13 +82,13 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
   // unknown / partial / pending: never offer a retry — the order may exist.
   return (
     <div className={styles.centered} role="alert">
-      <TriangleAlert className={`${styles.bigIcon} ${styles.warnIcon}`} />
+      <Icon icon={TriangleAlert} size="xl" className={`${styles.bigIcon} ${styles.warnIcon}`} />
       <h4 className={styles.outcomeTitle}>Please check the Swiggy app</h4>
       <p className={styles.outcomeBody}>{outcome.message}</p>
       {ids && <p className={styles.outcomeBody}>Order {ids}.</p>}
       <p className={styles.hint}>Don&apos;t order again until you&apos;ve checked, so you aren&apos;t charged twice.</p>
-      <button type="button" className={styles.primary} onClick={onCheckOrders}>Check my orders</button>
-      <button type="button" className={styles.secondary} onClick={onClose}>Close</button>
+      <Button onClick={onCheckOrders}>Check my orders</Button>
+      <Button variant="quiet" onClick={onClose}>Close</Button>
       {report}
     </div>
   );

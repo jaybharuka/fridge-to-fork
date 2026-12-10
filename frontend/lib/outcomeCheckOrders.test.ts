@@ -33,9 +33,9 @@ for (const p of PRODUCTS) {
     const { beforeUnknown, unknown } = branches(src);
 
     it('has the button in the unknown and partial branch, as the primary action above Close', () => {
-      assert.match(unknown, /<button type="button" className=\{styles\.primary\} onClick=\{onCheckOrders\}>Check my orders<\/button>/);
+      assert.match(unknown, /<Button onClick=\{onCheckOrders\}>Check my orders<\/Button>/); // the primary variant is the Button default
       assert.ok(unknown.indexOf('Check my orders') < unknown.indexOf('>Close<'), 'above Close');
-      assert.match(unknown, /className=\{styles\.secondary\} onClick=\{onClose\}>Close<\/button>/);
+      assert.match(unknown, /<Button variant="quiet" onClick=\{onClose\}>Close<\/Button>/);
     });
     it('keeps the warning text and puts "Report a problem" after the buttons', () => {
       assert.ok(unknown.includes("Don&apos;t order again until you&apos;ve checked, so you aren&apos;t charged twice."));

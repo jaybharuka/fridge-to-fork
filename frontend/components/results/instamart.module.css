@@ -4,6 +4,9 @@
    values these were written with originally. */
 
 .address { font-size: var(--text-sm); color: var(--swiggy-text-3); margin: 0 0 var(--space-3) 0; line-height: 1.4; }
+.addressRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-1) 0; }
+.addressRow .address { margin: 0; }
+.addressRow .tapBtn { flex-shrink: 0; margin-right: calc(-1 * var(--space-3)); }
 .address strong { color: var(--swiggy-text); font-weight: var(--weight-semibold); }
 
 .notice, .warn, .blocker, .adjust {
@@ -14,8 +17,9 @@
 .blocker { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.35); color: var(--red-text); }
 
 .list { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-2); }
-.row { background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: var(--radius); padding: var(--space-3); transition: border-color .2s ease, box-shadow .2s ease; }
-.rowHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+.row { padding: var(--space-3) 0; transition: box-shadow var(--dur-swap) var(--ease-standard); }
+.row + .row { border-top: 1px solid var(--swiggy-border); }
+.rowHead { display: flex; align-items: center; justify-content: space-between; min-height: var(--space-6); margin-bottom: var(--space-1); }
 .ingredient { font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--swiggy-text-3); }
 .picked { display: flex; align-items: center; gap: var(--space-3); animation: rowSwap .18s ease-out; }
 .thumb { width: 56px; height: 56px; border-radius: var(--radius); background: #fff; object-fit: contain; flex-shrink: 0; }
@@ -27,27 +31,21 @@
 .mrp { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--swiggy-text-3); text-decoration: line-through; margin-left: var(--space-2); }
 .skipped, .none { font-size: var(--text-base); color: var(--swiggy-text-3); margin: 0; animation: rowSwap .18s ease-out; }
 @keyframes rowSwap { from { opacity: 0; } to { opacity: 1; } }
-.actions { display: flex; gap: var(--space-4); margin-top: var(--space-2); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-1) 0 0 calc(-1 * var(--space-3)); }
+.actionsEnd { margin-left: auto; padding-left: var(--space-3); }
+.tapBtn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-3); background: none; border: none; font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--accent-text); cursor: pointer; transition: opacity var(--dur-press) var(--ease-standard); }
+.tapBtn.muted { color: var(--swiggy-text-3); }
+.tapBtn:disabled { opacity: .5; cursor: not-allowed; }
+.tapBtn:active:not(:disabled) { opacity: .6; }
 .linkBtn { position: relative; background: none; border: none; padding: var(--space-1) 0; font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--accent-text); cursor: pointer; transition: opacity .15s ease, color .15s ease; }
 .linkBtn:disabled { opacity: .5; cursor: not-allowed; }
 .linkBtn::after { content: ''; position: absolute; inset: -11px -8px; } /* 23px tall -> 45px hit area; 8px sideways fills half of the 16px gap between links */
 .linkBtn.muted { color: var(--swiggy-text-3); }
 .linkBtn:active:not(:disabled) { opacity: .6; }
 
-.stepper { display: flex; align-items: center; gap: 2px; background: var(--swiggy-surface-2); border-radius: var(--radius-sm); flex-shrink: 0; }
-.stepper button {
-  position: relative; width: 32px; height: 32px; background: none; border: none; color: var(--accent-text); cursor: pointer;
-  display: flex; align-items: center; justify-content: center; /* centers the Minus/Plus icon (was a lone text glyph, which didn't need this) */
-  transition: color .15s ease, transform .1s ease;
-}
-.stepper button::after { content: ''; position: absolute; inset: -6px; } /* 32px -> 44px hit area */
-.stepper button:disabled { color: var(--swiggy-text-3); cursor: not-allowed; }
-.stepper button:active:not(:disabled) { transform: scale(.82); }
-.stepper span { min-width: 20px; text-align: center; font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--swiggy-text); display: inline-block; animation: qtyPop .18s ease-out; }
-
 .options { list-style: none; margin: var(--space-2) 0 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); animation: optionsExpand .18s ease-out; }
 .option {
-  width: 100%; display: flex; align-items: center; gap: var(--space-2); text-align: left; padding: var(--space-2);
+  width: 100%; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); text-align: left; padding: var(--space-2);
   background: var(--swiggy-surface-2); border: 1px solid var(--swiggy-border); border-radius: var(--radius); cursor: pointer; color: inherit;
   transition: border-color .15s ease, background-color .15s ease, transform .1s ease;
 }
@@ -59,7 +57,6 @@
 
 @keyframes optionsExpand { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes optionPick { 0% { transform: scale(.97); } 55% { transform: scale(1.015); } 100% { transform: scale(1); } }
-@keyframes qtyPop { 0% { transform: scale(.7); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
 
 .sectionLabel { font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--swiggy-text-3); margin: var(--space-4) 0 var(--space-3) 0; }
 
@@ -97,7 +94,7 @@
 .payment strong { color: var(--swiggy-text); }
 
 .centered { text-align: center; padding: var(--space-2) 0; animation: paneIn .25s ease-out; }
-.bigIcon { width: 44px; height: 44px; margin: var(--space-2) auto var(--space-3) auto; display: block; animation: bigIconPop .35s ease-out; }
+.bigIcon { width: var(--icon-xl); height: var(--icon-xl); margin: var(--space-2) auto var(--space-3) auto; display: block; animation: bigIconPop var(--dur-move) var(--ease-decelerate); }
 .bigIcon.ok { color: var(--success-text); }
 .bigIcon.warnIcon { color: var(--accent-ui); }
 .bigIcon.bad { color: var(--red-text); }
@@ -108,9 +105,9 @@
 @keyframes spinReduced { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: spinReduced 2s ease-in-out infinite !important; } }
 @keyframes paneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes bigIconPop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes bigIconPop { from { transform: scale(.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-.row.focused { border-color: var(--accent-ui); box-shadow: 0 0 0 1px var(--accent-ui) inset; }
+.row.focused { box-shadow: inset 3px 0 0 var(--accent-ui); padding-left: var(--space-3); } /* the tapped checklist item, found again by an edge not a box */
 
 /* Payment choice + coupons (review step) */
 .payOptions { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-1); }
@@ -121,7 +118,8 @@
 }
 .payOption.on { border-color: var(--accent-ui); background: var(--orange-light); animation: optionPick .25s ease-out; }
 .option.on .meta, .payOption.on .meta { color: var(--swiggy-text-2); } /* muted grey is 3.9:1 on the dark orange tint */
-.payOption input { accent-color: var(--accent-ui); width: 18px; height: 18px; flex-shrink: 0; }
+.payOption { min-height: 56px; }
+.payOption input { accent-color: var(--accent-ui); width: 24px; height: 24px; flex-shrink: 0; margin: 0; }
 .payText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .payLabel { font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--swiggy-text); }
 
@@ -137,11 +135,10 @@
 .couponCode { margin-left: var(--space-2); padding: 1px var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: .04em; color: var(--accent-text); border: 1px dashed rgba(252,128,25,0.6); border-radius: var(--radius-xs); }
 .couponWhy { font-size: var(--text-sm); color: var(--red-text); margin: var(--space-1) 0 0 0; animation: bannerIn .2s ease-out; }
 .couponBtn {
-  position: relative; flex-shrink: 0; padding: var(--space-2) var(--space-3); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--accent-text); background: transparent;
+  flex-shrink: 0; min-height: var(--tap); padding: 0 var(--space-4); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--accent-text); background: transparent;
   border: 1px solid var(--accent-ui); border-radius: var(--radius-sm); cursor: pointer;
   transition: color .15s ease, border-color .15s ease, background-color .15s ease, transform .1s ease;
 }
-.couponBtn::after { content: ''; position: absolute; inset: -6px -4px; } /* 32px -> 44px hit area */
 .couponBtn:disabled { color: var(--swiggy-text-3); border-color: var(--swiggy-border); cursor: not-allowed; }
 .couponBtn:active:not(:disabled) { transform: scale(.94); }
 /* "+ Add" -> "✓ Added" (InstamartSearchBox) and coupon "Apply" -> "Applied" (CouponSection) both land here: a
@@ -153,8 +150,7 @@
 .couponApplied { font-size: var(--text-base); line-height: 1.45; color: var(--success-text); background: rgba(46,204,113,0.1); border: 1px solid rgba(46,204,113,0.3); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin: 0 0 var(--space-2) 0; animation: bannerIn .25s ease-out; }
 @keyframes bannerIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .terms { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--swiggy-text-2); }
-.terms summary { position: relative; cursor: pointer; }
-.terms summary::after { content: ''; position: absolute; inset: -13px 0; } /* 18px line -> 44px hit area */
+.terms summary { padding: 13px 0; cursor: pointer; } /* 18px line + 26px = 44px */
 .terms ul { margin: var(--space-2) 0 0 var(--space-4); padding: 0; }
 
 /* Orders sheet: list, live status, details */
@@ -194,8 +190,7 @@
 select.input { appearance: auto; }
 .geo { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; }
 .confirmDelete { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-end; max-width: 160px; }
-.dangerBtn { position: relative; padding: 7px var(--space-3); font-size: var(--text-base); font-weight: var(--weight-bold); color: #fff; background: #d64545; border: none; border-radius: var(--radius-sm); cursor: pointer; }
-.dangerBtn::after { content: ''; position: absolute; inset: -6px -2px; } /* ~34px -> 46px hit area */
+.dangerBtn { position: relative; min-height: var(--tap); padding: 0 var(--space-4); font-size: var(--text-base); font-weight: var(--weight-bold); color: #fff; background: #d64545; border: none; border-radius: var(--radius-sm); cursor: pointer; }
 .dangerBtn:disabled { opacity: .5; cursor: not-allowed; }
 .usualRow { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); margin-bottom: var(--space-2); scrollbar-width: none; }
 .usualRow::-webkit-scrollbar { display: none; }
@@ -255,7 +250,7 @@ select.input { appearance: auto; }
    apply, quantity step) up to the loading screen's polish level. All of it collapses under reduced-motion. */
 @media (prefers-reduced-motion: reduce) {
   .searchSkelCard, .skeleton { animation: none; }
-  .options, .option.on, .stepper span, .picked, .skipped, .none,
+  .options, .option.on, .picked, .skipped, .none,
   .couponBtn.added, .couponBtn.applied, .couponBtn.busy, .couponApplied,
   .notice, .warn, .blocker, .adjust,
   .stagePane, .centered, .bigIcon, .payOption.on, .couponWhy, .hint {
@@ -287,3 +282,23 @@ select.input { appearance: auto; }
 .swaps { list-style: none; margin: 0 0 var(--space-2) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 
 .offersOff { margin: var(--space-3) 0; font-size: var(--text-base); color: var(--text-muted); }
+
+/* Pinned under a scrolling order sheet (Sheet's footer): the total, anything that must not be missed, and the one action. */
+.footSummary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-size: var(--text-base); color: var(--swiggy-text-2); font-variant-numeric: tabular-nums; }
+.footStrong { font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--swiggy-text); }
+.footNote { margin: 0; text-align: center; font-size: var(--text-sm); color: var(--swiggy-text-3); }
+.footSummary + .budgetStatus, [role='status'] > .budgetStatus { margin: 0; }
+.swaps .coupon { background: none; border: 0; border-top: 1px solid var(--swiggy-border); border-radius: 0; padding: var(--space-3) 0; align-items: center; }
+.payLink { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 52px; padding: 0 var(--space-5); border-radius: var(--radius); background: var(--orange); color: var(--on-accent); font-size: var(--text-lg); font-weight: var(--weight-semibold); text-decoration: none; }
+.payLink svg { width: 18px; height: 18px; }
+
+/* The tick draws itself once. Stroke offset is the one animated property here that is not transform or opacity: a drawn
+   line has no composited equivalent, it is a single 48px element, and it runs once. */
+.tickRing { opacity: .35; }
+.tickPath { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tickDraw var(--dur-move) var(--ease-decelerate) 120ms forwards; }
+@keyframes tickDraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .tickPath { animation: none; stroke-dashoffset: 0; } }
+
+/* Outcome screens: air between the last line of text and the first action. */
+.centered .hint { margin-bottom: var(--space-4); }
+.centered > button + button { margin-top: var(--space-2); }

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
 import type { Choice } from '@/hooks/useInstamartOrder';
 import { formatInr, topAvailable, type InstamartOption, type InstamartSearchResult } from '@/lib/instamart';
-import { Icon, type IconSize } from '@/components/ui/Icon';
+import type { IconSize } from '@/components/ui/Icon';
+import { Stepper } from '@/components/ui/Stepper';
 import { ProductThumb } from './ProductThumb';
 import styles from './instamart.module.css';
 
@@ -58,18 +58,13 @@ function IngredientRow({ focused, result, choice, removable, onPick, onQuantity,
     <section className={`${styles.row} ${focused ? styles.focused : ''}`} data-ingredient={result.ingredient}>
       <div className={styles.rowHead}>
         <span className={styles.ingredient}>{result.ingredient}</span>
-        {removable && <button type="button" className={`${styles.linkBtn} ${styles.muted}`} onClick={onRemove}>Remove</button>}
+        {removable && <button type="button" className={`${styles.tapBtn} ${styles.muted}`} onClick={onRemove}>Remove</button>}
       </div>
 
       {selected ? (
         <div className={styles.picked}>
           <Thumb url={selected.imageUrl} size="md" />
           <OptionSummary option={selected} />
-          <div className={styles.stepper}>
-            <button type="button" aria-label="Decrease quantity" disabled={choice.quantity <= 1} onClick={() => onQuantity(choice.quantity - 1)}><Icon icon={Minus} size="xs" /></button>
-            <span aria-live="polite">{choice.quantity}</span>
-            <button type="button" aria-label="Increase quantity" disabled={choice.quantity >= maxQty} onClick={() => onQuantity(choice.quantity + 1)}><Icon icon={Plus} size="xs" /></button>
-          </div>
         </div>
       ) : (
         <p className={styles.skipped}>{result.note ?? 'Skipped, not in this order'}</p>
@@ -77,15 +72,20 @@ function IngredientRow({ focused, result, choice, removable, onPick, onQuantity,
 
       <div className={styles.actions}>
         {result.options.length > 0 && (
-          <button type="button" className={styles.linkBtn} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+          <button type="button" className={styles.tapBtn} onClick={() => setOpen(o => !o)} aria-expanded={open}>
             {open ? 'Hide options' : `See ${result.options.length} option${result.options.length === 1 ? '' : 's'}`}
           </button>
         )}
         {selected ? (
-          <button type="button" className={`${styles.linkBtn} ${styles.muted}`} onClick={() => onPick(null)}>Skip</button>
+          <button type="button" className={`${styles.tapBtn} ${styles.muted}`} onClick={() => onPick(null)}>Skip</button>
         ) : best ? (
-          <button type="button" className={styles.linkBtn} onClick={() => onPick(best.spinId)}>Add back</button>
+          <button type="button" className={styles.tapBtn} onClick={() => onPick(best.spinId)}>Add back</button>
         ) : null}
+        {selected && (
+          <div className={styles.actionsEnd}>
+            <Stepper value={choice.quantity} min={1} max={maxQty} label={selected.name} onChange={onQuantity} />
+          </div>
+        )}
       </div>
 
       {open && (

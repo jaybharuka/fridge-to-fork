@@ -66,6 +66,13 @@ Button, IconButton, Chip, Card, Sheet, Stepper, SegmentedTabs, ListRow, Badge, S
 - When a pressed control is replaced or disabled, focus moves to the same action (Add to "+"), never to its opposite: a second Enter must not undo the first.
 - `button { font: inherit }` is global. Inputs are not covered: a text input sets `font-family: inherit` itself.
 - Check heights after changing padding: a field that was 44px only because of its padding gets `min-height: var(--tap)`.
+- Lucide icons are sized with `<Icon size="xl">`, never a CSS class: `svg.lucide { width: 1em }` wins over any class, which is how the outcome icons were 14px for months.
+- Order sheets pin the total and the one action in the Sheet `footer`, so neither scrolls away. Anything that must be seen before ordering (over budget) goes in the footer, not above the item list.
+- Every control inside an order sheet is at least 44px high and wide, by size and not by a hidden hit area. Inline text links in a sentence are the only exception; give a link its own row instead.
+- Back closes a sheet (history entry per open sheet, `useBackToClose`). While an order is placing, or its outcome is unknown or partial, Back, backdrop, Escape, swipe and the header X all do nothing: `sheetLocked` in `lib/uiLogic.ts`. The outcome's own Close button still works.
+- The Stepper replaces every hand-made quantity control. "Skip", "Remove" and "See options" are `.tapBtn`.
+- The tick on "Order placed" draws itself once with stroke-dashoffset, the one animated property that is not transform or opacity. It is a single 44px element and it is off under reduced motion.
+
 
 ## Dropped (no real backing)
 Card radius of 8px at most (this app uses 14 to 24px), an 8% hover lightness change, avoiding pure white on dark, the letter-spacing by size table, 65ch line length, a 10px text minimum, a 16px icon minimum, icon stroke weights, and everything about Pencil.dev, `.pen` files, scaffolds and sidebar layouts.

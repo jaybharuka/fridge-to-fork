@@ -217,7 +217,7 @@ export function FoodOrdersSheet() {
   const ui = useOrdersUi();
   const isOpen = ui.open && ui.kind === 'food';
   return (
-    <Sheet open={isOpen} onClose={closeOrders} ariaLabel="Your Food orders">
+    <Sheet open={isOpen} onClose={closeOrders} ariaLabel="Your Food orders" drag>
       {/* keyed by session: every open starts from a fresh list/order view */}
       <Panel key={ui.session} initialOrderId={ui.orderId} initialAddressId={ui.addressId} onClose={closeOrders} />
     </Sheet>
