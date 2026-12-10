@@ -248,6 +248,12 @@ svg.lucide { width:1em; height:1em; display:inline-block; vertical-align:middle;
 .caption-text { font-size:var(--text-sm); color:var(--text-3); }
 .mono-text { font-family:'SF Mono','Courier New',monospace; color:var(--text); }
 
+/* Screen change (landing <-> results, forward and back): the incoming screen eases up 12px while fading in. Plain CSS, only
+   opacity and transform, and it ends with no transform left behind (backwards fill) so nothing fixed inside is re-anchored. */
+@keyframes screenIn { from { opacity: 0; transform: translateY(12px); } }
+.screen-in { animation: screenIn var(--dur-move) var(--ease-decelerate) backwards; }
+@media (prefers-reduced-motion: reduce) { .screen-in { animation: none; } }
+
 .section-divider { height:1px; background:var(--border); margin:var(--space-1) var(--space-5) var(--space-5); }
 
 @media (prefers-reduced-motion: reduce) {

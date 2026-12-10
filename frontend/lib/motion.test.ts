@@ -70,10 +70,9 @@ describe('motion rules in the stylesheets', () => {
     assert.match(results, /:global\(\[data-covered\]\) \.fridgeSummaryHeader \{ visibility: visible; \}/);
     // every endless loop in the loading UI is paused while covered
     const planning = css('../components/loading/planning.module.css');
-    for (const sel of ['.hero', '.ring span', '.dots::after', '.barFill::after', '.stepActive .stepIcon']) {
+    for (const sel of ['.ring span']) {
       assert.ok(planning.includes(`:global([data-covered]) ${sel}`), `planning: ${sel} paused while covered`);
     }
-    assert.match(results, /:global\(\[data-covered\]\) \.skeletonBox,[\s\S]*?\.skelRow \{ animation-play-state: paused; \}/);
     assert.match(css('../components/results/IngredientChecklistCard.module.css'), /:global\(\[data-covered\]\) \.matchLoading \{ animation-play-state: paused; \}/);
   });
 

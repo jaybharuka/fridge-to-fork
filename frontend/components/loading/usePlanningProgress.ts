@@ -17,10 +17,3 @@ export function useElapsed(active: boolean, tickMs = 250): number {
   }, [active, tickMs]);
   return elapsed;
 }
-
-/** A progress percentage that eases toward `ceiling` and never reaches it: quick at first, slowing down, so a 5s wait and a
- *  40s wait both keep visibly moving without ever claiming to be finished. (There is no real signal to key it to: the meal
- *  plan arrives in one piece.) Half-life form: half of the remaining distance is covered every `halfLifeMs`. */
-export function easedProgress(elapsedMs: number, ceiling = 92, halfLifeMs = 9000): number {
-  return ceiling * (1 - Math.pow(0.5, Math.max(0, elapsedMs) / halfLifeMs));
-}

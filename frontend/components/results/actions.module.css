@@ -1,0 +1,43 @@
+/* Results page: the pinned action bar, the Swiggy food option, the wait skeletons and the failure states. */
+
+/* Action bar. Hidden (and inert) until there is something to act on; it only moves with transform and opacity. */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  background: var(--bg); border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden;
+}
+/* It appears with a short rise, but leaves at once: it is leaving because something is opening over it, and a second animation then costs frames. */
+.barShown { opacity: 1; transform: translateY(0); pointer-events: auto; visibility: visible; transition: opacity var(--dur-swap) ease, transform var(--dur-move) var(--ease-decelerate); }
+.barInner { max-width: 480px; margin: 0 auto; padding: var(--space-3) var(--space-5) var(--space-3); display: grid; gap: var(--space-2); }
+.summary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); font-size: var(--text-md); color: var(--text-secondary); }
+.summary strong { color: var(--text-primary); font-weight: var(--weight-semibold); }
+.note { margin: 0; text-align: center; font-size: var(--text-sm); color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .barShown { transition: none; } }
+
+/* Room under the content so the bar never covers the last row. */
+.withBar { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+
+/* Swiggy food option: a quiet block under the lists, since ordering the groceries is the main action. */
+.food { margin: var(--space-6) 0 var(--space-4); padding-top: var(--space-5); border-top: 1px solid var(--border); display: grid; gap: var(--space-3); }
+.foodTitle { margin: 0; font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary); }
+.foodWhy { margin: 0; font-size: var(--text-md); color: var(--text-secondary); line-height: 1.5; }
+.foodNote { margin: 0; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.45; }
+.attribution { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.attribution strong { color: var(--accent-text); font-weight: var(--weight-semibold); }
+
+/* Wait skeleton: the same two groups the results will have. The shimmer is the shared Skeleton primitive's. */
+.skelGroup { margin-top: var(--space-6); }
+.skelGroup:first-child { margin-top: var(--space-2); }
+.skelHead { margin-bottom: var(--space-2); }
+.skelRow { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.skelRow:last-child { border-bottom: none; }
+.skelLines { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
+
+/* Failure state: the one thing that happened, and the one next step. */
+.failure { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-10) 0 var(--space-6); }
+.failureIcon { color: var(--text-muted); }
+.failure h2 { margin: 0; font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--weight-bold); color: var(--text-primary); }
+.failure p { margin: 0; font-size: var(--text-md); color: var(--text-secondary); line-height: 1.5; max-width: 34ch; }
+.failureActions { display: grid; gap: var(--space-2); width: 100%; max-width: 320px; margin-top: var(--space-2); }
+.strip { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-3) 0; font-size: var(--text-base); color: var(--text-secondary); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }

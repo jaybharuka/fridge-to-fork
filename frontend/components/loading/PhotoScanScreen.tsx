@@ -2,11 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { DetectedIngredient } from '@/lib/types';
-import { nextBarCheckpoint, scanBarPercent, type BarCheckpoint } from '@/lib/scanView';
 import { reconcileFinal, type Superseded } from '@/lib/firstLook';
 import { mergeFirstLook } from '@/hooks/scanReducer';
 import { BackButton } from '@/components/shared/BackButton';
-import { useElapsed } from './usePlanningProgress';
 import styles from './loading.module.css';
 
 // Real-world latency on the deployed backend is a Render cold start (can
@@ -21,7 +19,7 @@ const SOFT_NOTICE_MS = 60000;
 // Ported from templates/index.html:2415-2419 (PHOTO_SCAN_SUB_MESSAGES) —
 // deliberately says nothing about the tech stack: users care what it's doing
 // for them, not what's doing it. 2026-11: no line claims the scan is nearly
-// done ("almost there", "a few more seconds") because a scan runs 15 to 60s and
+// done because a scan runs 15 to 60s and
 // the screen has no signal for how close it is. The list no longer wraps to the
 // first line either: it settles on the last one, which says how long a scan can take.
 const PHOTO_SCAN_SUB_MESSAGES = [
@@ -74,9 +72,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
   const rowsRef = useRef<DetectedIngredient[]>([]);
   const revealedRef = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const [checkpoint, setCheckpoint] = useState<BarCheckpoint | null>(null);
-  const checkpointRef = useRef<BarCheckpoint | null>(null);
-  const elapsedRef = useRef(0);
   const [statusText, setStatusText] = useState('Scanning your fridge...');
   const [statusComplete, setStatusComplete] = useState(false);
   const [noticeLevel, setNoticeLevel] = useState<'none' | 'soft'>('none');
@@ -105,9 +100,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
 
   const names = (detectedIngredients ?? []).filter(i => i.name && i.name.trim() !== '');
   const scanStopped = detectedIngredients !== null;
-  // Restarts on retry (scanStopped goes back to false). The bar is gone with the screen on an error, so it can't freeze.
-  const elapsed = useElapsed(visible && !scanStopped);
-  const barPercent = scanBarPercent(elapsed, scanStopped, checkpoint);
 
   const clearTimers = () => {
     timersRef.current.forEach(clearTimeout);
@@ -132,11 +124,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
     return (waiting + Math.max(0, total - from)) * REVEAL_STEP_MS;
   };
 
-  // Declared before the first-look effect below, so that effect reads this render's elapsed time.
-  useEffect(() => {
-    elapsedRef.current = elapsed;
-  }, [elapsed]);
-
   // Timers must not outlive the screen: a back press or an error ends the reveal, and onRevealComplete must not fire after it.
   useEffect(() => {
     if (!visible) clearTimers();
@@ -155,8 +142,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
     revealedRef.current = 0;
     clearTimers();
     showRows([]);
-    checkpointRef.current = null;
-    setCheckpoint(null);
     setStatusText('Scanning your fridge...');
     setStatusComplete(false);
     setNoticeLevel('none');
@@ -164,7 +149,7 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
   }, [visible, scanStopped]);
 
   // First look: pass 1 of a photo finished while pass 2 still runs. Add the new rows (never remove or reorder one), reveal only
-  // those, and take the bar's real checkpoint. Does nothing once the real step1 has landed.
+  // those. Does nothing once the real step1 has landed.
   useEffect(() => {
     if (!visible || scanStopped || !firstLook || firstLook.ingredients.length === 0) return;
     const before = rowsRef.current.length;
@@ -174,9 +159,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
       revealRows(before, merged.length);
       setStatusText('Found so far, still looking...');
     }
-    const next = nextBarCheckpoint(elapsedRef.current, checkpointRef.current, firstLook.photoIndex, firstLook.photoCount);
-    checkpointRef.current = next;
-    setCheckpoint(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstLook, visible, scanStopped]);
 
@@ -268,9 +250,6 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
           </div>
         )}
 
-        <div className={styles.photoScanBar} role="progressbar" aria-label="Estimated scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(barPercent)}>
-          <div className={styles.photoScanBarFill} style={{ width: `${barPercent}%` }} />
-        </div>
         <p className={`${styles.photoScanStatus} ${statusComplete ? styles.complete : ''}`}>{statusText}</p>
         <p className={styles.photoScanSubStatus} style={{ opacity: subFading ? 0 : 1 }}>
           {PHOTO_SCAN_SUB_MESSAGES[subIndex]}
@@ -298,10 +277,10 @@ export function PhotoScanScreen({ visible, photoUrls, detectedIngredients, first
           className={`${styles.photoScanTimeoutState} ${noticeLevel === 'none' ? styles.hidden : styles.visible} ${styles.soft}`}
         >
           <p className={styles.photoScanTimeoutHeading}>
-            Still scanning, almost there
+            Still scanning
           </p>
           <p className={styles.photoScanTimeoutSub}>
-            A thorough scan can take a little while. Feel free to keep waiting.
+            A thorough scan can take a minute or more. You can keep waiting, or try again.
           </p>
           <button
             type="button"
