@@ -3,6 +3,7 @@
 import type { UsePhotoUpload } from '@/hooks/usePhotoUpload';
 import { DISABLED_HELP, hasDish, landingAction } from '@/lib/landingAction';
 import { Hero } from './Hero';
+import { HowItWorks } from './HowItWorks';
 import { DishInput } from './DishInput';
 import { ServingsSelector } from './ServingsSelector';
 import { GetRecipeButton } from './GetRecipeButton';
@@ -45,10 +46,9 @@ export function Landing({
   return (
     <>
       <Hero />
-      <div className="wrap">
+      <div className="wrap screen-in">
         <div className={`${styles.fieldLabel} ${styles.fieldLabelFirst}`}>
           <span>A dish in mind</span>
-          <span className={styles.optionalChip}>Optional</span>
         </div>
         <DishInput value={targetDish} onChange={onTargetDishChange} />
         <div className={styles.orDivider} role="separator"><span>or</span></div>
@@ -69,7 +69,7 @@ export function Landing({
           describedBy={action.enabled ? undefined : HELP_ID}
         />
         {!action.enabled && <p id={HELP_ID} className={styles.ctaHint}>{DISABLED_HELP}</p>}
-        <div className="section-divider" />
+        <HowItWorks />
         <PopularDishes onSelectDish={onTargetDishChange} />
         <SavedRecipes onOpen={onOpenSaved} />
       </div>

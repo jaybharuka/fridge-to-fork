@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { ScanState } from '@/hooks/useScanStream';
 import { getItemsToOrder } from '@/hooks/useRecipeChecklist';
 import type { YoutubeData } from '@/hooks/useYoutubeVideos';
-import { StickySummaryBar } from './StickySummaryBar';
+import { ActionBar } from './ActionBar';
 import { ResultTabBar } from './ResultTabBar';
 import { DishHeroSection } from './DishHeroSection';
 import { FridgeSummaryHeader } from './FridgeSummaryHeader';
@@ -13,7 +13,7 @@ import { FridgeLightbox } from './FridgeLightbox';
 import { MealSuggestionsSection } from './MealSuggestionsSection';
 import { IngredientChecklistCard } from './IngredientChecklistCard';
 import { ChoiceCard } from './ChoiceCard';
-import { ChecklistSkeleton, ChoiceSkeleton } from './ResultsSkeleton';
+import { ChecklistSkeleton } from './ResultsSkeleton';
 import { PlanningProgress } from '../loading/PlanningProgress';
 import { ScanStatusCard } from './ScanStatusCard';
 import { showsOnlyErrorCard, showsPlanningProgress } from '@/lib/scanView';
@@ -23,6 +23,7 @@ import { RecipeStepsSection } from './RecipeStepsSection';
 import { YoutubeCarousel } from './YoutubeCarousel';
 import { SaveRecipeButton } from './SaveRecipeButton';
 import styles from './results.module.css';
+import actionStyles from './actions.module.css';
 
 type ResultTab = 'order' | 'recipe';
 
@@ -106,7 +107,6 @@ export function Results({
   const closeDropdown = useCallback(() => setDropdownOpen(false), []);
 
   const dishName = state.recommendedMeal ?? '';
-  const haveCount = state.checklist.filter(i => i.checked).length;
   const itemsToOrder = getItemsToOrder(state.checklist);
 
   // handleEvent()'s step2 branch — templates/index.html:4595-4598.
@@ -118,6 +118,11 @@ export function Results({
   // lands (templates/index.html:4526-4527). awaiting_user_choice is the last
   // of those events, so it marks the end of the gap.
   const contentPending = !state.awaitingChoice && !state.scanError;
+
+  // The action bar is on screen only on the Order tab once the plan is complete, and never under a sheet, the lightbox or
+  // the photo scan screen. Hidden, it is inert too (see ActionBar).
+  const barVisible = tab === 'order' && state.awaitingChoice && fridgeVisible && !orderSheetOpen && !foodSheetOpen && !lightboxOpen;
+  const reservesBar = tab === 'order' && state.awaitingChoice && itemsToOrder.length > 0;
 
   const cookTime = recSuggestion?.prep_time_minutes ? `${recSuggestion.prep_time_minutes} min` : null;
 
@@ -147,12 +152,6 @@ export function Results({
           silence for the several seconds step2 is still streaming. */}
       <p className="sr-only" aria-live="polite">{contentPending ? 'Loading your recipe…' : ''}</p>
       <div className={styles.resultStickyHeader}>
-        <StickySummaryBar
-          visible={state.checklist.length > 0}
-          haveCount={haveCount}
-          total={state.checklist.length}
-          dishName={dishName}
-        />
         <ResultTabBar
           activeTab={tab}
           onTabChange={onTabChange}
@@ -162,7 +161,7 @@ export function Results({
         />
       </div>
 
-      <div className="wrap">
+      <div className={`wrap screen-in ${reservesBar ? actionStyles.withBar : ''}`}>
         {/* Shared chrome — outside both panels, Order tab only. */}
         {tab === 'order' && dishName && (
           <div className={styles.revealIn}>
@@ -239,13 +238,9 @@ export function Results({
               <ChoiceCard
                 recommendedMeal={dishName}
                 reasoning={state.reasoning}
-                itemsToOrder={itemsToOrder}
-                onOrderGroceries={onOrderGroceries}
                 onOrderDish={() => setFoodSheetOpen(true)}
               />
-            ) : (
-              contentPending && <ChoiceSkeleton />
-            )}
+            ) : null}
 
             <ScanStatusCard
               result={state.scanOutcome}
@@ -265,6 +260,7 @@ export function Results({
         )}
       </div>
 
+      <ActionBar visible={barVisible} itemsToOrder={itemsToOrder} onOrder={onOrderGroceries} />
       <FridgeLightbox open={lightboxOpen} imageUrl={heroPhotoUrl} onClose={() => setLightboxOpen(false)} />
       <FoodOrderSheet open={foodSheetOpen} dish={dishName} onClose={() => setFoodSheetOpen(false)} onDishImageFound={url => setSwiggyHeroImage({ dish: dishName, url })} />
       <InstamartOrderSheet

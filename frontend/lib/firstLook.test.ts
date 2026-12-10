@@ -7,7 +7,6 @@ import { describe, it } from 'node:test';
 import { initialState, mergeFirstLook, reducer, type ScanState } from '../hooks/scanReducer.ts';
 import { reconcileFinal } from './firstLook.ts';
 import { createScanGuard } from './scanGuard.ts';
-import { firstLookBarFloor, nextBarCheckpoint, scanBarPercent, SCAN_BAR_CEILING } from './scanView.ts';
 import type { DetectedIngredient, ScanEvent } from './types.ts';
 
 const ing = (name: string, confidence = 80): DetectedIngredient => ({ name, quantity: '', confidence });
@@ -63,46 +62,6 @@ describe('reconcileFinal (nothing shown is dropped when the final list lands)', 
   it('keeps a shown row that is neither in the final list nor reported as replaced (it is never silently removed)', () => {
     const { rows } = reconcileFinal([ing('tomato'), ing('ghost')], [ing('tomato'), ing('milk')]);
     assert.deepEqual(names(rows), ['tomato', 'ghost', 'milk']);
-  });
-});
-
-describe('the progress bar checkpoint', () => {
-  it('pass 1 of photo k of n puts the bar about (2k-1)/(2n) of the way to the ceiling', () => {
-    assert.equal(firstLookBarFloor(1, 1), SCAN_BAR_CEILING * 0.5);
-    assert.equal(firstLookBarFloor(1, 2), SCAN_BAR_CEILING * 0.25);
-    assert.equal(firstLookBarFloor(2, 2), SCAN_BAR_CEILING * 0.75);
-    assert.ok(firstLookBarFloor(3, 3) < SCAN_BAR_CEILING);
-    assert.ok(firstLookBarFloor(9, 3) < SCAN_BAR_CEILING); // out-of-range input is clamped, never past the ceiling
-    assert.ok(firstLookBarFloor(0, 0) > 0);
-  });
-  it('without a checkpoint it is exactly the old estimate', () => {
-    for (const ms of [0, 3000, 10_000, 30_000]) assert.equal(scanBarPercent(ms, false), scanBarPercent(ms, false, null));
-    assert.equal(scanBarPercent(10_000, true), 100);
-  });
-  it('a checkpoint lifts the bar to at least its floor and keeps easing toward the ceiling', () => {
-    const cp = nextBarCheckpoint(10_000, null, 1, 1);
-    assert.ok(scanBarPercent(10_000, false, cp) >= firstLookBarFloor(1, 1));
-    assert.ok(scanBarPercent(10_000, false, cp) > scanBarPercent(10_000, false));
-    assert.ok(scanBarPercent(30_000, false, cp) > scanBarPercent(10_000, false, cp));
-  });
-  it('never moves backward across several checkpoints and never reaches the ceiling before step1', () => {
-    let cp = null as ReturnType<typeof nextBarCheckpoint> | null;
-    let last = 0;
-    for (let ms = 0; ms <= 120_000; ms += 500) {
-      if (ms === 8_000) cp = nextBarCheckpoint(ms, cp, 1, 3);
-      if (ms === 20_000) cp = nextBarCheckpoint(ms, cp, 2, 3);
-      if (ms === 21_000) cp = nextBarCheckpoint(ms, cp, 3, 3);
-      const now = scanBarPercent(ms, false, cp);
-      assert.ok(now >= last - 1e-9, `moved backward at ${ms}ms: ${last} -> ${now}`);
-      assert.ok(now <= SCAN_BAR_CEILING, `past the ceiling at ${ms}ms`);
-      assert.ok(now < 100);
-      last = now;
-    }
-  });
-  it('a checkpoint that arrives when the bar is already ahead of its floor does not pull it back', () => {
-    const before = scanBarPercent(60_000, false);
-    const cp = nextBarCheckpoint(60_000, null, 1, 3);
-    assert.ok(scanBarPercent(60_000, false, cp) >= before);
   });
 });
 

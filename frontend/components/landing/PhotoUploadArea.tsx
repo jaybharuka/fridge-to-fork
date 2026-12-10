@@ -81,7 +81,6 @@ export function PhotoUploadArea({ photos, thumbnailUrls, addPhoto, removePhoto, 
       />
       <div className={styles.fieldLabel}>
         <span>Your fridge</span>
-        <span className={styles.optionalChip}>Optional</span>
       </div>
       <div className={styles.fridgeCard}>
       {photos.length === 0 ? (
@@ -93,7 +92,7 @@ export function PhotoUploadArea({ photos, thumbnailUrls, addPhoto, removePhoto, 
               <p className={styles.fridgeText}>Snap your fridge and we&apos;ll suggest what to cook.</p>
             </div>
           </div>
-          <Button variant="secondary" size="sm" icon={<Camera size={16} />} onClick={() => setPickerOpen(true)}>
+          <Button variant="secondary" icon={<Camera size={16} />} onClick={() => setPickerOpen(true)}>
             Add a fridge photo
           </Button>
         </>

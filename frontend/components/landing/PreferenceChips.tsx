@@ -30,7 +30,6 @@ export function PreferenceChips() {
     <div className={styles.prefs}>
       <div className={styles.fieldLabel}>
         <span id="prefs-title">Food preferences</span>
-        <span className={styles.optionalChip}>Optional</span>
       </div>
       <details className={styles.prefPanel}>
         <summary className={styles.prefSummary} aria-describedby="prefs-title">

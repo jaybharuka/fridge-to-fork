@@ -1,15 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Camera, CircleCheck } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { ChecklistItem } from '@/lib/types';
-import { kitchenSummary } from '@/lib/kitchenSummary';
 import { useProductMatches } from '@/hooks/useInstamartProducts';
 import { useSelectedAddressId } from '@/lib/addressStore';
 import { formatInr, topAvailable } from '@/lib/instamart';
 import { keyOf, type CacheEntry } from '@/lib/searchCache';
-import { COUNT_UP_MS, countUpValue, prefersReducedMotion } from '@/lib/motion';
-import { Card } from '@/components/ui/Card';
 import { ProductThumb } from './ProductThumb';
 import styles from './IngredientChecklistCard.module.css';
 
@@ -57,156 +53,72 @@ function ProductMatch({ ingredient, entry, onOpen }: { ingredient: string; entry
   );
 }
 
-// Counts a stat number up from 0 to `target` over 600ms, eased — ported
-// from animateStatNumbers() (templates/index.html:3664-3678). Re-runs
-// whenever `target` changes (i.e. every toggle), matching the original
-// re-calling animateStatNumbers() on every buildRecipeStatsHtml() rebuild.
-//
-// 2026-11: 600ms -> COUNT_UP_MS (350, inside the 400ms results budget), and no counting at all under prefers-reduced-motion:
-// the final number is there from the first paint (a CSS media query cannot stop a script-driven count).
-function StatNumber({ target, className }: { target: number; className?: string }) {
-  const reduced = prefersReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
-
-  useEffect(() => {
-    if (reduced) return; // shown straight from `target` below: no counting, no extra render
-    // (the tab-visibility safety net below is part of the animated path only)
-    let raf = 0;
-    const duration = COUNT_UP_MS;
-    const start = performance.now();
-    function tick(now: number) {
-      setValue(countUpValue(now - start, target, duration));
-      if (now - start < duration) raf = requestAnimationFrame(tick);
-    }
-    raf = requestAnimationFrame(tick);
-    // Safety net — confirmed live (2026-10-01 investigation, React fiber
-    // inspection on production): requestAnimationFrame can be paused
-    // indefinitely by the browser (backgrounded/hidden tab), which left
-    // this exact counter frozen on a STALE target forever after a dish
-    // switch — the new `target` prop reached the component correctly, but
-    // tick() never got a single frame to run. setTimeout still fires in a
-    // backgrounded tab (throttled, not paused), so this guarantees `value`
-    // reaches the correct, current `target` within `duration`ms of real
-    // time regardless of whether any rAF frame ran. Also makes rapid
-    // successive dish switches safe: each switch's effect cleanup clears
-    // BOTH the previous rAF and its setTimeout before the next one starts
-    // (React's normal effect-cleanup-before-rerun contract), so only the
-    // latest target's timer can ever fire.
-    const settle = setTimeout(() => setValue(target), duration);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(settle);
-    };
-  }, [target, reduced]);
-
-  return <span className={className}>{reduced ? target : value}</span>;
+// One list per answer to "what do I do about this ingredient": what to order, and what is already covered. A row's own
+// state is the only thing that decides its group (checked = covered), so tapping a row moves it to the other group.
+// Where a covered row came from is plain text under its quantity, not a badge.
+function coveredNote(ing: ChecklistItem): string | null {
+  if (ing.foundInFridge) return 'In your fridge photo';
+  if (ing.isStaple) return 'Kitchen staple';
+  return null;
 }
 
-// Ported from templates/index.html:3231-3261 (renderRecipeChecklistCard
-// markup), 583-664 (CSS — see IngredientChecklistCard.module.css),
-// 3490-3494 (buildRecipeStatsHtml), 3680-3707 (buildRecipeRowsHtml).
-//
-// The scroll-fix: .rows (styles.rows) is the internally-scrollable
-// container (max-height 46vh/52vh, themed thin scrollbar) — a leaf inside
-// this card, which is itself a sibling of ResultTabBar/StickySummaryBar
-// (Task 7, position: sticky) under the page body, not a parent or child of
-// them. A short checklist that fits within max-height never overflows, so
-// no scrollbar/fade appears for it.
 export function IngredientChecklistCard({ checklist, toggleChecklistItem, onOpenProduct }: IngredientChecklistCardProps) {
   const { entries } = useProductMatches(useSelectedAddressId());
-  const rowsRef = useRef<HTMLDivElement>(null);
-  const [hasMoreBelow, setHasMoreBelow] = useState(false);
-
-  useEffect(() => {
-    const el = rowsRef.current;
-    if (!el) return;
-    const update = () => setHasMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
-    update();
-    el.addEventListener('scroll', update);
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener('scroll', update);
-      ro.disconnect();
-    };
-  }, [checklist.length]); // re-measure when the row count changes, matching updateRecipeRowsFade() being re-run after toggleRecipeItem()
-
   if (!checklist.length) return null;
 
-  const { have, total, noun, stocked } = kitchenSummary(checklist);
+  // Indexes into the full list: toggling and keys must keep using the original index.
+  const indexed = checklist.map((ing, idx) => ({ ing, idx }));
+  const toOrder = indexed.filter(r => !r.ing.checked);
+  const inKitchen = indexed.filter(r => r.ing.checked);
+
+  const renderRow = ({ ing, idx }: { ing: ChecklistItem; idx: number }) => {
+    const note = ing.checked ? coveredNote(ing) : null;
+    return (
+      <li key={idx} className={`${styles.row} ${ing.checked ? styles.checked : ''}`}>
+        <div
+          className={styles.rowMain}
+          role="button"
+          tabIndex={0}
+          aria-pressed={ing.checked}
+          aria-label={`${ing.name}, ${ing.checked ? 'in your kitchen' : 'to order'}. Double tap to move it.`}
+          onClick={() => toggleChecklistItem(idx)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleChecklistItem(idx);
+            }
+          }}
+        >
+          <span className={styles.rowCheckbox}>{ing.checked && <Check />}</span>
+          <div className={styles.rowInfo}>
+            <div className={styles.rowName}>{ing.name}</div>
+            <div className={styles.rowQty}>{[ing.quantity, note].filter(Boolean).join(' · ')}</div>
+          </div>
+        </div>
+        {!ing.checked && <ProductMatch ingredient={ing.name} entry={entries.get(keyOf(ing.name))} onOpen={() => onOpenProduct(ing.name)} />}
+      </li>
+    );
+  };
 
   return (
-    <Card padding="none" className={styles.card}>
-      <div className={styles.statsRow}>
-        <p className={styles.statLine}>
-          <StatNumber target={have} /> of <StatNumber target={total} /> {noun} in your kitchen
-        </p>
-      </div>
-      {stocked && <p className={styles.hookLine}>Your kitchen is fully stocked for this. Time to cook.</p>}
-      <p className={styles.hintLine}>
-        Checked items are already covered. Uncheck anything you&apos;d like to order, or check off what you don&apos;t need.
-      </p>
-      <div className={`${styles.rowsWrap} ${hasMoreBelow ? styles.hasMoreBelow : ''}`}>
-        <div className={styles.rows} ref={rowsRef}>
-          {checklist.map((ing, idx) => {
-            let tag: ReactNode = null;
-            if (ing.checked) {
-              if (ing.foundInFridge) {
-                tag = (
-                  <span className={`${styles.rowTag} ${styles.rowTagFridge}`}>
-                    <Camera /> in fridge
-                  </span>
-                );
-              } else if (ing.isStaple) {
-                tag = <span className={`${styles.rowTag} ${styles.rowTagStaple}`}>Staple</span>;
-              }
-            } else if (ing.isStaple) {
-              tag = <span className={styles.rowTagWillOrder}>Will be ordered</span>;
-            }
-
-            // ui-ux-pro-max audit, phase 2: this row was a bare onClick div —
-            // unreachable and unoperable by keyboard, with no indication of
-            // its checked state to a screen reader. role="button" +
-            // tabIndex + the Enter/Space handler fix that (WCAG 2.1.1, a
-            // Level A failure — the more serious issue). Note this does put
-            // a real <button> (ProductMatch, rendered only when unchecked)
-            // inside a role="button" ancestor, which strict ARIA tooling
-            // flags as nested-interactive; it stays reachable and operable
-            // for both mouse and keyboard either way (its own stopPropagation
-            // already keeps the two from fighting), and fixing the nesting
-            // itself would mean restructuring this row's DOM shape, which is
-            // out of this phase's layout/spacing/polish scope.
-            return (
-              <div
-                key={idx}
-                className={`${styles.row} ${ing.checked ? styles.checked : ''} ${ing.isStaple ? styles.isStaple : ''}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={ing.checked}
-                aria-label={`${ing.name}, ${ing.checked ? 'checked off' : 'not checked off'}`}
-                onClick={() => toggleChecklistItem(idx)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    toggleChecklistItem(idx);
-                  }
-                }}
-              >
-                <span className={styles.rowCheckbox}>{ing.checked && <CircleCheck />}</span>
-                <div className={styles.rowInfo}>
-                  <div className={styles.rowName}>{ing.name}</div>
-                  <div className={styles.rowQty}>{ing.quantity}</div>
-                  {!ing.checked && (
-                    <ProductMatch ingredient={ing.name} entry={entries.get(keyOf(ing.name))} onOpen={() => onOpenProduct(ing.name)} />
-                  )}
-                </div>
-                <div className={styles.rowRight}>{tag}</div>
-              </div>
-            );
-          })}
-        </div>
-        <div className={styles.rowsFade} />
-      </div>
-    </Card>
+    <div className={styles.groups}>
+      <section aria-labelledby="group-to-order">
+        <h2 id="group-to-order" className={styles.groupHead}>To order <span className={styles.groupCount}>{toOrder.length}</span></h2>
+        {toOrder.length > 0 ? (
+          <ul className={styles.rows}>{toOrder.map(renderRow)}</ul>
+        ) : (
+          <p className={styles.groupEmpty}>Nothing to order. Your kitchen has it all.</p>
+        )}
+      </section>
+      <section aria-labelledby="group-in-kitchen">
+        <h2 id="group-in-kitchen" className={styles.groupHead}>In your kitchen <span className={styles.groupCount}>{inKitchen.length}</span></h2>
+        {inKitchen.length > 0 ? (
+          <ul className={styles.rows}>{inKitchen.map(renderRow)}</ul>
+        ) : (
+          <p className={styles.groupEmpty}>Nothing marked as in your kitchen.</p>
+        )}
+      </section>
+      <p className={styles.hint}>Tap an ingredient to move it between the two lists.</p>
+    </div>
   );
 }

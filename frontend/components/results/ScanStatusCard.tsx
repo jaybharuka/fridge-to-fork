@@ -1,7 +1,10 @@
 import { Bike, CircleAlert, Link2 } from 'lucide-react';
 import type { ScanState } from '@/hooks/useScanStream';
 import { errorCardText } from '@/lib/scanView';
-import styles from './results.module.css';
+import { Icon } from '@/components/ui/Icon';
+import { Button } from '@/components/ui/Button';
+import authStyles from './results.module.css';
+import styles from './actions.module.css';
 
 interface ScanStatusCardProps {
   result: ScanState['scanOutcome'];
@@ -36,21 +39,21 @@ export function ScanStatusCard({ result, resultsAlreadyShown, hasPhoto, onRetry,
   if (result.kind === 'error') {
     if (resultsAlreadyShown && !result.detail) {
       return (
-        <div className={styles.errorCard}>
-          <CircleAlert />
+        <div className={styles.strip} role="alert">
+          <Icon icon={CircleAlert} size="md" />
           <span>{friendlyErrorMessage(result.message)}</span>
         </div>
       );
     }
     const { title, body } = errorCardText(hasPhoto, result.detail);
     return (
-      <div className={`${styles.card} ${styles.scanStateCard}`}>
-        <CircleAlert className={styles.scanStateIcon} />
-        <div className={styles.scanStateHeading}>{title}</div>
-        <div className={styles.scanStateSub}>{body}</div>
-        <button type="button" className={styles.ctaSecondaryBtn} onClick={onRetry}>
-          Try again
-        </button>
+      <div className={styles.failure} role="alert">
+        <span className={styles.failureIcon}><Icon icon={CircleAlert} size="xl" /></span>
+        <h2>{title}</h2>
+        <p>{body}</p>
+        <div className={styles.failureActions}>
+          <Button onClick={onRetry}>Try again</Button>
+        </div>
       </div>
     );
   }
@@ -58,11 +61,11 @@ export function ScanStatusCard({ result, resultsAlreadyShown, hasPhoto, onRetry,
   // auth_required: a real <a href> (not a fetch/button) so it performs a full
   // page navigation for the OAuth redirect.
   return (
-    <div className={styles.authCard}>
-      <div className={styles.authCardIcon}><Bike /></div>
-      <div className={styles.authCardTitle}>Connect your Swiggy account</div>
-      <div className={styles.authCardSub}>{result.message || 'Login to place this order instantly'}</div>
-      <a className={styles.authCta} href="/auth/login?next=/" onClick={onConnectClick}><Link2 /> Connect with Swiggy</a>
+    <div className={authStyles.authCard}>
+      <div className={authStyles.authCardIcon}><Bike /></div>
+      <div className={authStyles.authCardTitle}>Connect your Swiggy account</div>
+      <div className={authStyles.authCardSub}>{result.message || 'Login to place this order instantly'}</div>
+      <a className={authStyles.authCta} href="/auth/login?next=/" onClick={onConnectClick}><Link2 /> Connect with Swiggy</a>
     </div>
   );
 }

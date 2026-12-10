@@ -37,10 +37,14 @@ export function ConnectGate({ checking, onConnectClick }: ConnectGateProps) {
         </>
       ) : (
         <>
-          <h1 id="connect-gate-title" className={styles.title}>Connect Swiggy to get started</h1>
-          <p className={styles.body}>
-            Connect your Swiggy account to see real Instamart prices and order what&apos;s missing.
-          </p>
+          <h1 id="connect-gate-title" className={styles.title}>Connect Swiggy to start cooking</h1>
+          <p className={styles.body}>Once you are connected you can:</p>
+          <ul className={styles.perks}>
+            <li>Scan your fridge, or type a dish, and get a recipe</li>
+            <li>See what you already have and what is missing</li>
+            <li>Order the missing items from Instamart at real prices, after you review the cart</li>
+            <li>Save recipes to cook again</li>
+          </ul>
           <a className={styles.cta} href="/auth/login?next=/" onClick={onConnectClick}>
             <Link2 aria-hidden /> Connect with Swiggy
           </a>

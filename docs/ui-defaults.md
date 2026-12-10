@@ -74,6 +74,15 @@ Button, IconButton, Chip, Card, Sheet, Stepper, SegmentedTabs, ListRow, Badge, S
 - The tick on "Order placed" draws itself once with stroke-dashoffset, the one animated property that is not transform or opacity. It is a single 44px element and it is off under reduced motion.
 
 
+## Landing, waits and results (2026-12, Phase 3)
+- One badge per idea: no repeated "Optional" chips. Placeholders for dishes without a photo are one quiet icon, never a letter. Prefer hairline rows and spacing over boxes; a card only when the content is a separate object.
+- "How it works" and other explainer copy uses our own words only: no figures, ratings, times or counts we do not compute.
+- A wait never fakes progress. No clock-driven bar, percentage, step list or "almost done". Allowed: a status that names what the request is doing, real events (first look, step results), and reassurance driven by real elapsed time (20s: taking longer than usual, 45s: you can go back and try again). Skeletons are shaped like the final layout and use the shared `Skeleton`.
+- Results are two groups, "To order" and "In your kitchen", with counts in the headings and no per-row badges. The group is the status; where a covered item came from is plain text under its quantity. A row's checked state alone decides its group.
+- The action bar is pinned, says how many items are left to order, shows an "Estimated" total only when every item has a real price (never a partial sum, never 0), and says "Nothing is ordered yet." Hidden, it is `inert`: under a sheet, the lightbox or the photo scan screen.
+- Failure states are a title, one sentence and one action (Try again). A typed dish never says a scan failed. An unknown outcome is never worded as a failure.
+- Screen changes (landing, results, back) are plain CSS: `.screen-in` fades and lifts 12px in `--dur-move`, on opacity and transform only, with no fill after it ends (so fixed children are not re-anchored), and none under reduced motion.
+
 ## Dropped (no real backing)
 Card radius of 8px at most (this app uses 14 to 24px), an 8% hover lightness change, avoiding pure white on dark, the letter-spacing by size table, 65ch line length, a 10px text minimum, a 16px icon minimum, icon stroke weights, and everything about Pencil.dev, `.pen` files, scaffolds and sidebar layouts.
 

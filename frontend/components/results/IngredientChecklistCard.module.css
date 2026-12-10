@@ -1,99 +1,32 @@
-/* Recipe checklist card — the hero result section. Ported from templates/index.html:582-664; Phase 3 (2026-09) wraps
-   it in components/ui/Card (padding="none": the stat/hook/hint text and each row keep their own established padding
-   rather than a uniform Card padding). Card supplies the actual border/background/radius now — this file only adds
-   what Card doesn't: bottom margin, and overflow:hidden so each row's square corners clip to Card's rounded ones. */
-.card { margin-bottom: var(--space-8); overflow: hidden; }
-.statsRow { padding: 0; }
-.statLine { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-secondary); padding: var(--space-4) var(--space-5); }
+/* The two ingredient lists on the results page: "To order" and "In your kitchen". Flat hairline rows on the page, no
+   card around them and no per-row badges: the group is the status. */
+.groups { margin-bottom: var(--space-6); }
+.groupHead {
+  display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-6) 0 var(--space-1);
+  font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary);
+}
+.groups > section:first-child .groupHead { margin-top: var(--space-2); }
+.groupCount { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-muted); }
+.groupEmpty { margin: 0; padding: var(--space-3) 0; font-size: var(--text-md); color: var(--text-secondary); }
+.hint { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--text-muted); }
 
-/* 2026-10-02: was `padding: var(--space-4) var(--space-5)` (16px on all
-   sides) — its own top padding STACKED with statLine's bottom padding,
-   doubling the gap above this line (32px) relative to the gap below it
-   (16px, since hintLine's own top padding is explicitly 0). Pre-existing
-   since this card's very first version, unrelated to any of tonight's
-   redesign/reasoning-text work (confirmed via git log) — just not noticed
-   until now. Zero top padding here, matching hintLine's own pattern,
-   makes every gap in this stat/hook/hint block a consistent 16px. */
-.hookLine { font-size: var(--text-base); font-style: italic; font-weight: var(--weight-regular); color: var(--grey-400); padding: 0 var(--space-5) var(--space-4); }
-
-/* Explains what tapping a row does — plain, not italic, so it doesn't
-   read as more of the encouragement copy above it. */
-.hintLine { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-muted); padding: 0 var(--space-5) var(--space-3); }
-
-/* Ingredient checklist scrolls within itself once it's long enough (e.g. a
-   20-item Dal Makhani list) instead of pushing the choice cards below it
-   off-screen. .rowsWrap is the positioning context for the bottom fade;
-   .rows itself is the actual scroll container. A short list that fits
-   within max-height never triggers overflow, so no scrollbar/fade appears
-   — nothing extra needed for that case. */
-.rowsWrap { position: relative; }
-.rows {
-  display: flex;
-  flex-direction: column;
-  max-height: 46vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--text-muted) transparent;
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { border-bottom: 1px solid var(--border); }
+.rows > .row:last-child { border-bottom: none; }
+.rowMain {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: var(--space-3) 0; cursor: pointer;
 }
-@media (min-width: 481px) {
-  .rows { max-height: 52vh; }
-}
-.rows::-webkit-scrollbar { width: 6px; }
-.rows::-webkit-scrollbar-track { background: transparent; }
-.rows::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-pill); }
-@media (hover: hover) {
-  .rows::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-}
-
-/* "More below" affordance — toggled via the hasMoreBelow class below.
-   Fades to --bg-card, matching .row's own background exactly (not --bg,
-   the page background behind the card) so the gradient blends seamlessly
-   instead of showing a visible seam at the card's own background. */
-.rowsFade {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 36px;
-  background: linear-gradient(to bottom, rgba(0,0,0,0), var(--bg-card));
-  pointer-events: none; opacity: 0; transition: opacity .2s ease;
-}
-.hasMoreBelow .rowsFade { opacity: 1; }
-
-.row {
-  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); cursor: pointer;
-  border-bottom: 1px solid var(--border); background: var(--bg-card); transition: opacity .12s ease, background .1s ease;
-}
-@media (hover: hover) {
-  .rows .row:hover { background: var(--bg-secondary); }
-}
-.rows .row:last-child { border-bottom: none; }
 .rowCheckbox {
-  width: 20px; height: 20px; border-radius: var(--radius-xs); flex-shrink: 0; border: 1.5px solid var(--grey-200);
-  display: flex; align-items: center; justify-content: center; font-size: var(--text-2xl); transition: border-color .12s ease;
+  width: 22px; height: 22px; border-radius: var(--radius-xs); flex-shrink: 0; border: 1.5px solid var(--grey-200);
+  display: flex; align-items: center; justify-content: center;
 }
-.rowCheckbox svg { color: var(--success-text); width: 16px; height: 16px; }
-/* Staple rows still get a pre-checked circle, but muted grey rather than
-   green — it's an assumption, not something the vision scan actually saw. */
-.row.isStaple .rowCheckbox svg { color: var(--text-muted); }
+.rowCheckbox svg { width: 16px; height: 16px; color: var(--success-text); }
 .rowInfo { flex: 1; min-width: 0; }
-.rowName { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--grey-900); overflow-wrap: break-word; word-break: normal; }
-.rowQty { font-size: var(--text-base); font-weight: var(--weight-regular); color: var(--grey-400); margin-top: var(--space-2); overflow-wrap: break-word; word-break: normal; }
-
-@keyframes checkPop { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
-.row.checked .rowCheckbox { border-color: transparent; animation: checkPop .15s ease; }
-.row.checked .rowName,
-.row.checked .rowQty { text-decoration: line-through; color: var(--grey-400); }
-
-.rowRight { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
-.rowTag {
-  flex-shrink: 0; font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); background: var(--grey-100);
-  padding: 3px var(--space-3); border-radius: var(--radius-pill); white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 3px;
-}
-.rowTag svg { width: 12px; height: 12px; }
-.rowTagStaple { color: var(--text-muted); background: var(--bg-secondary); }
-.rowTagFridge { color: #2E7D32; background: #E8F5E9; }
-:global([data-theme="dark"]) .rowTagFridge { color: #81C784; background: rgba(46,125,50,0.2); }
-.rowTagWillOrder { font-size: var(--text-sm); font-style: italic; color: var(--text-muted); white-space: nowrap; }
+.rowName { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--text-primary); overflow-wrap: break-word; word-break: normal; }
+.rowQty { font-size: var(--text-base); color: var(--text-muted); margin-top: var(--space-1); overflow-wrap: break-word; word-break: normal; }
+.rowQty:empty { display: none; }
+.row.checked .rowCheckbox { border-color: transparent; }
+.row.checked .rowName { color: var(--text-secondary); }
 
 /* Real Instamart match under a missing ingredient (see ProductMatch). Phase 3 (2026-09): dropped its own border —
    the audit's "card nested in a row nested in a card" finding. A background tint + radius is enough to read as a
@@ -119,12 +52,10 @@
 .matchMrp { margin-left: 5px; font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--grey-400); text-decoration: line-through; }
 .matchLoading {
   height: 56px; margin-top: var(--space-2); border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--bg-secondary), var(--border), var(--bg-secondary)); background-size: 200% 100%;
-  animation: matchShimmer 1.4s infinite;
+  background: var(--bg-secondary); animation: matchPulse 1.4s ease-in-out infinite;
 }
-@keyframes matchShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.row:has(.match, .matchLoading) { align-items: flex-start; }
-.row:has(.match, .matchLoading) .rowCheckbox { margin-top: 1px; }
+@keyframes matchPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .matchLoading { animation: none; } }
 
 /* Rows fill in one after another when the plan lands (they mount once; ticking a row never replays it).
    Budget: the last row has finished by 400ms (0.25s run + 0.15s latest delay), and rows past the 6th share that delay. */
@@ -138,7 +69,7 @@
 @media (prefers-reduced-motion: reduce) { .rows > .row { animation: none; } }
 
 /* Pressed feedback (touch screens have no hover): a subtle overlay (--press-overlay) or, on filled and photo controls, a slight darkening. */
-.row:active:not(:disabled),
+.rowMain:active,
 .match:active:not(:disabled) { background-image: linear-gradient(var(--press-overlay), var(--press-overlay)); }
 
 /* Covered by the photo scan screen (see results.module.css): the Instamart match placeholder must not shimmer unseen. */
