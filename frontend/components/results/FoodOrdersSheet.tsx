@@ -140,7 +140,7 @@ function Panel({ initialOrderId, initialAddressId, onClose }: { initialOrderId: 
           note in InstamartOrdersSheet.tsx. */}
       <div className={sheetStyles.header}>
         {viewId && <button type="button" className={styles.backBtn} onClick={() => setViewId(null)}><ChevronLeft aria-hidden /> All orders</button>}
-        <h3 className={sheetStyles.title}>{viewId ? (order && (order.items || order.restaurant)) || `Order ${viewId}` : 'Your Food orders'}</h3>
+        <h2 className={sheetStyles.title}>{viewId ? (order && (order.items || order.restaurant)) || `Order ${viewId}` : 'Your Food orders'}</h2>
         <p className={sheetStyles.subtitle}>{viewId ? 'Live status and details' : 'Track an order or look back at past ones'}</p>
       </div>
 

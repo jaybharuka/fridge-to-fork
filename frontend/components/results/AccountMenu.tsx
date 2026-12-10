@@ -41,6 +41,8 @@ export function AccountMenu({ connected }: AccountMenuProps) {
   }, [open]);
 
   function openList(kind: 'instamart' | 'food') {
+    // The item unmounts with the menu, so park focus on the button first: the sheet remembers it and gives it back on close.
+    buttonRef.current?.focus();
     setOpen(false);
     openOrders(null, kind);
   }

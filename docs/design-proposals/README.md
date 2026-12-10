@@ -1,3 +1,5 @@
+> **Historical.** These are the design proposals and mock-ups from the redesign, kept as a record of the options that were considered and why one was chosen. They are not the current design: `docs/ui-defaults.md` and `docs/design-system.md` are. Do not copy values from the images.
+
 # Header redesign, 2026-10 (direction C chosen)
 
 The results-screen top bar was redesigned from four identical icon circles (status chip, Instamart orders, Food orders,

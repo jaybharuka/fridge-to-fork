@@ -52,7 +52,7 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
       // matches InstamartOutcome.tsx's identical fix.
       <div className={styles.centered} role="status" aria-live="polite">
         <OrderTick />
-        <h4 className={styles.outcomeTitle}>Order placed</h4>
+        <h3 className={styles.outcomeTitle}>Order placed</h3>
         <p className={styles.outcomeBody}>
           {outcome.detail?.restaurant && <>From {outcome.detail.restaurant}. </>}
           {ids && <>Order {ids}. </>}
@@ -71,7 +71,7 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
     return (
       <div className={styles.centered} role="alert">
         <Icon icon={CircleAlert} size="xl" className={`${styles.bigIcon} ${styles.bad}`} />
-        <h4 className={styles.outcomeTitle}>Order not placed</h4>
+        <h3 className={styles.outcomeTitle}>Order not placed</h3>
         <p className={styles.outcomeBody}>{outcome.message}</p>
         <Button onClick={onBackToCart}>Back to your dish</Button>
         <Button variant="quiet" onClick={onClose}>Close</Button>
@@ -83,7 +83,7 @@ export function FoodOutcome({ outcome, payOnDelivery, onClose, onBackToCart, onT
   return (
     <div className={styles.centered} role="alert">
       <Icon icon={TriangleAlert} size="xl" className={`${styles.bigIcon} ${styles.warnIcon}`} />
-      <h4 className={styles.outcomeTitle}>Please check the Swiggy app</h4>
+      <h3 className={styles.outcomeTitle}>Please check the Swiggy app</h3>
       <p className={styles.outcomeBody}>{outcome.message}</p>
       {ids && <p className={styles.outcomeBody}>Order {ids}.</p>}
       <p className={styles.hint}>Don&apos;t order again until you&apos;ve checked, so you aren&apos;t charged twice.</p>

@@ -95,10 +95,13 @@ describe('motion rules in the stylesheets', () => {
 
   it('the results rows finish staggering within 400ms', () => {
     const src = css('../components/results/IngredientChecklistCard.module.css');
-    const run = Number(/\.rows > \.row \{ animation: rowIn ([\d.]+)s/.exec(src)?.[1]);
-    const delays = [...src.matchAll(/\.rows > \.row:nth-child\([^)]*\) \{ animation-delay: ([\d.]+)s/g)].map(m => Number(m[1]));
+    // A duration is a literal in seconds or one of the --dur-* tokens in globals.css.
+    const tokens = css('../app/globals.css');
+    const ms = (v: string) => (v.startsWith('var(') ? Number(new RegExp(String.raw`${v.slice(4, -1)}:\s*(\d+)ms`).exec(tokens)?.[1]) : Number(v.replace('s', '')) * 1000);
+    const run = ms(/\.rows > \.row \{ animation: rowIn (var\(--[\w-]+\)|[\d.]+s)/.exec(src)?.[1] ?? '');
+    const delays = [...src.matchAll(/\.rows > \.row:nth-child\([^)]*\) \{ animation-delay: (var\(--[\w-]+\)|[\d.]+s)/g)].map(m => ms(m[1]));
     assert.ok(run > 0 && delays.length > 0);
-    assert.ok((run + Math.max(...delays)) * 1000 <= 400 + 1e-6, `rows end at ${(run + Math.max(...delays)) * 1000}ms`);
+    assert.ok(run + Math.max(...delays) <= 400 + 1e-6, `rows end at ${run + Math.max(...delays)}ms`);
     assert.match(src, /@media \(prefers-reduced-motion: reduce\) \{ \.rows > \.row \{ animation: none; \} \}/);
   });
 });

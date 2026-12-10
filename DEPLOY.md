@@ -160,6 +160,8 @@ feel normal instead of broken.
 
 ## 5. Loading-screen pacing (UX fix)
 
+> **Superseded (Phase 3, 2026-12).** The wait now shows real status lines and reassurance at 20s and 45s, and never says "almost there". The thresholds below describe the older design. Current rules: `docs/ui-defaults.md`.
+
 `PhotoScanScreen.tsx`'s single 35s "This is taking longer than usual"
 warning fired well inside normal scan time on the real deployment (cold
 start + two-pass vision routinely lands in 15-60s) and read as a false
@@ -176,3 +178,20 @@ alarm. Replaced with two thresholds:
 A real `error` SSE event or network failure is unaffected — that's a
 separate code path (`useScanStream`'s `phase === 'error'`), never routed
 through this soft/hard notice UI.
+
+## 6. Checks around a deploy (design and PWA)
+
+**Before pushing**, from `frontend/`: `npx tsc --noEmit` (delete `.next` first if a stale generated type breaks it, then `npm run build`), `npm test`, `npm run lint` (baseline: 27 problems, 10 errors, all in older code), and the forbidden-file diff for anything touching checkout or order outcomes. For a visual change, also `npm run test:visual` against the mock backend (`tests/visual/README.md`) and look at the diffs.
+
+**What the build bakes in.** `BACKEND_URL` is read when `next build` runs (it feeds the rewrites), so a local build for the mock needs `BACKEND_URL=http://127.0.0.1:8765 npm run build`. Vercel takes it from the project environment, as in section 2.
+
+**The service worker** (`frontend/public/sw.js`) precaches the app shell and the `/offline` page, and answers a failed page load (navigations only) with `/offline`. It never touches API calls, scan streams or anything that is not a page load. Bump `CACHE_VERSION` whenever `SHELL_ASSETS` changes, so old caches are evicted. `app/manifest.ts` supplies the manifest (`id`, `scope`, icons, orientation).
+
+**After a deploy**, with backend calls blocked and no scans or orders:
+1. Render: the service is live on the new commit and `/health` returns 200.
+2. Vercel: the deployment for that commit has completed.
+3. At 390 px, dark and light: the Connect gate, the landing, `/about`, `/faq`, `/contact`, a bad address (404) and `/offline` load with no horizontal overflow and no page errors.
+4. `/sw.js` serves the expected `CACHE_VERSION` and `/manifest.webmanifest` loads.
+
+**Revert.** Each phase merged as a merge commit, so `git revert -m 1 <merge-hash>` undoes it as a unit.
+

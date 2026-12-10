@@ -35,13 +35,13 @@
   display: flex; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-2); padding: var(--space-2);
   text-align: left; font: inherit; color: inherit; cursor: pointer;
   background: var(--bg-secondary); border: none; border-radius: var(--radius-sm);
-  transition: background .12s ease;
+  transition: background var(--dur-press) var(--ease-standard);
 }
 @media (hover: hover) {
   .match:hover { background: var(--border); }
 }
 .matchThumb, .matchThumbFallback { width: 40px; height: 40px; border-radius: var(--radius-xs); flex-shrink: 0; }
-.matchThumb { object-fit: contain; background: #fff; }
+.matchThumb { object-fit: contain; background: var(--white); }
 .matchThumbFallback { display: flex; align-items: center; justify-content: center; background: var(--border); font-size: var(--text-lg); }
 .matchBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .matchName { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--grey-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -60,7 +60,7 @@
 /* Rows fill in one after another when the plan lands (they mount once; ticking a row never replays it).
    Budget: the last row has finished by 400ms (0.25s run + 0.15s latest delay), and rows past the 6th share that delay. */
 @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.rows > .row { animation: rowIn 0.25s ease-out both; }
+.rows > .row { animation: rowIn var(--dur-swap) var(--ease-decelerate) both; }
 .rows > .row:nth-child(2) { animation-delay: 0.03s; }
 .rows > .row:nth-child(3) { animation-delay: 0.06s; }
 .rows > .row:nth-child(4) { animation-delay: 0.09s; }

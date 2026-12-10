@@ -40,6 +40,7 @@ export function FridgeLightbox({ open, imageUrl, onClose }: FridgeLightboxProps)
       aria-label="Your fridge photo"
       aria-modal="true"
       aria-hidden={!open}
+      inert={!open}
       tabIndex={-1}
       onClick={e => {
         if (e.target === e.currentTarget) onClose();

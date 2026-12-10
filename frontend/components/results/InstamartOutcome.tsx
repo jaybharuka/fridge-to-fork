@@ -45,7 +45,7 @@ export function InstamartOutcome({ outcome, payOnDelivery, onClose, onBackToCart
       // screen readers — this is money-adjacent feedback, not cosmetic.
       <div className={styles.centered} role="status" aria-live="polite">
         <OrderTick />
-        <h4 className={styles.outcomeTitle}>Order placed</h4>
+        <h3 className={styles.outcomeTitle}>Order placed</h3>
         <p className={styles.outcomeBody}>
           {ids && <>Order {ids}. </>}
           {payOnDelivery && outcome.total ? <>Pay {outcome.total} on delivery. </> : !payOnDelivery ? <>Payment received. </> : null}
@@ -63,7 +63,7 @@ export function InstamartOutcome({ outcome, payOnDelivery, onClose, onBackToCart
     return (
       <div className={styles.centered} role="alert">
         <Icon icon={CircleAlert} size="xl" className={`${styles.bigIcon} ${styles.bad}`} />
-        <h4 className={styles.outcomeTitle}>Order not placed</h4>
+        <h3 className={styles.outcomeTitle}>Order not placed</h3>
         <p className={styles.outcomeBody}>{outcome.message}</p>
         <Button onClick={onBackToCart}>Back to your cart</Button>
         <Button variant="quiet" onClick={onClose}>Close</Button>
@@ -75,7 +75,7 @@ export function InstamartOutcome({ outcome, payOnDelivery, onClose, onBackToCart
   return (
     <div className={styles.centered} role="alert">
       <Icon icon={TriangleAlert} size="xl" className={`${styles.bigIcon} ${styles.warnIcon}`} />
-      <h4 className={styles.outcomeTitle}>{outcome.status === 'partial' ? 'Only part of it went through' : 'Please check the Swiggy app'}</h4>
+      <h3 className={styles.outcomeTitle}>{outcome.status === 'partial' ? 'Only part of it went through' : 'Please check the Swiggy app'}</h3>
       <p className={styles.outcomeBody}>{outcome.message}</p>
       {ids && <p className={styles.outcomeBody}>Order {ids}.</p>}
       <p className={styles.hint}>Don&apos;t order again until you&apos;ve checked, so you aren&apos;t charged twice.</p>

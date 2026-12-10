@@ -2,13 +2,13 @@
 
 .iconButton { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex-shrink: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); cursor: pointer; transition: transform var(--dur-press) var(--ease-standard); }
 .iconButton:active:not(:disabled) { transform: scale(0.92); background: var(--press-overlay); }
-.iconButton:disabled { color: var(--text-muted); cursor: not-allowed; opacity: 0.5; }
+.iconButton:disabled { color: var(--text-muted); cursor: not-allowed; }
 @media (hover: hover) { .iconButton:hover:not(:disabled) { background: var(--hover-overlay); } }
 
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-4); border: 1px solid var(--border-control); border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); font-size: var(--text-base); font-weight: var(--weight-semibold); cursor: pointer; transition: transform var(--dur-press) var(--ease-standard); }
 .chip:active:not(:disabled) { transform: scale(0.96); }
 .chip[aria-pressed='true'] { background: var(--orange-light); border-color: var(--accent-ui); box-shadow: inset 0 0 0 1px var(--accent-ui); color: var(--accent-text); }
-.chip:disabled { color: var(--text-muted); cursor: not-allowed; opacity: 0.5; }
+.chip:disabled { color: var(--text-muted); cursor: not-allowed; }
 @media (hover: hover) { .chip:hover:not(:disabled) { border-color: var(--text-secondary); } }
 
 .stepperSlot { display: inline-flex; justify-content: flex-end; min-width: 128px; }
@@ -18,7 +18,7 @@
 .stepper { display: grid; grid-template-columns: var(--tap) minmax(2.5em, auto) var(--tap); align-items: stretch; height: 47px; border: 1.5px solid var(--accent-ui); border-radius: var(--radius-sm); color: var(--accent-text); }
 .stepper button { display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .stepper button:active:not(:disabled) { background: var(--orange-light); }
-.stepper button:disabled { color: var(--text-muted); cursor: not-allowed; opacity: 0.5; }
+.stepper button:disabled { color: var(--text-muted); cursor: not-allowed; }
 .stepper output { display: grid; place-items: center; overflow: hidden; color: var(--text-primary); font-weight: var(--weight-extrabold); font-variant-numeric: tabular-nums; }
 .stepper output span[data-direction='up'] { animation: numberUp var(--dur-swap) var(--ease-standard); }
 .stepper output span[data-direction='down'] { animation: numberDown var(--dur-swap) var(--ease-standard); }

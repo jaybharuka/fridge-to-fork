@@ -10,7 +10,7 @@ export function PaymentPending({ bridgeUrl, onClose }: { bridgeUrl: string; onCl
   return (
     <div className={styles.centered}>
       <Icon icon={LoaderCircle} size="xl" className={`${styles.bigIcon} ${styles.warnIcon} ${styles.spin}`} />
-      <h4 className={styles.outcomeTitle}>Complete your payment</h4>
+      <h3 className={styles.outcomeTitle}>Complete your payment</h3>
       <p className={styles.outcomeBody}>Open Swiggy&apos;s payment page to scan the QR or tap to pay in your UPI app. We&apos;ll update this screen as soon as it goes through.</p>
       <a className={styles.payLink} href={bridgeUrl} target="_blank" rel="noopener noreferrer">
         <ExternalLink aria-hidden="true" /> Open payment page
