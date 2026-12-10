@@ -214,7 +214,7 @@ export function InstamartOrdersSheet() {
   const ui = useOrdersUi();
   const isOpen = ui.open && ui.kind === 'instamart';
   return (
-    <Sheet open={isOpen} onClose={closeOrders} ariaLabel="Your Instamart orders">
+    <Sheet open={isOpen} onClose={closeOrders} ariaLabel="Your Instamart orders" drag>
       {/* keyed by session: every open starts from a fresh list/order view */}
       <Panel key={ui.session} initialOrderId={ui.orderId} onClose={closeOrders} />
     </Sheet>

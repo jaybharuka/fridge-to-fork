@@ -2,6 +2,7 @@
 
 import { X } from 'lucide-react';
 import { forwardRef, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { dragDismisses, dragOffset } from '@/lib/uiLogic';
 import { IconButton } from './IconButton';
@@ -56,6 +57,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
   // scroll-into-view) and merged onto the same DOM node below.
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(mounted, panelRef);
+  useBackToClose(open, !dismissable, onClose);
   const setPanelRef = (node: HTMLDivElement | null) => {
     (panelRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
     if (typeof ref === 'function') ref(node);

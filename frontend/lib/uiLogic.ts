@@ -28,3 +28,8 @@ export const dragOffset = (dy: number, startScrollTop: number, dismissable: bool
 
 export const dragDismisses = (dy: number, startScrollTop: number, dismissable: boolean) =>
   dragOffset(dy, startScrollTop, dismissable) > SWIPE_CLOSE_PX;
+
+/** An order sheet that must not be closed by Back, swipe, backdrop or Escape: a request is in flight, or the outcome is
+ *  "unknown" or "partial" and the user has to see it (the order may exist). Its own Close button still works. */
+export const sheetLocked = (stage: string, outcomeStatus: string | null): boolean =>
+  stage === 'placing' || (stage === 'done' && (outcomeStatus === 'unknown' || outcomeStatus === 'partial'));

@@ -1,6 +1,6 @@
 'use client';
 
-import { Link2, LoaderCircle } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChecklistItem, TopUpSuggestion } from '@/lib/types';
 import { selectionsFrom, useInstamartOrder, type Stage } from '@/hooks/useInstamartOrder';
@@ -10,9 +10,12 @@ import { useSelectedAddressId } from '@/lib/addressStore';
 import { formatInr } from '@/lib/instamart';
 import { cheaperOptions, type Swap } from '@/lib/budget';
 import { openOrders } from '@/lib/ordersUi';
+import { sheetLocked } from '@/lib/uiLogic';
+import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { AddressPicker } from './AddressPicker';
-import { BudgetSection } from './BudgetSection';
+import { BudgetSection, BudgetStatusLine } from './BudgetSection';
+import { OrderFooter } from './OrderFooter';
 import { ReportProblem } from './ReportProblem';
 import { InstamartOutcome } from './InstamartOutcome';
 import { estimateSubtotal, InstamartPicker } from './InstamartPicker';
@@ -112,6 +115,37 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
   const { count, amount } = estimateSubtotal(state.results, state.choices);
   const addOnsSearching = state.extras.some(n => !state.results.some(r => r.ingredient === n));
   const needsConnect = auth.status === 'disconnected' || state.authNeeded;
+  const locked = sheetLocked(state.stage, state.outcome?.status ?? null);
+  const loadingStage = auth.status === 'loading' || state.stage === 'searching' || state.stage === 'building';
+
+  // What stays pinned under the scrolling list: the running total and the one action, so neither is ever scrolled away.
+  const pickFooter = !needsConnect && !loadingStage && state.stage === 'picking' && !addressOpen && (
+    <OrderFooter label={`${count} item${count === 1 ? '' : 's'}`} value={count === 0 ? '' : `About ${formatInr(amount)}`}>
+      <Button
+        disabled={count === 0 || !state.address || addOnsSearching}
+        onClick={() => state.address && order.buildCart(state.address.id, selectionsFrom(state))}
+      >
+        {addOnsSearching ? 'Searching add-ons…' : count === 0 ? 'Pick at least one item' : 'Review cart'}
+      </Button>
+    </OrderFooter>
+  );
+  const reviewFooter = !needsConnect && !!state.review && (state.stage === 'reviewing' || placing) && (
+    <OrderFooter
+      strong
+      label="To pay"
+      value={state.review.total ?? ''}
+      status={budget ? <BudgetStatusLine total={state.review.total} budget={budget} /> : null}
+      note={placing ? 'Please keep this open until it finishes.' : null}
+    >
+      <Button
+        loading={placing}
+        disabled={state.couponBusy !== null || !selectedPayment || !state.review.canCheckout || !state.review.address.id || !state.review.total || !state.idempotencyKey}
+        onClick={() => order.placeOrder(state.review!.address.id!, state.review!.total!, state.idempotencyKey!, selectedPayment!.key)}
+      >
+        {placing ? 'Placing your order…' : selectedPayment?.type === 'cod' ? 'Place order · Pay on delivery' : 'Continue to payment'}
+      </Button>
+    </OrderFooter>
+  );
 
   return (
     <Sheet
@@ -122,6 +156,10 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
       ariaLabel="Your Instamart order"
       title="Your Instamart order"
       subtitle={needsConnect ? 'Connect Swiggy to continue' : SUBTITLES[state.stage]}
+      footer={pickFooter || reviewFooter || undefined}
+      closeButton
+      drag
+      dismissable={!locked}
     >
         <p className={resultsStyles.orderSheetSwiggy}>Powered by <strong>Swiggy</strong></p>
 
@@ -136,7 +174,7 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
               <Link2 /> Connect with Swiggy
             </a>
           </div>
-        ) : auth.status === 'loading' || state.stage === 'searching' || state.stage === 'building' ? (
+        ) : loadingStage ? (
           <div className={styles.list} aria-busy="true" aria-label={SUBTITLES[state.stage]}>
             {[0, 1, 2].map(i => <div key={i} className={styles.skeleton} />)}
           </div>
@@ -145,8 +183,8 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
           // InstamartSearchBox.tsx's own role="alert" error note.
           <div className={styles.centered} role="alert">
             <p className={styles.outcomeBody}>{state.error}</p>
-            <button type="button" className={styles.primary} onClick={() => order.search([...itemsToOrder.map(i => i.name), ...state.extras], state.extras, selectedAddressId)}>Try again</button>
-            <button type="button" className={styles.secondary} onClick={close}>Close</button>
+            <Button onClick={() => order.search([...itemsToOrder.map(i => i.name), ...state.extras], state.extras, selectedAddressId)}>Try again</Button>
+            <Button variant="quiet" onClick={close}>Close</Button>
             <ReportProblem input={{ tool: 'search_products', errorMessage: state.error ?? 'Search failed', flow: 'Searched Instamart for the missing ingredients', context: state.address?.id ? { addressId: state.address.id } : {} }} />
           </div>
         ) : state.stage === 'done' && state.outcome ? (
@@ -165,10 +203,10 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
           <>
             {state.notice && <p className={styles.notice}>{state.notice}</p>}
             {state.address && state.address.id && (
-              <p className={styles.address}>
-                Delivering to <strong>{state.address.label}</strong>, {state.address.addressLine}{' '}
-                <button type="button" className={styles.linkBtn} onClick={() => setAddressOpen(true)}>Change</button>
-              </p>
+              <div className={styles.addressRow}>
+                <p className={styles.address}>Delivering to <strong>{state.address.label}</strong>, {state.address.addressLine}</p>
+                <button type="button" className={styles.tapBtn} onClick={() => setAddressOpen(true)}>Change</button>
+              </div>
             )}
             <InstamartPicker
               results={state.results}
@@ -199,14 +237,6 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
                 </div>
               </>
             )}
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={count === 0 || !state.address || addOnsSearching}
-              onClick={() => state.address && order.buildCart(state.address.id, selectionsFrom(state))}
-            >
-              {addOnsSearching ? 'Searching add-ons…' : count === 0 ? 'Pick at least one item' : `Review cart · ${count} item${count === 1 ? '' : 's'} · about ${formatInr(amount)}`}
-            </button>
             <p className={styles.hint}>Nothing is ordered yet. You&apos;ll review the real cart next.</p>
           </>
         ) : state.review ? (
@@ -234,20 +264,7 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
                 />
               }
             />
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={placing || state.couponBusy !== null || !selectedPayment || !state.review.canCheckout || !state.review.address.id || !state.review.total || !state.idempotencyKey}
-              onClick={() => order.placeOrder(state.review!.address.id!, state.review!.total!, state.idempotencyKey!, selectedPayment!.key)}
-            >
-              {placing ? (
-                <><LoaderCircle className={styles.spin} style={{ width: 16, height: 16, verticalAlign: '-3px' }} /> Placing your order…</>
-              ) : (
-                selectedPayment?.type === 'cod' ? `Place order · ${state.review.total} · Pay on delivery` : `Continue to payment · ${state.review.total}`
-              )}
-            </button>
-            <button type="button" className={styles.secondary} disabled={placing} onClick={order.backToPicking}>Edit items</button>
-            {placing && <p className={styles.hint}>Please keep this open until it finishes.</p>}
+            <Button variant="ghost" disabled={placing} onClick={order.backToPicking}>Edit items</Button>
           </>
         ) : null}
         </div>

@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Minus, Plus, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { formatInr, type FoodResult } from '@/lib/food';
 import { pickProblem, type Picks } from '@/lib/foodSelection';
 import { askGate, cancelGate, confirmGate, type Gate } from '@/lib/loadGate';
 import { Icon } from '@/components/ui/Icon';
+import { Stepper } from '@/components/ui/Stepper';
 import { ProductThumb } from './ProductThumb';
 import styles from './instamart.module.css';
 
@@ -123,15 +124,11 @@ function DishCard({ result, picks, onOpen, loadingOptions, loadingThis, confirmi
           {c.addonsUnavailable && <p className={styles.notice}>Add-ons for this dish can&apos;t be ordered here yet, so you&apos;ll get it as listed.</p>}
           <div className={styles.qtyRow}>
             <span className={styles.qtyLabel}>Quantity</span>
-            <div className={styles.stepper}>
-              <button type="button" aria-label="Decrease quantity" disabled={picks.quantity <= 1} onClick={() => onQuantity(picks.quantity - 1)}><Icon icon={Minus} size="xs" /></button>
-              <span aria-live="polite">{picks.quantity}</span>
-              <button type="button" aria-label="Increase quantity" disabled={picks.quantity >= 20} onClick={() => onQuantity(picks.quantity + 1)}><Icon icon={Plus} size="xs" /></button>
-            </div>
+            <Stepper value={picks.quantity} min={1} max={20} label={result.name} onChange={onQuantity} />
           </div>
           {problem && <p className={styles.notice} style={{ marginTop: 12 }}>{problem}</p>}
           <div className={styles.actions}>
-            <button type="button" className={`${styles.linkBtn} ${styles.muted}`} onClick={onClose}>Choose a different dish</button>
+            <button type="button" className={`${styles.tapBtn} ${styles.muted}`} onClick={onClose}>Choose a different dish</button>
           </div>
         </div>
       ) : (
@@ -142,16 +139,16 @@ function DishCard({ result, picks, onOpen, loadingOptions, loadingThis, confirmi
             <div className={styles.confirmDelete} style={{ maxWidth: 'none', alignItems: 'flex-start' }}>
               <p className={styles.couponWhy} role="alert">Checking this dish&apos;s add-ons will clear your current Swiggy cart. Continue?</p>
               <button type="button" className={styles.dangerBtn} onClick={onConfirm}>Clear cart &amp; continue</button>
-              <button type="button" className={styles.linkBtn} onClick={onCancelAsk}>Cancel</button>
+              <button type="button" className={styles.tapBtn} onClick={onCancelAsk}>Cancel</button>
             </div>
           ) : c.optionsOnDemand ? (
-            <button type="button" className={styles.linkBtn} disabled={loadingOptions} aria-busy={loadingThis} onClick={onAsk}>
+            <button type="button" className={styles.tapBtn} disabled={loadingOptions} aria-busy={loadingThis} onClick={onAsk}>
               {loadingThis ? 'Checking add-ons…' : 'Choose this'}
             </button>
           ) : !c.supported ? (
             <span className={styles.skipped}>Needs options we can&apos;t set here. Order it in the Swiggy app.</span>
           ) : (
-            <button type="button" className={styles.linkBtn} disabled={blocked} onClick={onOpen}>
+            <button type="button" className={styles.tapBtn} disabled={blocked} onClick={onOpen}>
               {c.variantGroups.length > 0 || c.addonGroups.length > 0 ? 'Choose & customize' : 'Choose this'}
             </button>
           )}
