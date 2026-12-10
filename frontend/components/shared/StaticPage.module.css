@@ -3,7 +3,7 @@
   margin: 0 auto;
 }
 .title {
-  font-size: 28px;
+  font-size: var(--text-3xl);
   font-weight: var(--weight-extrabold);
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -34,18 +34,4 @@
   color: var(--accent-text);
   font-weight: var(--weight-semibold);
 }
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-8);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--accent-text);
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .backLink:hover {
-  color: var(--accent-text-hover);
-}
-}
+.home { margin-top: var(--space-8); }

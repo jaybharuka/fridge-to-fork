@@ -4,6 +4,7 @@ import { LocateFixed } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { Coords } from '@/lib/addressStore';
 import type { NewAddress } from '@/lib/instamart';
+import { Button } from '@/components/ui/Button';
 import styles from './instamart.module.css';
 
 const CATEGORIES: { value: NewAddress['address_category']; label: string }[] = [
@@ -101,8 +102,8 @@ export function AddressForm({ busy, error, onSubmit, onCancel }: AddressFormProp
       </div>
 
       {(problem || error) && <p className={styles.blocker}>{problem ?? error}</p>}
-      <button type="submit" className={styles.primary} disabled={busy}>{busy ? 'Saving…' : 'Save address'}</button>
-      <button type="button" className={styles.secondary} disabled={busy} onClick={onCancel}>Cancel</button>
+      <Button type="submit" loading={busy}>{busy ? 'Saving…' : 'Save address'}</Button>
+      <Button variant="quiet" disabled={busy} onClick={onCancel}>Cancel</Button>
     </form>
   );
 }

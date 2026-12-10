@@ -1,7 +1,7 @@
 .root { position: relative; }
 
 .trigger {
-  position: relative; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer;
+  position: relative; width: var(--tap); height: var(--tap); display: grid; place-items: center; cursor: pointer;
   border-radius: 50%; color: var(--accent-ui); background: var(--orange-light); border: 1px solid var(--orange-border);
   transition: background .2s ease, transform .15s ease;
 }
@@ -11,7 +11,6 @@
   .trigger:hover { background: var(--orange-border); color: var(--accent-text); }
 }
 .trigger:active { transform: scale(.96); }
-.trigger::after { content: ''; position: absolute; inset: -2px; } /* 40px -> 44px hit area */
 .trigger:focus-visible, .item:focus-visible, .seg:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .dot {
   position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%;
@@ -40,13 +39,12 @@
 }
 .rule { border: 0; border-top: 1px solid var(--border); margin: var(--space-1) var(--space-2); }
 
-.segment { display: flex; margin: var(--space-2) var(--space-2) var(--space-2); padding: 3px; background: var(--bg-secondary); border-radius: var(--radius-pill); }
+.segment { display: flex; margin: var(--space-2); padding: 3px; background: var(--bg-secondary); border-radius: var(--radius-pill); }
 .seg {
-  position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 7px 0; border-radius: var(--radius-pill); cursor: pointer;
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap); padding: 0; border-radius: var(--radius-pill); cursor: pointer;
   font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-secondary); background: none; border: none;
   transition: background .2s ease, color .2s ease;
 }
-.seg::after { content: ''; position: absolute; inset: -6px 0; } /* ~32px segments -> 44px hit area */
 .seg svg { width: 14px; height: 14px; }
 .segOn { background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-1); }
 

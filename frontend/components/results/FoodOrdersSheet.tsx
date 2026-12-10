@@ -1,51 +1,50 @@
 'use client';
 
-import { ChevronLeft, CircleAlert, CircleCheck, RefreshCw, Truck } from 'lucide-react';
+import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useFoodLiveStatus, useFoodOrderDetails, useFoodOrderList } from '@/hooks/useFoodOrders';
 import { formatInr, type FoodOrderRow } from '@/lib/food';
 import { closeOrders, useOrdersUi } from '@/lib/ordersUi';
 import { orderProblemMessage } from '@/lib/reportText';
 import { useSelectedAddressId } from '@/lib/addressStore';
+import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
+import { Skeleton } from '@/components/ui/Skeleton';
 import sheetStyles from '@/components/ui/Sheet.module.css';
 import { AddressPicker } from './AddressPicker';
+import { isBadStatus, OrderGroup, OrderListSkeleton, OrderRow, StatusCard, type OrderTone } from './OrderHistory';
 import { ReportProblem } from './ReportProblem';
 import styles from './instamart.module.css';
 
-const BAD = /cancel|reject|fail/i; // display colour only; whether an order is live comes from Swiggy's isActiveOrder
-
-function StatusChip({ order }: { order: FoodOrderRow }) {
-  const text = order.active ? order.deliveryStatus || order.status : order.status;
-  const kind = BAD.test(text) ? styles.chipBad : order.active ? styles.chipLive : styles.chipDone;
-  return <span className={`${styles.chip} ${kind}`}>{text || 'Placed'}</span>;
+// Swiggy's own isActiveOrder decides what is live; the delivery status replaces the order status while it is.
+function statusText(o: FoodOrderRow): string {
+  return (o.active ? o.deliveryStatus || o.status : o.status) || 'Placed';
 }
 
 function OrderList({ orders, onPick }: { orders: FoodOrderRow[]; onPick: (id: string) => void }) {
   if (orders.length === 0) {
     return <p className={styles.none}>No Food orders found for this address. If you ordered to a different address, use Change to check it.</p>;
   }
-  const group = (label: string, rows: FoodOrderRow[]) =>
-    rows.length > 0 && (
-      <section>
-        <p className={styles.sectionLabel}>{label}</p>
-        <ul className={styles.coupons}>
-          {rows.map(o => (
-            <li key={o.orderId}>
-              <button type="button" className={styles.orderRow} onClick={() => onPick(o.orderId)}>
-                <span className={styles.orderHead}>
-                  <span className={styles.orderTitle}>{o.restaurant || `Order ${o.orderId}`}</span>
-                  {o.total && <span className={styles.lineTotal}>{o.total}</span>}
-                </span>
-                <span className={styles.meta}>{[o.orderedTime, o.items].filter(Boolean).join(' · ')}</span>
-                <StatusChip order={o} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  return <>{group('In progress', orders.filter(o => o.active))}{group('Past orders', orders.filter(o => !o.active))}</>;
+  const rows = (list: FoodOrderRow[]) => list.map(o => (
+    <OrderRow
+      key={o.orderId}
+      title={o.items || o.restaurant || `Order ${o.orderId}`}
+      place={o.items ? o.restaurant : null}
+      when={o.orderedTime}
+      total={o.total}
+      status={statusText(o)}
+      tone={isBadStatus(statusText(o)) ? 'bad' : o.active ? 'live' : 'done'}
+      onOpen={() => onPick(o.orderId)}
+    />
+  ));
+  const active = orders.filter(o => o.active);
+  const past = orders.filter(o => !o.active);
+  return (
+    <>
+      <OrderGroup label="In progress" empty={active.length === 0}>{rows(active)}</OrderGroup>
+      <OrderGroup label="Past orders" empty={past.length === 0}>{rows(past)}</OrderGroup>
+    </>
+  );
 }
 
 function LiveStatus({ order }: { order: FoodOrderRow | null }) {
@@ -56,43 +55,31 @@ function LiveStatus({ order }: { order: FoodOrderRow | null }) {
 
   let title = order?.deliveryStatus || order?.status || 'Placed';
   let sub: string | null = null;
-  let tone = styles.ok;
-  let Icon = Truck;
+  let ended = past;
+  let bad = isBadStatus(title);
   if (d) {
     title = d.delivered ? 'Delivered' : d.cancelled ? 'Cancelled' : d.statusText || title;
     sub = d.terminal ? null : d.minutesLeft !== null ? (d.minutesLeft <= 1 ? 'Arriving any moment' : `Arriving in about ${d.minutesLeft} min`) : d.etaText;
-    if (d.delivered) Icon = CircleCheck;
-    if (d.cancelled) { Icon = CircleAlert; tone = styles.bad; }
-  } else if (past) {
-    Icon = BAD.test(title) ? CircleAlert : CircleCheck;
-    tone = Icon === CircleAlert ? styles.bad : styles.ok;
+    ended = d.terminal;
+    bad = d.cancelled;
   }
   if (t && !d?.terminal) {
     title = t.title || title;
     sub = t.subtitle || t.etaText || sub;
   }
+  const tone: OrderTone = bad ? 'bad' : ended ? 'done' : 'live';
 
   return (
-    <div className={styles.statusCard} aria-live="polite">
-      <Icon className={`${styles.statusIcon} ${tone}`} aria-hidden />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p className={styles.statusBig}>{title}</p>
-        {sub && <p className={styles.meta}>{sub}</p>}
-        {t?.progress != null && !d?.terminal && (
-          <div className={styles.progressTrack} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(t.progress)}>
-            <div className={styles.progressBar} style={{ width: `${t.progress}%` }} />
-          </div>
-        )}
-        {live.notes.map(n => <p key={n} className={styles.meta}>{n}</p>)}
-        {live.failed && <p className={styles.couponWhy}>Live updates paused. Reopen this screen to refresh.</p>}
-      </div>
-    </div>
+    <StatusCard tone={tone} ended={ended} title={title} sub={sub} progress={t?.progress ?? null}>
+      {live.notes.map(n => <p key={n} className={styles.meta}>{n}</p>)}
+      {live.failed && <p className={styles.couponWhy}>Live updates paused. Reopen this screen to refresh.</p>}
+    </StatusCard>
   );
 }
 
 function Details({ orderId, order }: { orderId: string; order: FoodOrderRow | null }) {
   const { details, error, loading } = useFoodOrderDetails(orderId);
-  if (loading) return <div className={styles.skeleton} aria-busy="true" />;
+  if (loading) return <div aria-busy="true"><Skeleton height={96} /></div>;
   if (error) return <p className={styles.couponWhy}>{error}</p>;
   if (details?.available) {
     const d = details;
@@ -153,31 +140,26 @@ function Panel({ initialOrderId, initialAddressId, onClose }: { initialOrderId: 
           note in InstamartOrdersSheet.tsx. */}
       <div className={sheetStyles.header}>
         {viewId && <button type="button" className={styles.backBtn} onClick={() => setViewId(null)}><ChevronLeft aria-hidden /> All orders</button>}
-        <h3 className={sheetStyles.title}>{viewId ? `Order ${viewId}` : 'Your Food orders'}</h3>
+        <h3 className={sheetStyles.title}>{viewId ? (order && (order.items || order.restaurant)) || `Order ${viewId}` : 'Your Food orders'}</h3>
         <p className={sheetStyles.subtitle}>{viewId ? 'Live status and details' : 'Track an order or look back at past ones'}</p>
       </div>
 
       {list.error && !list.orders ? (
         <div className={styles.centered}>
           <p className={styles.outcomeBody}>{list.error}</p>
-          <button type="button" className={styles.primary} onClick={list.reload}>Try again</button>
+          <Button onClick={list.reload}>Try again</Button>
           <ReportProblem product="food" input={{ tool: 'get_food_orders', errorMessage: list.error, flow: 'Opening my Food orders in the app', context: addressId ? { addressId } : {} }} />
         </div>
       ) : viewId ? (
         <>
           {list.loading && !order ? (
-            <div className={styles.skeleton} aria-busy="true" />
+            <div aria-busy="true"><Skeleton height={96} /></div>
           ) : order ? (
             <LiveStatus order={order} />
           ) : (
-            <div className={styles.statusCard}>
-              <Truck className={`${styles.statusIcon} ${styles.ok}`} aria-hidden />
-              <div>
-                <p className={styles.statusBig}>Just placed</p>
-                <p className={styles.meta}>It can take a moment to show up in your orders.</p>
-                <button type="button" className={styles.linkBtn} onClick={list.reload}><RefreshCw style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> Refresh</button>
-              </div>
-            </div>
+            <StatusCard tone="live" title="Just placed" sub="It can take a moment to show up in your orders.">
+              <button type="button" className={styles.linkBtn} onClick={list.reload}><RefreshCw style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> Refresh</button>
+            </StatusCard>
           )}
           <Details orderId={viewId} order={order} />
           <ReportProblem
@@ -192,7 +174,7 @@ function Panel({ initialOrderId, initialAddressId, onClose }: { initialOrderId: 
           />
         </>
       ) : list.loading ? (
-        <div className={styles.list} aria-busy="true">{[0, 1, 2].map(i => <div key={i} className={styles.skeleton} />)}</div>
+        <OrderListSkeleton />
       ) : (
         <>
           {list.address && (
@@ -205,7 +187,7 @@ function Panel({ initialOrderId, initialAddressId, onClose }: { initialOrderId: 
         </>
       )}
 
-      <button type="button" className={styles.secondary} onClick={onClose}>Close</button>
+      <Button variant="quiet" className={styles.actionGap} onClick={onClose}>Close</Button>
     </>
   );
 }

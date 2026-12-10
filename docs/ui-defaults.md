@@ -83,6 +83,14 @@ Button, IconButton, Chip, Card, Sheet, Stepper, SegmentedTabs, ListRow, Badge, S
 - Failure states are a title, one sentence and one action (Try again). A typed dish never says a scan failed. An unknown outcome is never worded as a failure.
 - Screen changes (landing, results, back) are plain CSS: `.screen-in` fades and lifts 12px in `--dur-move`, on opacity and transform only, with no fill after it ends (so fixed children are not re-anchored), and none under reduced motion.
 
+## History, account and static pages (2026-12, Phase 4)
+- Order rows (Instamart and Food) render through one `OrderRow`: item names lead, then restaurant (Food only) and time, the total at the right, Swiggy's status as a badge. The order id is a last resort when there are no items. Hairline rows, no boxes.
+- The status card shows only what Swiggy sent: its status text, minutes left or its estimate, Delivered or Cancelled. A progress bar appears only for Food (it sends a percentage) and only while the order is live; Instamart never gets one. No step timeline, no times we compute. Cancelled is the failure tone, Delivered the done tone, and neither is "live".
+- Buttons in sheets and forms are `Button` (or `ButtonLink` when the action is a navigation or a mailto). The old `.primary` and `.secondary` classes are gone.
+- Controls are a real 44px, not a smaller control with a larger hit area: servings (two rows of four), the account button and its theme switch.
+- The 404 and offline pages have a primary button home. Other static pages have a quiet one.
+- Offline: the service worker answers a failed page load (navigations only) with the cached `/offline` page. API calls, scan streams and everything else are never intercepted.
+
 ## Dropped (no real backing)
 Card radius of 8px at most (this app uses 14 to 24px), an 8% hover lightness change, avoiding pure white on dark, the letter-spacing by size table, 65ch line length, a 10px text minimum, a 16px icon minimum, icon stroke weights, and everything about Pencil.dev, `.pen` files, scaffolds and sidebar layouts.
 

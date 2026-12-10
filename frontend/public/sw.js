@@ -7,12 +7,13 @@
 // Bump CACHE_VERSION when the cached asset list below changes, to evict
 // the old cache on the next activate. Every path below MUST exist: cache.addAll
 // rejects if any one 404s, which fails the whole install (v1 listed a removed /icon.svg).
-const CACHE_VERSION = "f2f-shell-v2";
+const CACHE_VERSION = "f2f-shell-v3";
 
 // Explicit app-shell assets, pre-cached on install. Small and static by
 // hand — this isn't meant to enumerate every route, just the icons/
 // manifest that make the installed-app experience feel instant.
 const SHELL_ASSETS = [
+  "/offline",
   "/manifest.webmanifest",
   "/favicon.ico",
   "/apple-icon.png",
@@ -48,6 +49,13 @@ self.addEventListener("fetch", (event) => {
   // cross-origin request (backend, Google Fonts, YouTube, dish images)
   // untouched and always live.
   if (request.method !== "GET" || url.origin !== self.location.origin) {
+    return;
+  }
+
+  // A page load that fails for lack of a connection shows the cached offline page instead of the browser's error. Only page
+  // navigations: /api/*, the scan stream and everything else are never touched.
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match("/offline")));
     return;
   }
 

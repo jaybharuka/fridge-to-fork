@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { setSelectedAddressId } from '@/lib/addressStore';
 import { useAddresses } from '@/hooks/useInstamartAddresses';
 import { AddressForm } from './AddressForm';
+import { Button } from '@/components/ui/Button';
 import styles from './instamart.module.css';
 
 interface AddressPickerProps {
@@ -75,7 +76,7 @@ export function AddressPicker({ currentId, onChoose, onBack }: AddressPickerProp
       </ul>
       {error && list && <p className={styles.blocker}>{error}</p>}
 
-      <button type="button" className={styles.secondary} disabled={busy} onClick={() => setAdding(true)}>Add a new address</button>
+      <Button variant="secondary" disabled={busy} onClick={() => setAdding(true)}>Add a new address</Button>
       <button type="button" className={styles.linkBtn} style={{ display: 'block', margin: '12px auto 0' }} onClick={onBack}>Back to your items</button>
     </div>
   );
