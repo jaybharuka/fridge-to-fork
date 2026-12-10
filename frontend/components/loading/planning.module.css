@@ -10,7 +10,7 @@
 @keyframes planDots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75%, 100% { content: '...'; } }
 
 .hero {
-  position: relative; margin: -20px -20px 20px -20px; height: 220px; border-radius: 0 0 20px 20px; overflow: hidden;
+  position: relative; margin: -20px -20px var(--space-5) -20px; height: 220px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden;
   background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
   background-size: 200% 100%; animation: planShimmer 2.4s ease-in-out infinite;
 }
@@ -20,22 +20,22 @@
 }
 .heroInner {
   position: absolute; inset: 0 0 34px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 6px; padding: 0 24px; text-align: center;
+  gap: var(--space-2); padding: 0 var(--space-6); text-align: center;
 }
 
 /* two-arc spinner in Swiggy orange */
-.ring { position: relative; width: 44px; height: 44px; margin-bottom: 8px; }
+.ring { position: relative; width: 44px; height: 44px; margin-bottom: var(--space-2); }
 .ring span { position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; }
 .ring span:nth-child(1) { border-top-color: var(--orange); animation: planSpin 0.9s linear infinite; }
 .ring span:nth-child(2) { inset: 7px; border-bottom-color: rgba(252,128,25,0.55); animation: planSpin 1.4s linear infinite reverse; }
 
-.heroStatus { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary); animation: planFadeUp 0.4s ease both; }
+.heroStatus { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary); animation: planFadeUp 0.4s ease both; }
 .dots::after { content: ''; display: inline-block; width: 1.1em; text-align: left; animation: planDots 1.4s steps(1, end) infinite; }
-.heroSub { margin: 0; font-size: 13px; font-weight: 500; color: var(--text-secondary); animation: planFadeUp 0.4s ease both; max-width: 280px; }
+.heroSub { margin: 0; font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); animation: planFadeUp 0.4s ease both; max-width: 280px; }
 .heroSubSlow { color: var(--accent-text); }
 
 /* placeholders for the title/meta the real hero will show at the bottom-left */
-.titleSkel, .metaSkel { position: absolute; left: 20px; border-radius: 6px; background: rgba(255,255,255,0.10); }
+.titleSkel, .metaSkel { position: absolute; left: 20px; border-radius: var(--radius-xs); background: rgba(255,255,255,0.10); }
 .titleSkel { bottom: 40px; width: 46%; height: 18px; }
 .metaSkel { bottom: 20px; width: 28%; height: 11px; opacity: 0.7; }
 :global([data-theme="light"]) .titleSkel, :global([data-theme="light"]) .metaSkel { background: rgba(0,0,0,0.09); }
@@ -51,16 +51,16 @@
   animation: planSweep 1.6s ease-in-out infinite;
 }
 
-.steps { list-style: none; margin: 0 0 24px 0; padding: 4px 20px 0; display: flex; flex-direction: column; gap: 14px; }
+.steps { list-style: none; margin: 0 0 var(--space-6) 0; padding: var(--space-1) var(--space-5) 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .step {
-  display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: var(--text-muted);
+  display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-muted);
   opacity: 0; animation: planFadeUp 0.4s ease forwards; transition: color 0.3s ease;
 }
 .stepIcon {
   position: relative; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border);
   transition: border-color 0.3s ease, background 0.3s ease;
 }
-.stepActive { color: var(--text-primary); font-weight: 600; }
+.stepActive { color: var(--text-primary); font-weight: var(--weight-semibold); }
 .stepActive .stepIcon { border-color: var(--accent-ui); animation: planPulse 1.6s ease-out infinite; }
 .stepActive .stepIcon::before {
   content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--accent-ui); opacity: 0.85;

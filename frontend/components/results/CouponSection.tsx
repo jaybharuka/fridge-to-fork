@@ -23,7 +23,8 @@ export function filterNote(filter: string): string {
 
 /** Coupons Swiggy currently lists for this cart. There is no remove-coupon tool: changing the coupon means rebuilding the cart. */
 export function CouponSection({ coupons, appliedCoupon, couponBusy, disabled, editLabel, onApply }: CouponSectionProps) {
-  if (!coupons.available || coupons.items.length === 0) return null;
+  if (!coupons.available) return <p className={styles.offersOff}>Offers aren&apos;t available right now.</p>;
+  if (coupons.items.length === 0) return null;
   return (
     <section aria-label="Coupons">
       <p className={styles.sectionLabel}>Coupons</p>

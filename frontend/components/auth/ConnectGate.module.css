@@ -2,20 +2,20 @@
   min-height: calc(100vh - 56px);
   max-width: 480px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: var(--space-8) var(--space-6) 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
 }
-.logo { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 20px; }
-.title { font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--text-primary); margin: 0 0 12px 0; }
-.body { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 28px 0; max-width: 340px; }
+.logo { width: 56px; height: 56px; border-radius: var(--radius); margin-bottom: var(--space-5); }
+.title { font-size: var(--text-3xl); font-weight: var(--weight-bold); line-height: 1.25; color: var(--text-primary); margin: 0 0 var(--space-3) 0; }
+.body { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); line-height: 1.5; color: var(--text-secondary); margin: 0 0 28px 0; max-width: 340px; }
 .cta {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 52px; padding: 0 28px; border-radius: 14px; text-decoration: none;
-  background: var(--orange); color: var(--on-accent); font-size: 16px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 52px; padding: 0 28px; border-radius: var(--radius); text-decoration: none;
+  background: var(--orange); color: var(--on-accent); font-size: var(--text-lg); font-weight: var(--weight-bold);
   transition: background 0.15s ease, transform 0.15s ease;
 }
 @media (hover: hover) {
@@ -23,7 +23,7 @@
 }
 .cta:active { transform: scale(0.98); }
 .cta svg { width: 18px; height: 18px; }
-.hint { font-size: 13px; line-height: 1.45; color: var(--text-muted); margin: 16px 0 0 0; max-width: 320px; }
+.hint { font-size: var(--text-base); line-height: 1.45; color: var(--text-muted); margin: var(--space-4) 0 0 0; max-width: 320px; }
 .spin { width: 18px; height: 18px; animation: gateSpin 0.9s linear infinite; }
 @keyframes gateSpin { to { transform: rotate(360deg); } }
 @keyframes gateSpinReduced { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }

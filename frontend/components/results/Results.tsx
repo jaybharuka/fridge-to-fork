@@ -129,6 +129,7 @@ export function Results({
         <ScanStatusCard
           result={state.scanOutcome}
           resultsAlreadyShown={resultsAlreadyShown}
+          hasPhoto={state.hasPhoto}
           onRetry={onResetToLanding}
           onConnectClick={onResultCardConnectClick}
         />
@@ -249,6 +250,7 @@ export function Results({
             <ScanStatusCard
               result={state.scanOutcome}
               resultsAlreadyShown={resultsAlreadyShown}
+              hasPhoto={state.hasPhoto}
               onRetry={onResetToLanding}
               onConnectClick={onResultCardConnectClick}
             />

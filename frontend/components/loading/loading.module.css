@@ -31,7 +31,7 @@
   display: flex; flex-direction: column; align-items: center;
 }
 .loadingFridge {
-  position: relative; width: 110px; height: 150px; border-radius: 16px; margin: 0 auto;
+  position: relative; width: 110px; height: 150px; border-radius: var(--radius); margin: 0 auto;
   background: #141414; border: 1.5px solid rgba(252, 128, 25, 0.25); overflow: hidden;
 }
 .loadingFridgeFreezerLine {
@@ -42,7 +42,7 @@
 }
 .loadingFridgeHandle {
   position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
-  width: 3px; height: 24px; border-radius: 999px; background: rgba(255, 255, 255, 0.15);
+  width: 3px; height: 24px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.15);
 }
 .loadingFridgeScanline {
   position: absolute; left: 0; right: 0; top: 0; height: 1.5px;
@@ -69,15 +69,15 @@
 /* Zone 2 — AI progress stages — templates/index.html:1602-1645 */
 .loadingStatusZone { position: relative; z-index: 1; max-width: 280px; width: 100%; margin: 36px auto 0; }
 .loadingHeadline {
-  font-family: var(--font-heading); font-size: 17px; font-weight: 700;
+  font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-bold);
   color: rgba(255, 255, 255, 0.95); text-align: center; margin-bottom: 28px;
   opacity: 0; transform: translateY(6px);
   transition: opacity .35s ease-out, transform .35s ease-out;
 }
 .loadingHeadline.entered { opacity: 1; transform: translateY(0); }
-.loadingStages { display: flex; flex-direction: column; gap: 16px; }
+.loadingStages { display: flex; flex-direction: column; gap: var(--space-4); }
 .loadingStage {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: var(--space-3);
   opacity: 0; transform: translateY(6px);
   transition: opacity .35s ease-out, transform .35s ease-out;
 }
@@ -88,7 +88,7 @@
   transition: border-color .3s ease, background .3s ease;
 }
 .loadingStageLabel {
-  font-family: var(--font-body); font-size: 14px; font-weight: 500;
+  font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-medium);
   color: rgba(255, 255, 255, 0.5); transition: color .3s ease, font-weight .3s ease;
 }
 .loadingStage.active .loadingStageIcon { border-color: #FC8019; }
@@ -97,7 +97,7 @@
   border: 1.5px solid transparent; border-top-color: #FC8019;
   animation: stageSpin .8s linear infinite;
 }
-.loadingStage.active .loadingStageLabel { color: rgba(255, 255, 255, 0.95); font-weight: 600; animation: stageLabelPulse 1.8s ease-in-out infinite; }
+.loadingStage.active .loadingStageLabel { color: rgba(255, 255, 255, 0.95); font-weight: var(--weight-semibold); animation: stageLabelPulse 1.8s ease-in-out infinite; }
 @keyframes stageLabelPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.68; } }
 @keyframes stageSpin { to { transform: rotate(360deg); } }
 @keyframes stageSpinReduced { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
@@ -123,14 +123,14 @@
 .photoScanContent {
   width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto;
   display: flex; flex-direction: column; align-items: center;
-  padding: 60px 24px 40px 24px;
+  padding: 60px var(--space-6) var(--space-10) var(--space-6);
 }
 .photoScanContainer {
-  position: relative; width: 100%; max-width: 320px; border-radius: 20px; overflow: hidden;
+  position: relative; width: 100%; max-width: 320px; border-radius: var(--radius-lg); overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
-.fridgePhotoPreview { width: 100%; height: auto; display: block; border-radius: 20px; max-height: 55vh; object-fit: cover; }
+.fridgePhotoPreview { width: 100%; height: auto; display: block; border-radius: var(--radius-lg); max-height: 55vh; object-fit: cover; }
 /* The scan line moves on the compositor: the element is a full-height, transparent box that slides by its own height
    (translateY(100%)) and the 2px line is drawn at its top edge. Animating `top` instead re-ran layout and paint every frame
    over the photo, its rounded clip and the large shadow. Same look and speed: the line still travels from the top edge to the
@@ -154,10 +154,10 @@
 }
 /* Reduced motion: no line at all (it was not visible under reduced motion before either; screenshots match). */
 @media (prefers-reduced-motion: reduce) { .photoScanLine { display: none; } }
-.photoScanThumbStrip { display: none; gap: 8px; justify-content: center; margin-top: 12px; }
+.photoScanThumbStrip { display: none; gap: var(--space-2); justify-content: center; margin-top: var(--space-3); }
 .photoScanThumbStrip.show { display: flex; }
 .scanThumb {
-  width: 48px; height: 48px; border-radius: 8px; object-fit: cover;
+  width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover;
   border: 1.5px solid rgba(255, 255, 255, 0.15); opacity: 0.7; cursor: pointer;
   transition: opacity 0.15s ease, border-color 0.15s ease;
 }
@@ -166,26 +166,26 @@
   .scanThumb:hover:not(.active) { opacity: 0.9; }
 }
 .photoScanStatus {
-  margin-top: 20px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.9);
+  margin-top: var(--space-5); font-size: var(--text-md); font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.9);
   text-align: center; letter-spacing: 0.01em; min-height: 20px;
   transition: opacity 0.3s ease, color 0.3s ease;
 }
 .photoScanStatus.complete { color: #FC8019; }
 .photoScanSubStatus {
-  margin-top: 6px; font-size: 12px; font-weight: 400; font-style: italic;
+  margin-top: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-regular); font-style: italic;
   color: rgba(255, 255, 255, 0.5); text-align: center; min-height: 16px;
   transition: opacity 0.3s ease;
 }
 .detectedItemsList {
-  width: 100%; max-width: 320px; margin-top: 16px;
+  width: 100%; max-width: 320px; margin-top: var(--space-4);
   display: flex; flex-direction: column; gap: 0;
-  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 16px;
-  padding: 4px 16px; max-height: 35vh; overflow-y: auto; scrollbar-width: none;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: var(--radius);
+  padding: var(--space-1) var(--space-4); max-height: 35vh; overflow-y: auto; scrollbar-width: none;
 }
 .detectedItemsList::-webkit-scrollbar { display: none; }
 .detectedItemsListEmpty { margin-top: 0; border-color: transparent; background: transparent; }
 .detectedItemRow {
-  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   opacity: 0; transform: translateX(-8px);
   animation: itemSlideIn 0.3s ease-out forwards;
@@ -199,7 +199,7 @@
 }
 .detectedItemCheck svg { width: 14px; height: 14px; stroke: rgba(255, 255, 255, 0.4); color: rgba(255, 255, 255, 0.4); stroke-width: 2.5; }
 .detectedItemName {
-  flex: 1; font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  flex: 1; font-family: var(--font-body); font-size: var(--text-md); font-weight: var(--weight-semibold);
   color: rgba(255, 255, 255, 0.92); text-transform: capitalize;
 }
 .detectedItemRow.high .detectedItemCheck { background: rgba(52, 199, 89, 0.12); border-color: rgba(52, 199, 89, 0.3); }
@@ -207,7 +207,7 @@
 .detectedItemRow.medium .detectedItemCheck { background: rgba(252, 128, 25, 0.12); border-color: rgba(252, 128, 25, 0.3); }
 .detectedItemRow.medium .detectedItemCheck svg { stroke: #FC8019; color: #FC8019; }
 .photoScanTimeoutState {
-  margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin-top: var(--space-6); display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
   text-align: center; max-width: 280px;
   opacity: 0; transform: translateY(6px); transition: opacity 0.3s ease, transform 0.3s ease;
 }
@@ -217,15 +217,15 @@
    reassurance, not a problem. */
 .photoScanTimeoutState.soft .photoScanTimeoutHeading { color: rgba(255, 255, 255, 0.75); }
 .photoScanTimeoutHeading {
-  font-family: var(--font-heading); font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-heading); font-size: var(--text-md); font-weight: var(--weight-semibold); color: rgba(255, 255, 255, 0.9);
 }
-.photoScanTimeoutSub { font-size: 12px; color: rgba(255, 255, 255, 0.5); line-height: 1.5; }
+.photoScanTimeoutSub { font-size: var(--text-sm); color: rgba(255, 255, 255, 0.5); line-height: 1.5; }
 /* Same "Try again" action during the soft notice, deliberately quieter —
    a text-style link rather than a filled button, so it doesn't compete
    with the reassuring tone. */
 .photoScanRetryBtnSubtle {
-  position: relative; margin-top: 6px; background: none; border: none; padding: 4px 8px;
-  color: rgba(255, 255, 255, 0.55); font-weight: 600; font-size: 12px;
+  position: relative; margin-top: var(--space-2); background: none; border: none; padding: var(--space-1) var(--space-2);
+  color: rgba(255, 255, 255, 0.55); font-weight: var(--weight-semibold); font-size: var(--text-sm);
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-family: inherit;
   transition: color 0.15s ease;
 }
@@ -243,7 +243,7 @@
 }
 
 /* Estimated fridge-scan progress (time-based; see scanBarPercent). */
-.photoScanBar { width: min(280px, 80%); height: 4px; margin: 14px auto 2px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.12); }
+.photoScanBar { width: min(280px, 80%); height: 4px; margin: var(--space-3) auto 2px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.12); }
 .photoScanBarFill { height: 100%; border-radius: 4px; background: #FC8019; transition: width 0.5s linear; }
 @media (prefers-reduced-motion: reduce) { .photoScanBarFill { transition: none; } }
 

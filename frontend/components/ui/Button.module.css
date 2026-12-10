@@ -6,10 +6,11 @@
   border-radius: var(--radius);
   font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--weight-semibold);
   border: none; cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  transition: background-color var(--dur-press) var(--ease-standard), transform var(--dur-press) var(--ease-standard);
 }
-.button:active:not(:disabled) { transform: scale(0.98); }
-.button:disabled { cursor: not-allowed; opacity: 0.5; }
+.button:active:not(:disabled) { transform: scale(0.97); }
+/* Disabled is neutral, not a faded orange. A loading button keeps its colour: the press was accepted. */
+.button:disabled:not(.loading) { cursor: not-allowed; background: var(--bg-secondary); color: var(--text-muted); border-color: var(--border); box-shadow: none; }
 .fullWidth { width: 100%; }
 
 .sm { position: relative; padding: var(--space-2) var(--space-4); font-size: var(--text-md); border-radius: var(--radius-sm); gap: var(--space-1); }
@@ -20,14 +21,15 @@
 @media (hover: hover) {
   .primary:hover:not(:disabled) { background: var(--orange-dark); }
 }
-.primary:disabled { opacity: 0.5; }
+.quiet { background: var(--bg-secondary); color: var(--text-primary); }
+.ghost:disabled:not(.loading) { background: transparent; }
 
 .secondary { background: transparent; color: var(--accent-text); border: 1.5px solid var(--accent-ui); }
 @media (hover: hover) {
   .secondary:hover:not(:disabled) { background: var(--orange-light); }
 }
 
-.ghost { background: transparent; color: var(--text-secondary); padding: var(--space-1) 0; font-weight: var(--weight-semibold); font-size: var(--text-base); }
+.ghost { background: transparent; color: var(--text-secondary); min-height: var(--tap); padding: var(--space-1) 0; font-weight: var(--weight-semibold); font-size: var(--text-base); }
 @media (hover: hover) {
   .ghost:hover:not(:disabled) { color: var(--text-primary); }
 }

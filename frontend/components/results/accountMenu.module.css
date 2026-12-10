@@ -19,31 +19,31 @@
 }
 
 .panel {
-  position: absolute; right: 0; top: calc(100% + 10px); width: 236px; z-index: 40; padding: 6px;
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-3);
+  position: absolute; right: 0; top: calc(100% + 10px); width: 236px; z-index: 40; padding: var(--space-2);
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-3);
   animation: menuIn .14s ease-out;
 }
 @keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
-.status { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.status { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--text-secondary); }
 .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
 .statusOn { color: var(--success-text); }
 .statusOn::before { background: var(--success-text); }
 
 .item {
-  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; cursor: pointer;
-  font: inherit; font-size: 14px; font-weight: 600; color: var(--text-primary); background: none; border: none; text-align: left;
+  width: 100%; min-height: 44px; display: flex; align-items: center; gap: var(--space-3); padding: 11px var(--space-3); border-radius: var(--radius-sm); cursor: pointer;
+  font: inherit; font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text-primary); background: none; border: none; text-align: left;
 }
 .item svg { width: 18px; height: 18px; color: var(--text-secondary); flex-shrink: 0; }
 @media (hover: hover) {
   .item:hover { background: var(--bg-secondary); }
 }
-.rule { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; }
+.rule { border: 0; border-top: 1px solid var(--border); margin: var(--space-1) var(--space-2); }
 
-.segment { display: flex; margin: 6px 8px 8px; padding: 3px; background: var(--bg-secondary); border-radius: 999px; }
+.segment { display: flex; margin: var(--space-2) var(--space-2) var(--space-2); padding: 3px; background: var(--bg-secondary); border-radius: var(--radius-pill); }
 .seg {
-  position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 0; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: 12px; font-weight: 700; color: var(--text-secondary); background: none; border: none;
+  position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 7px 0; border-radius: var(--radius-pill); cursor: pointer;
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-secondary); background: none; border: none;
   transition: background .2s ease, color .2s ease;
 }
 .seg::after { content: ''; position: absolute; inset: -6px 0; } /* ~32px segments -> 44px hit area */

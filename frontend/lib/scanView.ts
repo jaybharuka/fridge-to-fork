@@ -57,3 +57,10 @@ export function nextBarCheckpoint(elapsedMs: number, current: BarCheckpoint | nu
 export function showsPhotoScan(hasPhoto: boolean, revealed: boolean, phase: ScanState['phase'], step1Received: boolean): boolean {
   return hasPhoto && !revealed && (phase === 'photo-scanning' || step1Received);
 }
+
+/** What the full error card says. Without a photo nothing was scanned, so it must not say a scan failed. */
+export function errorCardText(hasPhoto: boolean, detail?: string): { title: string; body: string } {
+  return hasPhoto
+    ? { title: 'Something went wrong', body: detail ?? "The scan didn't complete. Please try again." }
+    : { title: "We couldn't plan that dish", body: 'Please try again in a few minutes. Nothing was ordered.' };
+}
