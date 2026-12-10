@@ -79,9 +79,10 @@ def test_a_timeout_goes_to_the_next_model_without_trying_the_other_keys():
 
 
 def test_the_incident_sequence_needs_three_calls_not_five():
-    result, calls = run_vision({(M1, "A"): TIMEOUT_ERR, (M2, "A"): OVERLOADED_ERR, (M2, "B"): OK})
+    # 2026-12: a 503 no longer rotates keys (the model is overloaded, not the key), so M2 is left for M3 on the same key.
+    result, calls = run_vision({(M1, "A"): TIMEOUT_ERR, (M2, "A"): OVERLOADED_ERR, (M3, "A"): OK})
     assert result == OK
-    assert calls == [(M1, "A"), (M2, "A"), (M2, "B")]
+    assert calls == [(M1, "A"), (M2, "A"), (M3, "A")]
 
 
 def test_a_timed_out_model_is_skipped_by_the_next_pass_of_the_same_scan():
@@ -132,10 +133,10 @@ def test_quota_errors_rotate_through_every_key_of_the_same_model():
     assert not res.is_cold(M1)  # a quota error says nothing about the model's speed
 
 
-def test_overload_gets_a_second_key_then_moves_on_to_the_next_model():
-    result, calls = run_vision({(M1, "A"): OVERLOADED_ERR, (M1, "B"): OVERLOADED_ERR, (M1, "C"): OK, (M2, "A"): OK})
+def test_overload_moves_on_to_the_next_model_on_the_same_key():
+    result, calls = run_vision({(M1, "A"): OVERLOADED_ERR, (M1, "B"): OK, (M2, "A"): OK})
     assert result == OK
-    assert calls == [(M1, "A"), (M1, "B"), (M2, "A")]  # key C of M1 never tried
+    assert calls == [(M1, "A"), (M2, "A")]  # key B of M1 is never asked: before 2026-12 it was (M1,A) (M1,B) (M2,A)
 
 
 def test_a_model_that_404s_for_a_key_is_never_tried_on_that_key_again():

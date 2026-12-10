@@ -474,7 +474,7 @@ def _call_gemini_vision(image_bytes: bytes, prompt: str, client: genai.Client, m
             # real headroom. Worst case per model: ~25s (no retry multiplier) — leaves ~35s of
             # the 60s ceiling for at least one, ideally two, fallback models to also get tried,
             # versus ~33s a single model could already consume before this change.
-            http_options=resilience.http_options(resilience.VISION_TIMEOUT_SECONDS),
+            http_options=resilience.http_options(resilience.current_timeout(resilience.VISION_TIMEOUT_SECONDS)),
         ),
     )
 
@@ -529,14 +529,23 @@ def _call_gemini_vision_with_fallback(
     chain = _dedupe([model, *VISION_MODEL_FALLBACK_CHAIN]) if model else VISION_MODEL_FALLBACK_CHAIN
     location_keys: set[str] = set()
     last_kind = "no_key"
+    budget = resilience.CallBudget(resilience.VISION_TIMEOUT_SECONDS, resilience.VISION_PASS_BUDGET_SECONDS)
+    out_of_time = False
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        if resilience.location_blocked(location_keys):
+        if resilience.location_blocked(location_keys) or out_of_time:
             break
         attempt = resilience.ModelAttempt(location_keys)
         for key_label, client in model_clients:
+            timeout = budget.next_timeout()
+            if timeout is None:
+                print(f"[Gemini] vision pass out of time before {chain_model} on {key_label}: stopping (kind={last_kind})")
+                last_kind = last_kind if last_kind != "no_key" else resilience.TIMEOUT
+                out_of_time = True
+                break
             try:
                 started = time.monotonic()
-                result = _call_gemini_vision(image_bytes, prompt, client, chain_model)
+                with resilience.attempt_timeout(timeout):
+                    result = _call_gemini_vision(image_bytes, prompt, client, chain_model)
                 resilience.log_success("vision", chain_model, key_label, started)
                 resilience.note_success(chain_model)
                 if len(clients) > 1 or key_label != "key1":
@@ -544,6 +553,7 @@ def _call_gemini_vision_with_fallback(
                 return result
             except Exception as e:
                 last_kind = resilience.failure_kind(e)
+                budget.note_failure(e)
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
     raise resilience.GeminiCallFailed(resilience.LOCATION if resilience.location_blocked(location_keys) else last_kind)
@@ -621,6 +631,21 @@ class UnreadablePhoto(Exception):
 
 
 def identify_ingredients(
+    image_source: Union[str, Path, bytes, list[Union[str, Path, bytes]]],
+    dish_name: str = "",
+    *,
+    model: str | None = None,
+    client: genai.Client | None = None,
+    on_pass1: Callable[[list[dict], int, int], None] | None = None,
+) -> FridgeContents:
+    """Analyse the photos (see _identify_ingredients). Every pass of the scan shares one deadline,
+    resilience.VISION_SCAN_BUDGET_SECONDS, which stays under the 60s hard limit in app.py: slow models cost
+    the later passes, never the whole answer."""
+    with resilience.scan_deadline(resilience.VISION_SCAN_BUDGET_SECONDS):
+        return _identify_ingredients(image_source, dish_name, model=model, client=client, on_pass1=on_pass1)
+
+
+def _identify_ingredients(
     image_source: Union[str, Path, bytes, list[Union[str, Path, bytes]]],
     dish_name: str = "",
     *,
