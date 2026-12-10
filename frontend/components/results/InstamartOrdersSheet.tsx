@@ -1,13 +1,16 @@
 'use client';
 
-import { ChevronLeft, CircleAlert, CircleCheck, RefreshCw, Truck } from 'lucide-react';
+import { ChevronLeft, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { closeOrders, useOrdersUi } from '@/lib/ordersUi';
 import { orderProblemMessage } from '@/lib/reportText';
 import { formatInr, isPastOrder, type OrderDetails, type OrderSummary } from '@/lib/instamart';
 import { useLiveStatus, useOrderDetails, useOrderList } from '@/hooks/useInstamartOrders';
+import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
+import { Skeleton } from '@/components/ui/Skeleton';
 import sheetStyles from '@/components/ui/Sheet.module.css';
+import { isBadStatus, OrderGroup, OrderListSkeleton, OrderRow, StatusCard, type OrderTone } from './OrderHistory';
 import { ReportProblem } from './ReportProblem';
 import styles from './instamart.module.css';
 
@@ -23,37 +26,28 @@ function itemsLine(order: OrderSummary): string {
   return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2} more` : names.join(', ');
 }
 
-function StatusChip({ status }: { status: string }) {
-  const kind = /cancel|reject|fail/i.test(status) ? styles.chipBad : isPastOrder(status) ? styles.chipDone : styles.chipLive;
-  return <span className={`${styles.chip} ${kind}`}>{status || 'Placed'}</span>;
-}
-
 // get_orders only returns the last 15 days (per Swiggy's reference), so an empty list means "none recently", not "never".
 function OrderList({ orders, onPick }: { orders: OrderSummary[]; onPick: (id: string) => void }) {
   if (orders.length === 0) return <p className={styles.none}>No Instamart orders in the last 15 days.</p>;
   const active = orders.filter(o => !isPastOrder(o.status));
   const past = orders.filter(o => isPastOrder(o.status));
-  const group = (label: string, rows: OrderSummary[]) =>
-    rows.length > 0 && (
-      <section>
-        <p className={styles.sectionLabel}>{label}</p>
-        <ul className={styles.coupons}>
-          {rows.map(o => (
-            <li key={o.orderId}>
-              <button type="button" className={styles.orderRow} onClick={() => onPick(o.orderId)}>
-                <span className={styles.orderHead}>
-                  <span className={styles.orderTitle}>Order {o.orderId}</span>
-                  {o.totalAmount !== null && <span className={styles.lineTotal}>{formatInr(o.totalAmount)}</span>}
-                </span>
-                <span className={styles.meta}>{[when(o.createdAt), itemsLine(o)].filter(Boolean).join(' · ')}</span>
-                <StatusChip status={o.status} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  return <>{group('In progress', active)}{group('Past orders', past)}</>;
+  const rows = (list: OrderSummary[]) => list.map(o => (
+    <OrderRow
+      key={o.orderId}
+      title={itemsLine(o) || `Order ${o.orderId}`}
+      when={when(o.createdAt)}
+      total={o.totalAmount !== null ? formatInr(o.totalAmount) : null}
+      status={o.status}
+      tone={isBadStatus(o.status) ? 'bad' : isPastOrder(o.status) ? 'done' : 'live'}
+      onOpen={() => onPick(o.orderId)}
+    />
+  ));
+  return (
+    <>
+      <OrderGroup label="In progress" empty={active.length === 0}>{rows(active)}</OrderGroup>
+      <OrderGroup label="Past orders" empty={past.length === 0}>{rows(past)}</OrderGroup>
+    </>
+  );
 }
 
 function LiveStatus({ order }: { order: OrderSummary | null }) {
@@ -63,16 +57,14 @@ function LiveStatus({ order }: { order: OrderSummary | null }) {
 
   let title = order?.status || 'Placed';
   let sub: string | null = order?.estimatedDeliveryTime ? `Estimated delivery ${order.estimatedDeliveryTime}` : null;
-  let tone = styles.ok;
-  let Icon = Truck;
+  let ended = past;
+  let bad = isBadStatus(title);
   if (d) {
     title = d.delivered ? 'Delivered' : d.cancelled ? 'Cancelled' : d.statusText || title;
     sub = d.terminal ? null : d.minutesLeft !== null ? (d.minutesLeft <= 1 ? 'Arriving any moment' : `Arriving in about ${d.minutesLeft} min`) : d.etaText || sub;
-    if (d.delivered) Icon = CircleCheck;
-    if (d.cancelled) { Icon = CircleAlert; tone = styles.bad; }
+    ended = d.terminal;
+    bad = d.cancelled;
   } else if (past) {
-    Icon = /cancel|reject|fail/i.test(title) ? CircleAlert : CircleCheck;
-    tone = Icon === CircleAlert ? styles.bad : styles.ok;
     sub = null;
   }
 
@@ -81,28 +73,24 @@ function LiveStatus({ order }: { order: OrderSummary | null }) {
     title = t.statusMessage || title;
     sub = t.subStatusMessage || t.etaText || sub;
   }
+  const tone: OrderTone = bad ? 'bad' : ended ? 'done' : 'live';
 
   return (
-    <div className={styles.statusCard} aria-live="polite">
-      <Icon className={`${styles.statusIcon} ${tone}`} aria-hidden />
-      <div>
-        <p className={styles.statusBig}>{title}</p>
-        {sub && <p className={styles.meta}>{sub}</p>}
-        {t?.store && <p className={styles.meta}>From {t.store}</p>}
-        {t?.paymentMessage && <p className={styles.meta}>{t.paymentMessage}</p>}
-        {t?.riderLocation && !d?.terminal && (
-          <a className={styles.linkBtn} href={`https://www.google.com/maps?q=${t.riderLocation.lat},${t.riderLocation.lng}`} target="_blank" rel="noopener noreferrer">See rider on map</a>
-        )}
-        {live.notes.map(n => <p key={n} className={styles.meta}>{n}</p>)}
-        {live.failed && <p className={styles.couponWhy}>Live updates paused. Reopen this screen to refresh.</p>}
-      </div>
-    </div>
+    <StatusCard tone={tone} ended={ended} title={title} sub={sub}>
+      {t?.store && <p className={styles.meta}>From {t.store}</p>}
+      {t?.paymentMessage && <p className={styles.meta}>{t.paymentMessage}</p>}
+      {t?.riderLocation && !d?.terminal && (
+        <a className={styles.linkBtn} href={`https://www.google.com/maps?q=${t.riderLocation.lat},${t.riderLocation.lng}`} target="_blank" rel="noopener noreferrer">See rider on map</a>
+      )}
+      {live.notes.map(n => <p key={n} className={styles.meta}>{n}</p>)}
+      {live.failed && <p className={styles.couponWhy}>Live updates paused. Reopen this screen to refresh.</p>}
+    </StatusCard>
   );
 }
 
 function Details({ orderId, order }: { orderId: string; order: OrderSummary | null }) {
   const { details, error, loading } = useOrderDetails(orderId);
-  if (loading) return <div className={styles.skeleton} aria-busy="true" />;
+  if (loading) return <div aria-busy="true"><Skeleton height={96} /></div>;
   if (error) return <p className={styles.couponWhy}>{error}</p>;
   const d: OrderDetails | null = details;
   if (d?.available) {
@@ -159,30 +147,25 @@ function Panel({ initialOrderId, onClose }: { initialOrderId: string | null; onC
         {viewId && (
           <button type="button" className={styles.backBtn} onClick={() => setViewId(null)}><ChevronLeft aria-hidden /> All orders</button>
         )}
-        <h3 className={sheetStyles.title}>{viewId ? `Order ${viewId}` : 'Your Instamart orders'}</h3>
+        <h3 className={sheetStyles.title}>{viewId ? (order && itemsLine(order)) || `Order ${viewId}` : 'Your Instamart orders'}</h3>
         <p className={sheetStyles.subtitle}>{viewId ? 'Live status and details' : 'Track an order or look back at past ones'}</p>
       </div>
 
       {list.error && !list.orders ? (
         <div className={styles.centered}>
           <p className={styles.outcomeBody}>{list.error}</p>
-          <button type="button" className={styles.primary} onClick={list.reload}>Try again</button>
+          <Button onClick={list.reload}>Try again</Button>
         </div>
       ) : viewId ? (
         <>
           {list.loading && !order ? (
-            <div className={styles.skeleton} aria-busy="true" />
+            <div aria-busy="true"><Skeleton height={96} /></div>
           ) : order ? (
             <LiveStatus order={order} />
           ) : (
-            <div className={styles.statusCard}>
-              <Truck className={`${styles.statusIcon} ${styles.ok}`} aria-hidden />
-              <div>
-                <p className={styles.statusBig}>Just placed</p>
-                <p className={styles.meta}>It can take a moment to show up in your orders.</p>
-                <button type="button" className={styles.linkBtn} onClick={list.reload}><RefreshCw style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> Refresh</button>
-              </div>
-            </div>
+            <StatusCard tone="live" title="Just placed" sub="It can take a moment to show up in your orders.">
+              <button type="button" className={styles.linkBtn} onClick={list.reload}><RefreshCw style={{ width: 13, height: 13, verticalAlign: '-2px' }} /> Refresh</button>
+            </StatusCard>
           )}
           <Details orderId={viewId} order={order} />
           <ReportProblem
@@ -196,12 +179,12 @@ function Panel({ initialOrderId, onClose }: { initialOrderId: string | null; onC
           />
         </>
       ) : list.loading ? (
-        <div className={styles.list} aria-busy="true">{[0, 1, 2].map(i => <div key={i} className={styles.skeleton} />)}</div>
+        <OrderListSkeleton />
       ) : (
         <OrderList orders={list.orders ?? []} onPick={setViewId} />
       )}
 
-      <button type="button" className={styles.secondary} onClick={onClose}>Close</button>
+      <Button variant="quiet" className={styles.actionGap} onClick={onClose}>Close</Button>
     </>
   );
 }

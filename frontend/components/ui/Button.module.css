@@ -43,3 +43,6 @@
   .spinner { animation: none; }
   .button { transition: none; }
 }
+
+/* ButtonLink: an anchor wearing the button classes. */
+.link { text-decoration: none; }

@@ -4,6 +4,8 @@ import { Mail } from 'lucide-react';
 import { useState } from 'react';
 import { foodReport } from '@/lib/food';
 import { instamartReport, localReportText, type ProblemReport, type ReportInput } from '@/lib/instamart';
+import { Button } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import styles from './instamart.module.css';
 
 type Phase =
@@ -67,10 +69,10 @@ export function ReportProblem({ input, label = 'Report a problem', product = 'in
             <span className={styles.fieldLabel}>Anything to add? (optional)</span>
             <textarea className={styles.input} rows={3} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} disabled={phase.kind === 'busy'} />
           </label>
-          <button type="button" className={styles.primary} style={{ marginTop: 4 }} disabled={phase.kind === 'busy'} onClick={prepare}>
+          <Button loading={phase.kind === 'busy'} onClick={prepare}>
             {phase.kind === 'busy' ? 'Preparing…' : 'Prepare report'}
-          </button>
-          <button type="button" className={styles.secondary} disabled={phase.kind === 'busy'} onClick={() => setPhase({ kind: 'idle' })}>Cancel</button>
+          </Button>
+          <Button variant="quiet" disabled={phase.kind === 'busy'} onClick={() => setPhase({ kind: 'idle' })}>Cancel</Button>
         </>
       )}
 
@@ -78,14 +80,12 @@ export function ReportProblem({ input, label = 'Report a problem', product = 'in
         <>
           <p className={styles.meta}>Your report is ready. Sending it opens your email app with the details filled in.</p>
           {phase.report.mailto && (
-            <a className={styles.primary} style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 4 }} href={phase.report.mailto}>
-              <Mail style={{ width: 16, height: 16, verticalAlign: '-3px' }} aria-hidden /> Email the Swiggy team
-            </a>
+            <ButtonLink href={phase.report.mailto} icon={<Mail aria-hidden />}>Email the Swiggy team</ButtonLink>
           )}
           {phase.report.body && (
-            <button type="button" className={styles.secondary} onClick={() => doCopy([phase.report.subject, phase.report.body].filter(Boolean).join('\n\n'))}>
+            <Button variant="quiet" onClick={() => doCopy([phase.report.subject, phase.report.body].filter(Boolean).join('\n\n'))}>
               {copied ? 'Copied' : 'Copy report text'}
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -94,7 +94,7 @@ export function ReportProblem({ input, label = 'Report a problem', product = 'in
         <>
           <p className={styles.meta}>Swiggy&apos;s reporting isn&apos;t available right now. Copy these details and share them through Help in the Swiggy app.</p>
           <pre className={styles.reportText}>{phase.text}</pre>
-          <button type="button" className={styles.secondary} onClick={() => doCopy(phase.text)}>{copied ? 'Copied' : 'Copy details'}</button>
+          <Button variant="quiet" onClick={() => doCopy(phase.text)}>{copied ? 'Copied' : 'Copy details'}</Button>
         </>
       )}
     </div>

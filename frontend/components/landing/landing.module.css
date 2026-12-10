@@ -121,28 +121,22 @@
 /* Landing redesign (2026-10): no longer a card (the fridge card above is the only boxed route), and it sits right above the main
    button as that button's setting, so the two routes above it do not read as steps of one form. */
 .servingsCard { margin: 0 0 var(--space-5); }
-/* Grid of exactly 8 equal-width columns, not a fixed-width flex row —
-   guarantees all 8 pills are always visible and reachable at ANY viewport
-   width (down to the smallest real phones) without relying on a
-   horizontal-scroll affordance the user has to discover (the previous
-   flex-nowrap + hidden-scrollbar version scrolled technically, but nothing
-   signalled that to a real user, so the 8th pill just looked cut off). */
-.servingsPills { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-2); }
+/* Two rows of four, every pill a real 44px target (8 in one row cannot be: 8 x 44 + gaps is wider than a 320px or 390px screen, and
+   a scrolling row hides the later numbers). All eight stay visible with no scrolling to discover. */
+.servingsPills { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
 .servingsPill {
-  position: relative; width: 100%; aspect-ratio: 1; max-width: 40px; padding: 0; border-radius: 50%;
+  width: 100%; min-height: var(--tap); padding: 0; border-radius: var(--radius-pill);
   display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
-  font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer; font-family: inherit;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: var(--text-md); font-weight: var(--weight-semibold); cursor: pointer; font-family: inherit;
+  transition: transform var(--dur-press) var(--ease-standard), background var(--dur-press) var(--ease-standard), color var(--dur-press) var(--ease-standard), border-color var(--dur-press) var(--ease-standard);
 }
-/* 8 pills share one row, so they cannot grow without wrapping: instead each one's hit area fills the gap to its neighbours (4px each side)
-   and gains 8px above and below, 44px tall at 320px (28px pill) and 44.75px wide at 390px. */
-.servingsPill::after { content: ''; position: absolute; inset: -8px -4px; }
 @media (hover: hover) {
   .servingsPill:hover { background: var(--bg-card); border-color: var(--text-secondary); color: var(--text-primary); }
 }
 .servingsPill:active { transform: scale(0.94); }
-.servingsPill.active { background: var(--orange); border-color: var(--orange); color: var(--on-accent); box-shadow: var(--shadow-1); }
+.servingsPill.active { background: var(--orange); border-color: var(--orange); color: var(--on-accent); }
+@media (prefers-reduced-motion: reduce) { .servingsPill { transition: none; } }
 
 /* Get Recipe primary button — Phase 2 (2026-09) now uses components/ui/Button; only the shimmer-sweep flourish (a
    detail specific to this one CTA, not worth folding into the already-shipped shared component) stays local here. */
