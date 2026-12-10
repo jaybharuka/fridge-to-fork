@@ -1,7 +1,7 @@
 // Run: npm test. Logic behind the primitives in components/ui. Visuals are checked in /dev/ui, not here.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { dragOffset, dragDismisses, stepValue, tabKeyTarget, toastQueue, SWIPE_CLOSE_PX } from './uiLogic.ts';
+import { dragOffset, dragDismisses, sheetLocked, stepValue, tabKeyTarget, toastQueue, SWIPE_CLOSE_PX } from './uiLogic.ts';
 
 describe('stepper bounds', () => {
   it('stays between min and max', () => {
@@ -58,5 +58,19 @@ describe('sheet drag', () => {
   it('follows the finger downwards only', () => {
     assert.equal(dragOffset(40, 0, true), 40);
     assert.equal(dragOffset(-40, 0, true), 0);
+  });
+});
+
+describe('sheet lock', () => {
+  it('locks while the order is being placed', () => {
+    assert.equal(sheetLocked('placing', null), true);
+  });
+  it('locks on an outcome that says "check the Swiggy app": the order may exist', () => {
+    assert.equal(sheetLocked('done', 'unknown'), true);
+    assert.equal(sheetLocked('done', 'partial'), true);
+  });
+  it('stays open to close on every other stage and outcome', () => {
+    for (const stage of ['searching', 'picking', 'building', 'reviewing', 'error']) assert.equal(sheetLocked(stage, null), false);
+    for (const status of ['placed', 'failed', 'pending_payment']) assert.equal(sheetLocked('done', status), false);
   });
 });
