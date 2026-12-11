@@ -21,7 +21,7 @@ must trace to a line below; anything the code cannot answer is a `[TO CONFIRM]` 
 The browser talks directly to these. Server-side calls (Gemini, YouTube Data API, Unsplash API, Swiggy MCP) are in the first table
 and never involve the browser. How this list was made: the built app was loaded against the mock backend (landing, results, the
 order sheet) with every request host recorded: only the app's own origin and `images.unsplash.com` appeared, and no Google host.
-The hosts the mock cannot reach (YouTube, TheMealDB, Swiggy, Google Maps) are read from the code, and the YouTube embed was loaded
+The hosts the mock cannot reach (YouTube, Swiggy, Google Maps) are read from the code, and the YouTube embed was loaded
 bare in a headless browser to see what it contacts and stores.
 
 | Host | When | What it receives | Code |
@@ -31,17 +31,18 @@ bare in a headless browser to see what it contacts and stores.
 | `i.ytimg.com` | Video thumbnails in the carousel, or as the recipe photo when nothing better is found | IP and request details | `YoutubeCarousel.tsx`, `lib/dishHeroImage.ts` |
 | `images.unsplash.com` | Recipe photo, Popular dishes photos, ingredient photos | IP and request details; Unsplash's API terms say it may count views of the photos it serves | `DishHeroSection.tsx`, `PopularDishes.tsx`, `TopUpCard.tsx` |
 | `unsplash.com` | Only when the visitor taps a photo credit link | Normal request, with `utm_source=fridge_to_fork` | `components/shared/UnsplashCredit.tsx` |
-| `www.themealdb.com` | The recipe photo lookup, when Unsplash has nothing: the browser calls its API **with the dish name**, then loads the picture from the same host | The dish name, IP and request details. The app uses the shared test key `1` | `frontend/lib/dishHeroImage.ts` |
 | Swiggy's image servers (host chosen by Swiggy in its responses) | Product and dish photos in the Instamart and Food sheets | IP and request details | `lib/instamart.ts`, `lib/food.ts` (`imageUrl`) |
 | Vercel Web Analytics (same origin, `/_vercel/insights`) | If switched on in the Vercel project | Page views and basic device data | `frontend/app/layout.tsx` |
 | `www.google.com/maps` | Only when the visitor taps "See rider on map" | Normal request; the link carries the rider's coordinates | `InstamartOrdersSheet.tsx` |
 | Swiggy's payment and sign-in pages | Only when the visitor follows the sign-in or payment link | Whatever Swiggy collects there | `app.py` (`/auth/login`), `lib/pollPayment.ts` |
 
-**No longer contacted:** `fonts.googleapis.com` and `fonts.gstatic.com`. Rubik and Nunito Sans are self-hosted by `next/font` and
-served from the frontend's own origin (the built output was searched for both host names: none).
+**No longer contacted:** `fonts.googleapis.com` and `fonts.gstatic.com` (Rubik and Nunito Sans are self-hosted by `next/font` and
+served from the frontend's own origin) and `www.themealdb.com` (dropped from the recipe photo lookup: its free key is for development
+use only, and the browser used to send it the dish name). The built output was searched for all three host names: none.
 
 ## What changed in this pass
 
+- The recipe photo comes from Unsplash, else a YouTube thumbnail, else a letter placeholder (TheMealDB removed).
 - YouTube videos: Made For Kids status is looked up (`videos.list`, `part=status`) for every video before it is embedded, and a Made
   For Kids video, or one whose status could not be read, is not shown (`fridge_to_fork/youtube_lookup.py`). Search and status
   answers are kept in server memory for 6 and 12 hours (at most 500 and 2000 entries), never on disk.

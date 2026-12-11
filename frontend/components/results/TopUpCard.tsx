@@ -80,16 +80,15 @@ export function TopUpCard({ item, selected, onToggle, onCredit }: TopUpCardProps
       className={`${styles.topupSheetCard} ${selected ? styles.selected : ''}`}
       onClick={onToggle}
       aria-pressed={selected}
-      aria-label={`${selected ? 'Remove' : 'Add'} ${item.name} ${selected ? 'from' : 'to'} order`}
     >
       <div className={styles.topupSheetImgWrap}>
         <img
           className={`${styles.topupSheetImg} ${imageUrl ? styles.loaded : ''}`}
           src={imageUrl ?? ''}
-          alt={item.name}
+          alt="" /* the name is written beside the photo: the button is named by its visible text, and aria-pressed says if it is chosen */
         />
         {!imageUrl && (
-          <div className={styles.topupSheetEmojiFallback}>{getEmojiForIngredient(item.name)}</div>
+          <div className={styles.topupSheetEmojiFallback} aria-hidden="true">{getEmojiForIngredient(item.name)}</div>
         )}
         {selected && (
           <div className={styles.topupSheetCheckBadge}>
