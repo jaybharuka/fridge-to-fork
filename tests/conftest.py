@@ -8,4 +8,8 @@ def fresh_scan_guard():
 
     a.scan_limiter.reset()
     a.scan_slots.in_use = 0
+    from fridge_to_fork import youtube_lookup
+
+    youtube_lookup.search_cache.clear()
+    youtube_lookup.status_cache.clear()
     yield

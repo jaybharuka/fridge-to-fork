@@ -54,6 +54,7 @@ from fridge_to_fork.step2_meal_planner import (
 )
 from fridge_to_fork.features import FOOD_MOVED_MESSAGE
 from fridge_to_fork import token_vault
+from fridge_to_fork import youtube_lookup
 from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
@@ -352,29 +353,6 @@ async def health():
 # Returns {} (no video section rendered) on any failure or empty result.
 # ---------------------------------------------------------------------------
 
-YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
-
-
-async def _youtube_search(client: httpx.AsyncClient, api_key: str, query: str) -> list[dict]:
-    """One YouTube search.php-equivalent call. Never raises — a failed/
-    malformed query just contributes zero items to the merged result."""
-    params = {
-        "part": "snippet",
-        "q": query,
-        "type": "video",
-        "videoEmbeddable": "true",
-        "videoDuration": "medium",
-        "maxResults": 4,
-        "key": api_key,
-    }
-    try:
-        resp = await client.get(YOUTUBE_SEARCH_URL, params=params, timeout=10)
-        resp.raise_for_status()
-        return resp.json().get("items", [])
-    except (httpx.HTTPError, ValueError):
-        return []
-
-
 @app.get("/api/youtube")
 async def youtube_recipe_video(request: Request, dish: str):
     if refusal := _login_required(request):
@@ -397,15 +375,20 @@ async def youtube_recipe_video(request: Request, dish: str):
     ]
     t_youtube = time.time()
     async with httpx.AsyncClient() as client:
-        results = await asyncio.gather(*(_youtube_search(client, api_key, q) for q in queries))
-    print(f"[TIMING] youtube_api_call (4 parallel queries): {time.time() - t_youtube:.2f}s")
+        results = await asyncio.gather(*(youtube_lookup.search(client, api_key, q) for q in queries))
+        candidates = list(dict.fromkeys(
+            item.get("id", {}).get("videoId") for items in results for item in items if item.get("id", {}).get("videoId")
+        ))
+        # Developer Policies III.E.4.j: Made For Kids status is looked up for every video we embed (see youtube_lookup.py).
+        allowed = await youtube_lookup.not_made_for_kids(client, api_key, candidates)
+    print(f"[TIMING] youtube_api_call (4 searches + status): {time.time() - t_youtube:.2f}s")
 
     videos = []
     seen_ids = set()
     for items in results:
         for item in items:
             video_id = item.get("id", {}).get("videoId")
-            if not video_id or video_id in seen_ids:
+            if not video_id or video_id in seen_ids or video_id not in allowed:
                 continue
             seen_ids.add(video_id)
             videos.append({
