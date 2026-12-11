@@ -13,7 +13,7 @@ def _local_only(host, *a, **k):
 socket.getaddrinfo = _local_only
 for i in ["", *(f"_{n}" for n in range(2, 10))]:
     os.environ[f"GOOGLE_API_KEY{i}"] = "dummy"
-for k in ("YOUTUBE_API_KEY", "UNSPLASH_ACCESS_KEY", "GEMINI_SUGGESTIONS_API_KEY"):
+for k in ("YOUTUBE_API_KEY", "GEMINI_SUGGESTIONS_API_KEY"):
     os.environ[k] = ""
 sys.path.insert(0, os.getcwd())
 

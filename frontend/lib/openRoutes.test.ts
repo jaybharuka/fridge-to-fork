@@ -10,8 +10,6 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g,
 
 for (const [file, call] of [
   ['hooks/useYoutubeVideos.ts', '/api/youtube'],
-  ['lib/dishHeroImage.ts', '/api/dish-image'],
-  ['components/results/TopUpCard.tsx', '/api/ingredient-image'],
 ] as const) {
   test(`${file} sends the login and ignores a refusal`, () => {
     const src = read(file);

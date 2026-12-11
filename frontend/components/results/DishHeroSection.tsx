@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { resolveDishHeroImage, type HeroImage } from '@/lib/dishHeroImage';
-import { UnsplashCredit } from '@/components/shared/UnsplashCredit';
 import styles from './results.module.css';
 
 interface DishHeroSectionProps {
@@ -113,8 +112,7 @@ export function DishHeroSection({
           <span className={styles.dishHeroInitial}>{dishName.charAt(0).toUpperCase()}</span>
         </div>
       </div>
-      {/* The credit follows the picture on screen: none while the placeholder shows, and none once the Swiggy photo covers it. */}
-      {hero?.source === 'unsplash' && loaded && !swiggyVisible && <UnsplashCredit credit={hero.credit} />}
+      {/* The note follows the picture on screen: none while the placeholder shows, and none once the Swiggy photo covers it. */}
       {hero?.source === 'youtube' && loaded && !swiggyVisible && <p className={styles.dishHeroSourceNote}>Thumbnail from YouTube</p>}
     </div>
   );

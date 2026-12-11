@@ -8,8 +8,8 @@ must trace to a line below; anything the code cannot answer is a `[TO CONFIRM]` 
 | Data | Where it comes from | Where it goes | Code |
 |---|---|---|---|
 | Fridge photos (up to 3, JPEG, PNG or WebP) | The user's camera or files; resized in the browser first | The server, then Google Gemini (vision). A temporary file holds each photo until the scan ends, then it is deleted | `frontend/hooks/usePhotoUpload.ts`, `app.py` (`/api/scan`, `tmp_paths`, `os.unlink`), `fridge_to_fork/step1_fridge_vision.py` |
-| Dish name typed by the user | Landing page | Gemini (planner); YouTube Data API (search text); Unsplash (search text); Gemini again for typeahead suggestions (`/api/dish-suggestions`) | `app.py` (`/api/youtube`, `/api/dish-image`, `/api/dish-suggestions`), `step2_meal_planner.py` |
-| Ingredient names (detected or edited) | Scan result, checklist | Gemini (plan, top-up); Unsplash (`/api/ingredient-image`); Swiggy Instamart search | `app.py`, `fridge_to_fork/instamart.py` |
+| Dish name typed by the user | Landing page | Gemini (planner); YouTube Data API (search text); Gemini again for typeahead suggestions (`/api/dish-suggestions`) | `app.py` (`/api/youtube`, `/api/dish-suggestions`), `step2_meal_planner.py` |
+| Ingredient names (detected or edited) | Scan result, checklist | Gemini (plan, top-up); Swiggy Instamart search | `app.py`, `fridge_to_fork/instamart.py` |
 | Servings, diet (veg, jain, eggless) and spice choice | Landing page | Gemini prompts only | `app.py` (`diet`, `spice` form fields), `fridge_to_fork/prompt_rules.py` |
 | Swiggy sign-in | OAuth 2.1 with PKCE on Swiggy's own page | The access token comes back to our server | `app.py` (`/auth/login`, `/auth/callback`) |
 | Saved addresses, cart, orders, order history, tracking, support requests | Read from and sent to the user's own Swiggy account through the Swiggy MCP | Swiggy | `fridge_to_fork/instamart.py`, `food.py`, `swiggy_common.py` |
@@ -18,9 +18,9 @@ must trace to a line below; anything the code cannot answer is a `[TO CONFIRM]` 
 
 ## Every third-party host the visitor's browser contacts (after the third-party compliance changes)
 
-The browser talks directly to these. Server-side calls (Gemini, YouTube Data API, Unsplash API, Swiggy MCP) are in the first table
+The browser talks directly to these. Server-side calls (Gemini, YouTube Data API, Swiggy MCP) are in the first table
 and never involve the browser. How this list was made: the built app was loaded against the mock backend (landing, results, the
-order sheet) with every request host recorded: only the app's own origin and `images.unsplash.com` appeared, and no Google host.
+order sheet) with every request host recorded: only the app's own origin appeared, and no Google host.
 The hosts the mock cannot reach (YouTube, Swiggy, Google Maps) are read from the code, and the YouTube embed was loaded
 bare in a headless browser to see what it contacts and stores.
 
@@ -29,8 +29,6 @@ bare in a headless browser to see what it contacts and stores.
 | The frontend host (Vercel) and `fridge-to-fork-us.onrender.com` (the backend, Render) | Every page and every API call | Normal request details (IP, user agent, the request itself) | `frontend/lib/backend.ts` |
 | `www.youtube-nocookie.com` | A recipe video is shown on the results screen | The visitor's IP and request details, the page's origin as Referer (the API terms require it). A bare embed page sets **no cookies** on this host (checked in a headless browser, 2026-12-11), against five on `www.youtube.com`; it stores one item in the frame's own local storage. Google's own pages (`www.google.com`, `ssl.gstatic.com`, `jnn-pa.googleapis.com`, `fonts.gstatic.com`) are loaded inside that frame, by YouTube's player, not by our pages | `app.py` (`YOUTUBE_EMBED_BASE`), `YoutubeCarousel.tsx` |
 | `i.ytimg.com` | Video thumbnails in the carousel, or as the recipe photo when nothing better is found | IP and request details | `YoutubeCarousel.tsx`, `lib/dishHeroImage.ts` |
-| `images.unsplash.com` | Recipe photo, Popular dishes photos, ingredient photos | IP and request details; Unsplash's API terms say it may count views of the photos it serves | `DishHeroSection.tsx`, `PopularDishes.tsx`, `TopUpCard.tsx` |
-| `unsplash.com` | Only when the visitor taps a photo credit link | Normal request, with `utm_source=fridge_to_fork` | `components/shared/UnsplashCredit.tsx` |
 | Swiggy's image servers (host chosen by Swiggy in its responses) | Product and dish photos in the Instamart and Food sheets | IP and request details | `lib/instamart.ts`, `lib/food.ts` (`imageUrl`) |
 | Vercel Web Analytics (same origin, `/_vercel/insights`) | If switched on in the Vercel project | Page views and basic device data | `frontend/app/layout.tsx` |
 | `www.google.com/maps` | Only when the visitor taps "See rider on map" | Normal request; the link carries the rider's coordinates | `InstamartOrdersSheet.tsx` |
@@ -42,13 +40,13 @@ use only, and the browser used to send it the dish name). The built output was s
 
 ## What changed in this pass
 
-- The recipe photo comes from Unsplash, else a YouTube thumbnail, else a letter placeholder (TheMealDB removed).
+- The recipe photo is the Swiggy photo when there is one, else a YouTube thumbnail, else a letter placeholder (TheMealDB and Unsplash removed).
 - YouTube videos: Made For Kids status is looked up (`videos.list`, `part=status`) for every video before it is embedded, and a Made
   For Kids video, or one whose status could not be read, is not shown (`fridge_to_fork/youtube_lookup.py`). Search and status
   answers are kept in server memory for 6 and 12 hours (at most 500 and 2000 entries), never on disk.
 - The embed uses `www.youtube-nocookie.com`, without `modestbranding`, so YouTube's own branding stays visible.
-- Unsplash photos carry the photographer's name, profile link and photo link with `utm_source=fridge_to_fork&utm_medium=referral`;
-  a photo the API does not credit is not used. Nothing from Unsplash is stored on our side.
+- Unsplash was removed entirely (2026-12): no Unsplash API call, host, key or credit. Popular dishes, the top-up cards and the checklist use
+  a quiet icon or an emoji instead of a photo. `/api/dish-image` and `/api/ingredient-image` no longer exist.
 
 ## What we store, and where
 

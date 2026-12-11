@@ -1,7 +1,7 @@
 'use client';
 
 import { Link2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChecklistItem, TopUpSuggestion } from '@/lib/types';
 import { selectionsFrom, useInstamartOrder, type Stage } from '@/hooks/useInstamartOrder';
 import { useAuth } from '@/hooks/useAuth';
@@ -22,8 +22,6 @@ import { estimateSubtotal, InstamartPicker } from './InstamartPicker';
 import { InstamartReview } from './InstamartReview';
 import { InstamartSearchBox } from './InstamartSearchBox';
 import { TopUpCard } from './TopUpCard';
-import { UnsplashCredits } from '@/components/shared/UnsplashCredit';
-import type { UnsplashCredit } from '@/lib/unsplash';
 import { UsualItems } from './UsualItems';
 import resultsStyles from './results.module.css';
 import styles from './instamart.module.css';
@@ -62,8 +60,6 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
   const connected = auth.status === 'connected';
 
   const [addressOpen, setAddressOpen] = useState(false);
-  const [topUpCredits, setTopUpCredits] = useState<Record<string, UnsplashCredit>>({});
-  const addTopUpCredit = useCallback((name: string, credit: UnsplashCredit) => setTopUpCredits(prev => (prev[name] === credit ? prev : { ...prev, [name]: credit })), []);
   const selectedAddressId = useSelectedAddressId();
   const panelRef = useRef<HTMLDivElement>(null);
   // Held here, not in the review: switching an item rebuilds the cart, which remounts the review.
@@ -236,10 +232,9 @@ export function InstamartOrderSheet({ open, itemsToOrder, topUpSuggestions, init
                 <p className={styles.sectionLabel}>Add to your order?</p>
                 <div className={resultsStyles.orderSheetTopUpCards}>
                   {topUpSuggestions.slice(0, 5).map(item => (
-                    <TopUpCard key={item.name} item={item} selected={selectedTopUps.has(item.name)} onToggle={() => toggleTopUp(item.name)} onCredit={addTopUpCredit} />
+                    <TopUpCard key={item.name} item={item} selected={selectedTopUps.has(item.name)} onToggle={() => toggleTopUp(item.name)} />
                   ))}
                 </div>
-                <UnsplashCredits photos={topUpSuggestions.slice(0, 5).filter(i => topUpCredits[i.name]).map(i => ({ label: i.name, credit: topUpCredits[i.name] }))} />
               </>
             )}
             <p className={styles.hint}>Nothing is ordered yet. You&apos;ll review the real cart next.</p>

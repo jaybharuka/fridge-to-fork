@@ -77,9 +77,9 @@ The app is two deployables that talk to each other across origins.
                                |                 |                |
                                v                 v                v
                        +--------------+  +---------------+  +----------------+
-                       | Gemini API   |  | Swiggy MCP    |  | Unsplash,      |
-                       | vision+plan  |  | Instamart and |  | YouTube        |
-                       | (key pools)  |  | Food servers  |  | (images,videos)|
+                       | Gemini API   |  | Swiggy MCP    |  | YouTube        |
+                       | vision+plan  |  | Instamart and |  | (videos)       |
+                       | (key pools)  |  | Food servers  |  |                |
                        +--------------+  +---------------+  +----------------+
 ```
 
@@ -213,7 +213,7 @@ There is no offline mode, because the product is live AI and live ordering.
 | AI | Google GenAI SDK, Gemini 2.5 and 3.x Flash families with a fallback chain |
 | Swiggy | MCP Python SDK over streamable HTTP, OAuth 2.1 with PKCE and Dynamic Client Registration |
 | Auth and crypto | Starlette `SessionMiddleware`, `cryptography` (Fernet), `itsdangerous` |
-| Images and video | Unsplash (dish and ingredient photos), YouTube Data API (how-to videos) |
+| Video | YouTube Data API (how-to videos) |
 | Testing | pytest, pytest-asyncio, pytest-httpx (backend); Node's built-in test runner (frontend) |
 
 ## 10. Project structure
@@ -311,7 +311,6 @@ For the frontend's own details see [`frontend/README.md`](frontend/README.md). F
 | `SECRET_KEY` | **Yes in production** | Signs the session cookie and keys the Swiggy token encryption. Long and random. Rotating it logs everyone out. The built-in default is for local development only |
 | `FRONTEND_ORIGIN` | **Yes in production** | The deployed frontend's origin (for example the Vercel URL). The only origin allowed by CORS. Unset means localhost only, never a wildcard |
 | `APP_BASE_URL` | For real orders | Base URL used to build the OAuth redirect URI. Locally the frontend, `http://localhost:3000` |
-| `UNSPLASH_ACCESS_KEY` | No | Dish hero photos (`/api/dish-image`) and ingredient photos (`/api/ingredient-image`). Without it the UI falls back to placeholders |
 | `YOUTUBE_API_KEY` | No | How-to videos (`/api/youtube`) |
 | `SWIGGY_INSTAMART_MCP_URL` | No | Default `https://mcp.swiggy.com/im` |
 | `SWIGGY_FOOD_MCP_URL` | No | Default `https://mcp.swiggy.com/food` |
