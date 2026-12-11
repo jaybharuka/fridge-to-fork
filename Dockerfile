@@ -22,7 +22,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml constraints.txt ./
 COPY fridge_to_fork ./fridge_to_fork
 COPY app.py ./
-COPY templates ./templates
 
 # -c pins every dependency (and every dependency's dependency) to the versions the live service runs; see constraints.txt.
 RUN pip install --no-cache-dir -c constraints.txt .

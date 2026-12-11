@@ -156,7 +156,7 @@
   .shimmer::after { animation: none; }
 }
 
-/* Popular dishes — templates/index.html:245-276. Phase 2 (2026-09): real photography (fetchUnsplashDishImage) instead
+/* Popular dishes. Phase 2 (2026-09) tried photography instead
    of a generic icon-in-a-grey-box — the audit's single biggest first-impression finding, no appetite appeal at all
    above the fold. Photo-on-top layout, same shape as the "usual items" cards elsewhere in the app (.usualCard);
    the icon is now only the loading/not-found fallback, same idiom as TopUpCard's photo swap. Built on Card (padding
@@ -178,7 +178,6 @@
   width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-sm); overflow: hidden;
   background: var(--bg-secondary); display: flex; align-items: center; justify-content: center;
 }
-.popularDishImg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .popularDishIcon { color: var(--text-muted); }
 .popularDishInfo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .popularDishName { font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text-primary); line-height: 1.25; overflow-wrap: anywhere; }

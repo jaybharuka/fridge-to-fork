@@ -331,7 +331,7 @@ def _run_plan_meals_stream(fridge, target_dish, servings, q: "queue.Queue", pref
 
 # ---------------------------------------------------------------------------
 # Root — the UI lives on the Next.js frontend; the old vanilla page
-# (templates/index.html) is retired and no longer served.
+# is retired and no longer served.
 # ---------------------------------------------------------------------------
 
 @app.get("/", include_in_schema=False)
@@ -444,110 +444,6 @@ async def dish_suggestions(request: Request, q: str):
         return {"suggestions": suggestions[:6]}
     except Exception:
         return {"suggestions": []}
-
-
-UNSPLASH_SEARCH_URL = "https://api.unsplash.com/search/photos"
-UNSPLASH_HOME = "https://unsplash.com/"
-
-
-def _unsplash_link(url: str) -> str:
-    """Every link back to Unsplash carries the utm pair their API Guidelines ask for (Guideline: Attribution)."""
-    parts = urllib.parse.urlsplit(url)
-    query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-    query += [("utm_source", "fridge_to_fork"), ("utm_medium", "referral")]
-    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
-
-
-def _unsplash_credit(photo: dict) -> dict | None:
-    """The photographer, their profile and the photo page, ready to show as 'Photo by {name} on Unsplash'. None if the
-    answer lacks any of them: a photo we cannot credit is not used."""
-    name = (photo.get("user") or {}).get("name")
-    profile = ((photo.get("user") or {}).get("links") or {}).get("html")
-    page = (photo.get("links") or {}).get("html")
-    if not (name and profile and page):
-        return None
-    return {
-        "photographer": name,
-        "photographer_url": _unsplash_link(profile),
-        "photo_url": _unsplash_link(page),
-        "unsplash_url": _unsplash_link(UNSPLASH_HOME),
-    }
-
-
-@app.get("/api/dish-image")
-async def get_dish_image(request: Request, dish: str):
-    """Best-effort dish hero image via the real Unsplash Search API
-    (Unsplash Source, the old redirect-based endpoint, was discontinued in
-    2023 and always 503s now). Never raises — a missing key, no results,
-    or a network/parse failure all just return found=False so the
-    frontend keeps its placeholder."""
-    if refusal := _login_required(request):
-        return refusal
-    unsplash_key = os.environ.get("UNSPLASH_ACCESS_KEY", "")
-    if not unsplash_key:
-        return {"image_url": "", "found": False}
-
-    t_dish_image = time.time()
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get(
-                UNSPLASH_SEARCH_URL,
-                params={
-                    "query": f"{dish} food recipe",
-                    "per_page": 1,
-                    "orientation": "landscape",
-                },
-                headers={"Authorization": f"Client-ID {unsplash_key}"},
-            )
-            resp.raise_for_status()
-            results = resp.json().get("results", [])
-            credit = _unsplash_credit(results[0]) if results else None
-            if credit:
-                image_url = results[0]["urls"]["regular"]
-                print(f"[TIMING] dish_image_call: {time.time() - t_dish_image:.2f}s")
-                return {"image_url": image_url, "found": True, "credit": credit}
-    except Exception:
-        pass
-    print(f"[TIMING] dish_image_call (not found): {time.time() - t_dish_image:.2f}s")
-    return {"image_url": "", "found": False}
-
-
-@app.get("/api/ingredient-image")
-async def get_ingredient_image(request: Request, name: str):
-    """Best-effort Top Up product image via the same Unsplash key as
-    /api/dish-image (replaces the old Google Custom Search-backed
-    version). Never raises — a missing key, no results, or a
-    network/parse failure all just return found=False so the frontend
-    keeps its emoji fallback."""
-    if refusal := _login_required(request):
-        return refusal
-    unsplash_key = os.environ.get("UNSPLASH_ACCESS_KEY", "")
-    if not unsplash_key:
-        return {"image_url": "", "found": False}
-
-    t_ingredient_image = time.time()
-    try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            resp = await client.get(
-                UNSPLASH_SEARCH_URL,
-                params={
-                    "query": f"{name} ingredient food",
-                    "per_page": 1,
-                    "orientation": "squarish",
-                },
-                headers={"Authorization": f"Client-ID {unsplash_key}"},
-            )
-            resp.raise_for_status()
-            results = resp.json().get("results", [])
-            credit = _unsplash_credit(results[0]) if results else None
-            if credit:
-                image_url = results[0]["urls"]["small"]
-                print(f"[TIMING] ingredient_image_call: {time.time() - t_ingredient_image:.2f}s")
-                return {"image_url": image_url, "found": True, "credit": credit}
-    except Exception:
-        pass
-    print(f"[TIMING] ingredient_image_call (not found): {time.time() - t_ingredient_image:.2f}s")
-    return {"image_url": "", "found": False}
 
 
 # ---------------------------------------------------------------------------

@@ -35,8 +35,8 @@ def user(seed="one") -> TestClient:
 
 @pytest.fixture(autouse=True)
 def no_third_party_keys(monkeypatch):
-    """app.py loads .env on import: without this a developer's real keys would make these tests call Gemini, YouTube and Unsplash."""
-    for name in ("GEMINI_SUGGESTIONS_API_KEY", "YOUTUBE_API_KEY", "UNSPLASH_ACCESS_KEY", "GOOGLE_API_KEY"):
+    """app.py loads .env on import: without this a developer's real keys would make these tests call Gemini and YouTube."""
+    for name in ("GEMINI_SUGGESTIONS_API_KEY", "YOUTUBE_API_KEY", "GOOGLE_API_KEY"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -201,7 +201,7 @@ def test_vision_only_checks_the_bytes_too(gemini):
 # ---- routes that were open ----------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("method,path", [
-    ("get", "/api/youtube?dish=poha"), ("get", "/api/dish-image?dish=poha"), ("get", "/api/ingredient-image?name=egg"),
+    ("get", "/api/youtube?dish=poha"),
     ("post", "/api/fridge-scans"), ("get", "/api/fridge-scans/1"), ("post", "/api/fridge-scans/1/confirm"),
 ])
 def test_routes_that_spend_a_quota_or_write_data_need_login(method, path):
@@ -211,8 +211,13 @@ def test_routes_that_spend_a_quota_or_write_data_need_login(method, path):
 
 def test_the_lookup_routes_work_signed_in():
     c = signed_in(TestClient(a.app))
-    for path in ("/api/youtube?dish=poha", "/api/dish-image?dish=poha", "/api/ingredient-image?name=egg"):
-        assert c.get(path).status_code == 200
+    assert c.get("/api/youtube?dish=poha").status_code == 200
+
+
+def test_the_photo_lookup_routes_are_gone():
+    c = signed_in(TestClient(a.app))
+    for path in ("/api/dish-image?dish=poha", "/api/ingredient-image?name=egg"):
+        assert c.get(path).status_code == 404
 
 
 def test_health_and_auth_status_stay_open():

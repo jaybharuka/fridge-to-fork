@@ -8,12 +8,10 @@ const read = (p: string) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g,
 const walk = (dir: string): string[] =>
   readdirSync(join(root, dir)).flatMap(n => (statSync(join(root, `${dir}/${n}`)).isDirectory() ? walk(`${dir}/${n}`) : [`${dir}/${n}`]));
 
-test('the recipe photo waterfall is Unsplash, then the YouTube thumbnail, then the placeholder', () => {
+test('the recipe photo is the YouTube thumbnail, then the placeholder', () => {
   const src = read('lib/dishHeroImage.ts');
-  assert.match(src, /Source 1 .* Unsplash/);
-  assert.match(src, /Source 2 .* YouTube recipe video thumbnail/);
-  assert.doesNotMatch(src, /Source 3/);
   assert.match(src, /source: 'youtube'/);
+  assert.doesNotMatch(src, /\/api\/(dish|ingredient)-image/);
 });
 
 test('nothing in the app calls TheMealDB (its free key is for development use only)', () => {
@@ -27,6 +25,6 @@ test('a top-up card is named by its visible text, with no label that could disag
   const src = read('components/results/TopUpCard.tsx');
   assert.doesNotMatch(src, /aria-label/);
   assert.match(src, /aria-pressed=\{selected\}/);
-  assert.match(src, /alt=""/);
+  assert.doesNotMatch(src, /<img/);
   assert.match(src, /topupSheetEmojiFallback\} aria-hidden="true"/);
 });

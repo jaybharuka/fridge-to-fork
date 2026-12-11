@@ -44,7 +44,6 @@ sync.
 | `GOOGLE_API_KEY_2` to `_5` | optional extra Gemini keys |
 | `GEMINI_SUGGESTIONS_API_KEY` | your Gemini key |
 | `YOUTUBE_API_KEY` | your YouTube Data API key |
-| `UNSPLASH_ACCESS_KEY` | your Unsplash key |
 | `SECRET_KEY` | fresh random value — `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `DELIVERY_ADDRESS` | e.g. `Mumbai, India` |
 | `APP_BASE_URL` | the Vercel frontend URL, e.g. `https://fridge-to-fork-cyan.vercel.app` |
