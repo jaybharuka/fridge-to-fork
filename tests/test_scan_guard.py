@@ -261,3 +261,61 @@ def test_a_refusal_still_carries_cors_headers_so_the_page_can_read_it(gemini):
         post_scan(c)
     r = post_scan(c, headers={"Origin": GOOD_ORIGIN})
     assert r.status_code == 429 and r.headers["access-control-allow-origin"] == GOOD_ORIGIN
+
+
+# ---- what counts toward the limit -----------------------------------------------------------------------------------------
+
+def _six_good_scans_still_fit(c):
+    assert [post_scan(c).status_code for _ in range(6)] == [200] * 6
+
+
+def test_scans_refused_before_gemini_do_not_use_the_allowance(gemini):
+    c = user()
+    bad_type = {"fridge_photo_0": ("f.jpg", b"not an image", "image/jpeg")}
+    many = {f"fridge_photo_{i}": ("f.jpg", TINY_JPEG, "image/jpeg") for i in range(3)}
+    many["file"] = ("f.jpg", TINY_JPEG, "image/jpeg")
+    for _ in range(8):
+        assert post_scan(c, files=bad_type).status_code == 415
+        assert post_scan(c, files=many).status_code == 400
+    gemini.assert_not_called()
+    _six_good_scans_still_fit(c)
+
+
+def test_oversize_uploads_do_not_use_the_allowance(gemini, monkeypatch):
+    c = user()
+    monkeypatch.setenv("SCAN_MAX_PHOTO_BYTES", "100")
+    for _ in range(8):
+        assert post_scan(c, files={"fridge_photo_0": ("f.jpg", TINY_JPEG + bytes(200), "image/jpeg")}).status_code == 413
+    monkeypatch.setenv("SCAN_MAX_BODY_BYTES", "1000")
+    for _ in range(8):
+        assert post_scan(c, files={"fridge_photo_0": ("f.jpg", TINY_JPEG + bytes(5000), "image/jpeg")}).status_code == 413
+    monkeypatch.delenv("SCAN_MAX_PHOTO_BYTES")
+    monkeypatch.delenv("SCAN_MAX_BODY_BYTES")
+    _six_good_scans_still_fit(c)
+
+
+def test_a_crash_on_our_side_does_not_use_the_allowance(gemini):
+    c = TestClient(a.app, raise_server_exceptions=False)
+    c.headers["Authorization"] = f"Bearer {token('one')}"
+    with patch.object(scan_guard, "read_checked_photo", side_effect=RuntimeError("our bug")):
+        assert [post_scan(c).status_code for _ in range(8)] == [500] * 8
+    _six_good_scans_still_fit(c)
+
+
+def test_a_busy_turn_away_does_not_use_the_allowance(gemini, monkeypatch):
+    c = user()
+    monkeypatch.setenv("SCAN_MAX_CONCURRENT", "1")
+    a.scan_slots.in_use = 1  # someone else's scan is in flight
+    for _ in range(8):
+        assert post_scan(c).status_code == 503
+    a.scan_slots.in_use = 0
+    monkeypatch.delenv("SCAN_MAX_CONCURRENT")
+    _six_good_scans_still_fit(c)
+
+
+def test_a_scan_that_reached_gemini_and_failed_still_counts(gemini):
+    gemini.side_effect = RuntimeError("gemini is down")
+    c = user()
+    assert [post_scan(c).status_code for _ in range(6)] == [200] * 6  # the failure is reported inside the stream
+    assert gemini.call_count == 6
+    assert post_scan(c).status_code == 429

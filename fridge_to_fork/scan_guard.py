@@ -65,6 +65,9 @@ GUARDED = {
 }
 # only the three that run a whole Gemini pipeline hold a concurrency slot
 HOLDS_SLOT = {"scan", "replan"}
+# A request that ends with one of these never got as far as Gemini, or died on our side, so it does not use up the user's allowance.
+# Gemini-side failures (a scan that reports scan_failed, a 502 or 503 from the planner) still count: they cost real calls.
+REFUND_STATUSES = frozenset({400, 401, 403, 413, 415, 500})
 JSON_BODY_LIMIT = 256 * 1024  # /api/replan sends dish and ingredient lists, never a file
 
 
@@ -95,6 +98,13 @@ class RateLimiter:
                 return max(1.0, hits[0] + ONE_DAY - now)
             hits.append(now)
             return None
+
+    def refund(self, bucket: str, user: str) -> None:
+        """Gives back the newest hit (the request that was just turned away by our own checks or crashed on our side)."""
+        with self._lock:
+            hits = self._hits.get((bucket, user))
+            if hits:
+                hits.pop()
 
     def _sweep(self, now: float) -> None:
         for key in [k for k, h in self._hits.items() if not h or h[-1] <= now - ONE_DAY]:
@@ -183,22 +193,38 @@ class ScanGuard:
         if scope["method"] == "POST":
             declared = request.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > limit:
+                self.limiter.refund(bucket, user_key(token))
                 await refusal(413, "too_large", TOO_LARGE_MESSAGE)(scope, receive, send)
                 return
 
         holds = bucket in HOLDS_SLOT
         if holds and not self.slots.take(_env_int("SCAN_MAX_CONCURRENT", 5)):
             print("[SCAN GUARD] too many scans in flight: turning one away")
+            self.limiter.refund(bucket, user_key(token))
             await refusal(503, "busy", BUSY_MESSAGE, 30)(scope, receive, send)
             return
+
+        status = 0
+
+        async def watching_send(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
         try:
             if scope["method"] == "POST":
-                await self._run_with_body_cap(scope, receive, send, limit)
+                await self._run_with_body_cap(scope, receive, watching_send, limit)
             else:
-                await self.app(scope, receive, send)
+                await self.app(scope, receive, watching_send)
+        except Exception:
+            status = 500
+            raise
         finally:
             if holds:
                 self.slots.release()
+            if status in REFUND_STATUSES:
+                self.limiter.refund(bucket, user_key(token))
 
     async def _run_with_body_cap(self, scope: Scope, receive: Receive, send: Send, limit: int) -> None:
         """Runs the app, counting the body as it is read. Past the cap the app is told the client went away (raising instead would
