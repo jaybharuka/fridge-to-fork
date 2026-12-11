@@ -173,3 +173,52 @@ def test_allowed_users_accepts_digits_with_country_code_a_leading_plus_and_space
     assert config.allowed_users() == {"919876543210", "919876543211", "919876543212", "US.abc123"}
     monkeypatch.setenv("WA_ALLOWED_USERS", "")
     assert config.allowed_users() == frozenset()
+
+
+# ---- the allow-list matches any identifier in the payload ------------------------------------------------------------------
+
+PHONE, OTHER_PHONE, MY_BSUID, OTHER_BSUID = "919811100001", "919811100002", "IN.abc123", "IN.zzz999"
+
+
+def _allowed_after(client, meta, monkeypatch, allow, payload):
+    monkeypatch.setenv("WA_ALLOWED_USERS", allow)
+    assert post(client, payload).status_code == 200
+    wait()
+    return len(meta.sent) > 0  # a reply went out: the sender was accepted
+
+
+from tests.wa_fakes import both_ids_text_msg, bsuid_text_msg  # noqa: E402
+
+
+def test_phone_only_payload_matches_a_phone_entry(client, meta, monkeypatch):
+    assert _allowed_after(client, meta, monkeypatch, "+91 98111 00001", text_msg(PHONE, "help"))
+
+
+def test_bsuid_only_payload_matches_a_bsuid_entry(client, meta, monkeypatch):
+    assert _allowed_after(client, meta, monkeypatch, MY_BSUID, bsuid_text_msg(MY_BSUID, "help"))
+
+
+def test_payload_with_both_ids_matches_when_the_list_has_the_phone(client, meta, monkeypatch):
+    assert _allowed_after(client, meta, monkeypatch, PHONE, both_ids_text_msg(PHONE, MY_BSUID))
+
+
+def test_payload_with_both_ids_matches_when_the_list_has_the_bsuid(client, meta, monkeypatch):
+    assert _allowed_after(client, meta, monkeypatch, MY_BSUID, both_ids_text_msg(PHONE, MY_BSUID))
+
+
+def test_payload_matching_neither_id_is_ignored(client, meta, monkeypatch):
+    assert not _allowed_after(client, meta, monkeypatch, f"{OTHER_PHONE},{OTHER_BSUID}", both_ids_text_msg(PHONE, MY_BSUID))
+
+
+def test_rejected_sender_log_has_only_a_hash_and_kinds_by_default_and_raw_ids_only_with_the_flag(client, meta, monkeypatch, capsys):
+    monkeypatch.setenv("WA_ALLOWED_USERS", OTHER_PHONE)
+    post(client, both_ids_text_msg(PHONE, MY_BSUID, "secret words"))
+    wait()
+    out = capsys.readouterr().out
+    assert "ids=bsuid, phone" in out or "ids=phone, bsuid" in out
+    assert PHONE not in out and MY_BSUID not in out and "secret words" not in out
+    monkeypatch.setenv("WA_LOG_REJECTED_SENDER_IDS", "1")
+    post(client, both_ids_text_msg(PHONE, MY_BSUID, "secret words"))
+    wait()
+    out = capsys.readouterr().out
+    assert PHONE in out and MY_BSUID in out and "secret words" not in out

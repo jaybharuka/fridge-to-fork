@@ -47,3 +47,9 @@ Run exactly one instance of the service. A restart forgets every conversation (a
 5. With the test number, add your own number as an allowed recipient, and message the number first (replies are free-form, so they only
    work inside the 24 hours after the sender last wrote).
 6. Set `WA_ALLOWED_USERS` to your own number, then `WA_ENABLED=1`.
+
+## Allow-list matching, and finding your own id
+
+A sender is allowed if ANY identifier Meta sends for them is on `WA_ALLOWED_USERS`: the phone digits (the message `from` and the contact `wa_id`) or the business-scoped user id (like `IN.abc123`). Replies go to the business-scoped id when there is one, else the phone.
+
+If your messages are being ignored and you do not know which id Meta uses for you: set `WA_LOG_REJECTED_SENDER_IDS=1` (owner setup only), message the bot once, copy your id from the Render log line "rejected sender ids", add it to `WA_ALLOWED_USERS`, then **turn the flag off again** and delete the log lines if you can (the ids are phone numbers). With the flag off, the log only has a hash and which kinds of id were present ("phone", "bsuid").
