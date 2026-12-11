@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       <h2>Who handles it</h2>
       <ul>
         <li>Google&apos;s AI reads your photos and dish text. Google handles them under Google&apos;s terms.</li>
-        <li>YouTube provides the recipe videos.</li>
+        <li>YouTube provides the recipe videos and receives the dish name to find them.</li>
         <li>Swiggy handles orders, addresses and payment, under Swiggy&apos;s terms.</li>
       </ul>
 
