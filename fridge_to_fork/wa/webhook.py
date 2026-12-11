@@ -12,6 +12,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -23,21 +24,64 @@ from .graph import GraphClient
 from .limits import SeenIds, SlidingLimiter
 from .messages import Incoming, id_kinds, parse_payload
 from .state import SessionStore
+from .store import MemoryStore, make_store
 
 MAX_BODY_BYTES = 1024 * 1024
+DB_RETRY_SECONDS = 60
 
 
 class Channel:
     """Everything the WhatsApp channel keeps in memory. One per process (the service must run a single instance)."""
 
-    def __init__(self, graph: GraphClient | None = None, *, scan_kwargs: dict | None = None) -> None:
+    def __init__(self, graph: GraphClient | None = None, *, scan_kwargs: dict | None = None, db=None, swiggy=None, notice_delay: float | None = None) -> None:
         self.graph = graph or GraphClient()
         self.seen = SeenIds()
         self.limiter = SlidingLimiter()
         self.store = SessionStore()
         self.slots = scan_guard.Slots()
-        self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, scan_kwargs=scan_kwargs)
+        self.db = db or make_store()
+        self._primary = self.db  # the configured store; self.db is a MemoryStore while it is unreachable
+        self._retry_at = 0.0
+        extra = {} if notice_delay is None else {"notice_delay": notice_delay}
+        self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, persist_store=self.db, swiggy=swiggy, scan_kwargs=scan_kwargs, **extra)
         self.tasks: set[asyncio.Task] = set()
+        self._ready = False
+        self._ready_lock: asyncio.Lock | None = None
+        self._last_purge = 0.0
+
+    async def ready(self) -> None:
+        """Creates the tables once. If the database cannot be reached the channel carries on in phase 1 mode (memory only, no Swiggy), logs one
+        warning, and tries the database again at most once a minute, so a database that was only briefly down comes back without a restart."""
+        if self._ready:
+            return
+        if self._ready_lock is None:
+            self._ready_lock = asyncio.Lock()
+        async with self._ready_lock:
+            if self._ready or time.monotonic() < self._retry_at:
+                return
+            primary = self._primary
+            try:
+                await primary.migrate()
+            except Exception as e:  # a database outage must not stop the bot answering
+                self._retry_at = time.monotonic() + DB_RETRY_SECONDS
+                if self.db is primary:
+                    print(f"[WA] WARNING database unreachable ({type(e).__name__}); answering in phase 1 mode (no Swiggy, nothing saved) and retrying every {DB_RETRY_SECONDS}s")
+                    self.db = MemoryStore()
+                    self.bot.db = self.db
+                return
+            self.db = primary
+            self.bot.db = primary
+            self._ready = True
+            print("[WA] database ready")
+
+    async def _housekeeping(self) -> None:
+        now = time.monotonic()
+        if now - self._last_purge > 3600:
+            self._last_purge = now
+            try:
+                await self.db.purge()
+            except Exception as e:
+                print(f"[WA] purge failed {type(e).__name__}")
 
     def accept(self, payload: dict) -> list[asyncio.Task]:
         """Filters a verified webhook body and starts processing what passes. Returns the tasks (the route ignores them, tests wait)."""
@@ -61,8 +105,16 @@ class Channel:
 
     async def _process(self, inc: Incoming) -> None:
         try:
+            await self.ready()
+            await self._housekeeping()
             async with self.bot.lock(inc.sender):
-                await self.bot.handle(inc)
+                try:
+                    fresh = await self.db.first_time(inc.wamid)  # also survives a restart: Meta re-sends what it thinks was not answered
+                except Exception as e:
+                    print(f"[WA] dedupe store failed {type(e).__name__}")
+                    fresh = True
+                if fresh:
+                    await self.bot.handle(inc)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # one bad message must not take the channel down; the type is enough to find it

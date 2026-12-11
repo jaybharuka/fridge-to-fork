@@ -58,7 +58,8 @@ from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
 from fridge_to_fork.scan_routes import make_router as make_scan_router
-from fridge_to_fork.wa.webhook import make_router as make_wa_router
+from fridge_to_fork.wa import auth as wa_auth
+from fridge_to_fork.wa.webhook import get_channel as get_wa_channel, make_router as make_wa_router
 from fridge_to_fork import scan_guard
 from fridge_to_fork.seed_canonical_ingredients import seed as _seed_canonical_ingredients
 
@@ -437,6 +438,10 @@ async def auth_login(request: Request, next: str = "/"):
 
 @app.get("/auth/callback")
 async def auth_callback(request: Request, code: str = "", state: str = ""):
+    # A WhatsApp login (started from /auth/wa/start) has its own state, kept in the database; anything else is the web login below, unchanged.
+    wa_login = await wa_auth.maybe_handle_callback(lambda: get_wa_channel().db, code, state, SWIGGY_AUTH_BASE, _app_base_url() + "/auth/callback")
+    if wa_login is not None:
+        return wa_login
     stored_state = request.session.get("oauth_state")
     if not state or state != stored_state:
         return HTMLResponse(
@@ -711,6 +716,7 @@ async def replan(request: Request, body: ReplanRequest):
 
 # WhatsApp channel (phase 1): 404 everywhere unless WA_ENABLED is on; server to server, so no web login or Origin check, and it has no Swiggy access.
 app.include_router(make_wa_router())
+app.include_router(wa_auth.make_router(lambda: get_wa_channel().db, _get_swiggy_client_id, SWIGGY_AUTH_BASE, lambda: _app_base_url() + "/auth/callback"))
 app.include_router(make_instamart_router(_access_token))
 app.include_router(make_food_router(_access_token))
 

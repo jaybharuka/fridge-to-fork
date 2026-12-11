@@ -12,6 +12,7 @@ import httpx
 
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion, RecipeIngredient
 from fridge_to_fork.wa.graph import GraphClient
+from fridge_to_fork.wa.store import MemoryStore
 from fridge_to_fork.wa.webhook import Channel
 
 APP_SECRET = "test-app-secret"
@@ -197,8 +198,10 @@ def good_planner(suggestions=None, calls: list | None = None):
     return run
 
 
-def make_channel(meta: FakeMeta, **scan_kwargs) -> Channel:
-    return Channel(GraphClient(transport=meta.transport), scan_kwargs=scan_kwargs or {"identify": good_identify(), "plan_runner": good_planner()})
+def make_channel(meta: FakeMeta, db=None, swiggy=None, notice_delay: float = 0.0, **scan_kwargs) -> Channel:
+    """A channel on a fake Meta, an in-memory database and (optionally) a fake Swiggy. notice_delay 0: the 'working' message goes at once."""
+    return Channel(GraphClient(transport=meta.transport), scan_kwargs=scan_kwargs or {"identify": good_identify(), "plan_runner": good_planner()},
+                   db=db or MemoryStore(), swiggy=swiggy, notice_delay=notice_delay)
 
 
 async def settle(channel: Channel, timeout: float = 5.0) -> None:
@@ -219,3 +222,126 @@ async def send_while_scanning(channel: Channel, payload: dict) -> None:
     """Like send(), but waits only for the message to be handled, not for a scan task it may have started or that is already running."""
     tasks = channel.accept(payload)
     await asyncio.gather(*tasks)
+
+
+# ---- fake Swiggy and the login ---------------------------------------------------------------------------------------------
+
+def opt(spin: str, name: str, price: float, size: str = "500 g", available: bool = True, max_qty=None) -> dict:
+    return {"spinId": spin, "skuId": f"sku-{spin}", "name": name, "size": size, "price": price, "available": available, "maxQuantity": max_qty,
+            "brand": None, "mrp": None, "imageUrl": None}
+
+
+DEFAULT_CATALOG = {
+    "onion": [opt("on1", "Fresh Onion", 40, "1 kg"), opt("on2", "Onion Premium", 30, "500 g"), opt("on3", "Onion Pack", 55, "2 kg"), opt("on4", "Onion Gone", 20, "1 kg", available=False)],
+    "tomato": [opt("to1", "Tomato Hybrid", 60, "1 kg"), opt("to2", "Tomato Desi", 45, "500 g")],
+}
+
+
+class FakeSwiggy:
+    """Stands in for wa.swiggy_api.SwiggyApi: no network. Records every call (name, token seen, args). Set `.raise_on[name]` to make one fail."""
+
+    def __init__(self, catalog=None) -> None:
+        self.calls: list[tuple] = []
+        self.addresses_data = [{"id": "addr-home", "label": "Home", "addressLine": "12 MG Road, Bengaluru", "category": "HOME"}]
+        self.catalog = DEFAULT_CATALOG if catalog is None else catalog
+        self.raise_on: dict[str, Exception] = {}
+        self.coupons = {"available": True, "items": [
+            {"code": "SAVE20", "title": "Save 20 rupees", "description": "On orders above 99", "applicable": True, "message": None, "terms": []},
+            {"code": "NOPE", "title": "Not for this cart", "description": "", "applicable": False, "message": "Add more", "terms": []}]}
+        self.delivery_fee = 15.0
+        self.discount = 0.0
+        self.last_selection: list[dict] = []
+        self.orders_data: list[dict] = []
+        self.status_data: dict[str, dict] = {}
+        self.min_order = 0.0
+
+    def _enter(self, name, token, *args):
+        self.calls.append((name, token, *args))
+        if name in self.raise_on:
+            raise self.raise_on[name]
+
+    async def addresses(self, token):
+        self._enter("addresses", token)
+        return {"addresses": self.addresses_data, "defaultId": self.addresses_data[0]["id"] if self.addresses_data else None}
+
+    async def search(self, token, ingredients, address_id):
+        self._enter("search", token, list(ingredients), address_id)
+        return {"address": {"id": address_id}, "results": [
+            {"ingredient": n, "options": [dict(o) for o in self.catalog.get(n.lower(), [])], "note": None if self.catalog.get(n.lower()) else "No match on Instamart"}
+            for n in ingredients]}
+
+    def _review(self, address_id):
+        by_spin = {o["spinId"]: o for opts in self.catalog.values() for o in opts}
+        items = [{"spinId": s["spin_id"], "skuId": s["sku_id"], "name": by_spin[s["spin_id"]]["name"], "variant": by_spin[s["spin_id"]]["size"],
+                  "quantity": s["quantity"], "price": by_spin[s["spin_id"]]["price"]} for s in self.last_selection]
+        item_total = sum(i["price"] * i["quantity"] for i in items)
+        total = item_total + self.delivery_fee - self.discount
+        blockers = [f"Instamart's minimum order is ₹{self.min_order:g}."] if item_total < self.min_order else []
+        return {"items": items, "lineItems": [{"label": "Item total", "value": f"₹{item_total:g}"}, {"label": "Delivery fee", "value": f"₹{self.delivery_fee:g}"}]
+                + ([{"label": "Coupon discount", "value": f"-₹{self.discount:g}"}] if self.discount else []),
+                "total": f"₹{total:g}", "totalLabel": "To pay", "blockers": blockers, "canCheckout": not blockers, "warning": None}
+
+    async def build_cart(self, token, address_id, selections):
+        self._enter("build_cart", token, address_id, [dict(s) for s in selections])
+        self.last_selection, self.discount = [dict(s) for s in selections], 0.0
+        return {"review": self._review(address_id), "adjustments": [], "coupons": self.coupons}
+
+    async def apply_coupon(self, token, address_id, code):
+        self._enter("apply_coupon", token, address_id, code)
+        self.discount = 20.0
+        return {"review": self._review(address_id), "coupon": {"code": code, "title": "Save 20 rupees", "savings": 20.0}, "coupons": self.coupons}
+
+    async def orders(self, token):
+        self._enter("orders", token)
+        return {"orders": self.orders_data, "hasMore": False}
+
+    async def order_status(self, token, order_id, address_id):
+        self._enter("order_status", token, order_id)
+        return {"delivery": self.status_data.get(order_id), "tracking": None, "notes": []}
+
+    def names(self) -> list[str]:
+        return [c[0] for c in self.calls]
+
+
+def vault_env(monkeypatch) -> None:
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("WA_VAULT_KEYS", Fernet.generate_key().decode())
+    monkeypatch.setenv("SECRET_KEY", "test-secret-key")
+
+
+def make_swiggy_channel(meta: FakeMeta, swiggy: FakeSwiggy | None = None, db: MemoryStore | None = None, **kw) -> Channel:
+    """A channel whose database counts as durable (so Swiggy features are on) and whose Swiggy is the fake."""
+    return make_channel(meta, db=db or MemoryStore(persistent=True), swiggy=swiggy or FakeSwiggy(), **kw)
+
+
+def link_of(meta: FakeMeta, to: str = ALICE) -> str:
+    """The login link the bot last sent to `to` (a call-to-action message)."""
+    for m in reversed(meta.sent):
+        if m.get("to") == to and m.get("interactive", {}).get("type") == "cta_url":
+            url = m["interactive"]["action"]["parameters"]["url"]
+            if "/auth/wa/start" in url:
+                return url
+    raise AssertionError("no login link was sent")
+
+
+class _FakeTokenResponse:
+    status_code = 200
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return {"access_token": "swiggy-access-token-1", "expires_in": 432000}
+
+
+class FakeSwiggyAuthClient:
+    """Replaces httpx.AsyncClient inside wa.auth: the token endpoint answers with a token, nothing leaves the machine."""
+    posts: list[dict] = []
+
+    def __init__(self, *a, **kw): ...
+    async def __aenter__(self): return self
+    async def __aexit__(self, *a): return False
+
+    async def post(self, url, data=None, **kw):
+        FakeSwiggyAuthClient.posts.append({"url": url, **(data or {})})
+        return _FakeTokenResponse()
