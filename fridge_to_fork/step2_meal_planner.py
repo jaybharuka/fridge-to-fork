@@ -683,7 +683,7 @@ def _parse_meal_plan_payload(raw_text: str) -> MealPlan:
     )
 
 
-def _call_text_model_with_retry_stream(client: genai.Client, model: str, prompt: str):
+def _call_text_model_with_retry_stream(client: genai.Client, model: str, prompt: str, timeout_seconds: float | None = None):
     """
     Streaming counterpart of _call_text_model_with_retry(): same retry/
     backoff behavior and the same final JSON parsing, but yields partial
@@ -695,6 +695,7 @@ def _call_text_model_with_retry_stream(client: genai.Client, model: str, prompt:
     """
     max_retries = 2
     backoff = 1.0
+    plan_timeout = min(resilience.PLAN_TIMEOUT_SECONDS, timeout_seconds or resilience.PLAN_TIMEOUT_SECONDS)
     for attempt in range(1, max_retries + 1):
         try:
             full_text = ""
@@ -704,10 +705,10 @@ def _call_text_model_with_retry_stream(client: genai.Client, model: str, prompt:
             stream = resilience.iter_with_idle_timeout(
                 lambda: client.models.generate_content_stream(
                     model=model, contents=prompt,
-                    config=_text_config(model, resilience.PLAN_TIMEOUT_SECONDS),
+                    config=_text_config(model, plan_timeout),
                 ),
                 resilience.PLAN_STREAM_IDLE_SECONDS,
-                resilience.PLAN_TIMEOUT_SECONDS + 5,
+                plan_timeout + 5,
                 stats,
             )
             for chunk in stream:
@@ -791,14 +792,22 @@ def plan_meals_stream(
     # on every key before ever settling for a weaker model.
     location_keys: set[str] = set()
     last_kind = "no_key"
+    budget = resilience.CallBudget(resilience.PLAN_TIMEOUT_SECONDS, resilience.PLAN_BUDGET_SECONDS)
+    out_of_time = False
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        if resilience.location_blocked(location_keys):
+        if resilience.location_blocked(location_keys) or out_of_time:
             break
         attempt = resilience.ModelAttempt(location_keys)
         for key_label, key_client in model_clients:
+            timeout = budget.next_timeout()
+            if timeout is None:
+                print(f"[Gemini] plan out of time before {chain_model} on {key_label}: stopping (kind={last_kind})")
+                last_kind = last_kind if last_kind != "no_key" else resilience.TIMEOUT
+                out_of_time = True
+                break
             started = time.monotonic()
             try:
-                for kind, payload in _call_text_model_with_retry_stream(key_client, chain_model, prompt):
+                for kind, payload in _call_text_model_with_retry_stream(key_client, chain_model, prompt, timeout):
                     if kind == "partial":
                         yield ("partial", payload)
                     else:
@@ -809,6 +818,7 @@ def plan_meals_stream(
                         return
             except Exception as e:
                 last_kind = resilience.failure_kind(e)
+                budget.note_failure(e)
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
 
@@ -994,17 +1004,24 @@ def generate_top_up_suggestions(
     # Model-first/key-second, same reasoning as vision's
     # _call_gemini_vision_with_fallback and plan_meals_stream above.
     location_keys: set[str] = set()
+    budget = resilience.CallBudget(resilience.TOP_UP_TIMEOUT_SECONDS, resilience.TOP_UP_BUDGET_SECONDS)
+    out_of_time = False
     for chain_model, model_clients in resilience.attempt_plan(chain, clients):
-        if resilience.location_blocked(location_keys):
+        if resilience.location_blocked(location_keys) or out_of_time:
             break
         attempt = resilience.ModelAttempt(location_keys)
         for key_label, client in model_clients:
+            timeout = budget.next_timeout()
+            if timeout is None:
+                print(f"[TOP_UP] out of time before {chain_model} on {key_label}: skipping suggestions")
+                out_of_time = True
+                break
             print(f"[TOP_UP] Attempting with model: {chain_model} on {key_label}")
             started = time.monotonic()
             try:
                 response = client.models.generate_content(
                     model=chain_model, contents=prompt,
-                    config=_text_config(chain_model, resilience.TOP_UP_TIMEOUT_SECONDS),
+                    config=_text_config(chain_model, timeout),
                 )
                 suggestions = _parse_top_up_response(response.text)
                 suggestions = [
@@ -1018,6 +1035,7 @@ def generate_top_up_suggestions(
                 console.print(f"[green][OK] Top-up suggestions succeeded with model: {chain_model} on {key_label}[/green]")
                 return suggestions[:5]
             except Exception as e:
+                budget.note_failure(e)
                 if resilience.note_failure(chain_model, key_label, e, attempt) == resilience.NEXT_MODEL:
                     break
 

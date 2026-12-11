@@ -11,11 +11,16 @@ timing out at 25s.
 What each failure now means (see failure_kind):
 - TIMEOUT      the model is slow on Google's side, not a key problem  -> next MODEL, and skip this model for a while
 - QUOTA        this project's quota is spent                          -> next KEY (each project has its own quota)
-- OVERLOADED   503 "high demand", transient                           -> next key, but only MAX_OVERLOADED_PER_MODEL times
+- OVERLOADED   503 "high demand", transient (the model, not the key) -> next MODEL on the same key (2026-12: it used to rotate
+               keys first, which only repeated the same overloaded model)
 - UNAVAILABLE  404 "no longer available to new users" (per key)       -> never retry that (model, key); skip it for hours
 - LOCATION     "User location is not supported": Google refuses where the SERVER is, so no key or model helps
                -> never repeated in place; after MAX_LOCATION_KEYS different keys the whole call stops (see location_blocked)
 - OTHER        anything else (bad JSON, ...)                          -> next key
+
+Time budget (2026-12-11): one real scan took 70s because vision pass 2 timed out on three models in a row (~14s each) and
+came within 3.5s of the 60s vision hard limit. Every fallback loop now owns a CallBudget (a cap on the whole call), and
+vision also has a scan deadline shared by all its passes. See CallBudget.
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ import queue
 import re
 import threading
 import time
+from contextlib import contextmanager
 from typing import Callable, Iterable, Iterator, Sequence
 
 from google.genai import types
@@ -34,7 +40,6 @@ LOCATION = "location"
 
 MODEL_COOLDOWN_SECONDS = 600.0          # a model that timed out is skipped this long
 UNAVAILABLE_COOLDOWN_SECONDS = 6 * 3600.0  # a (model, key) that 404'd "no longer available" is skipped this long
-MAX_OVERLOADED_PER_MODEL = 2
 MAX_LOCATION_KEYS = 2  # two, so that one odd answer on one key does not end a call that would have worked on another
 
 NEXT_KEY, NEXT_MODEL = "next_key", "next_model"
@@ -62,6 +67,17 @@ TOP_UP_TIMEOUT_SECONDS = _env_seconds("GEMINI_TOP_UP_TIMEOUT_SECONDS", 15.0)
 PLAN_STREAM_IDLE_SECONDS = _env_seconds("GEMINI_PLAN_STREAM_IDLE_SECONDS", 8.0)
 
 
+# Time budgets (2026-12-11), see CallBudget. A pass is one fallback loop (one vision pass, one plan, one top-up).
+# RETRY_TIMEOUT_SECONDS applies to attempts made AFTER a timeout in the same pass: that pass already proved a model slow, and the next
+# one is worth a short try, not a full wait. VISION_SCAN_BUDGET_SECONDS must stay under app.STEP1_TIMEOUT_SECONDS (60s).
+RETRY_TIMEOUT_SECONDS = _env_seconds("GEMINI_RETRY_TIMEOUT_SECONDS", 7.0)
+MIN_ATTEMPT_SECONDS = 3.0  # an attempt with less than this left cannot finish, so it is not started
+VISION_PASS_BUDGET_SECONDS = _env_seconds("GEMINI_VISION_PASS_BUDGET_SECONDS", 36.0)
+VISION_SCAN_BUDGET_SECONDS = _env_seconds("GEMINI_VISION_SCAN_BUDGET_SECONDS", 55.0)
+PLAN_BUDGET_SECONDS = _env_seconds("GEMINI_PLAN_BUDGET_SECONDS", 45.0)
+TOP_UP_BUDGET_SECONDS = _env_seconds("GEMINI_TOP_UP_BUDGET_SECONDS", 30.0)
+
+
 def http_options(timeout_seconds: float) -> types.HttpOptions:
     """One attempt, no SDK-level retry (the fallback loops are the retry layer), capped at `timeout_seconds`."""
     return types.HttpOptions(
@@ -77,8 +93,66 @@ def log_success(step: str, model: str, key_label: str, started: float) -> None:
 
 _now = time.monotonic  # patchable in tests
 _lock = threading.Lock()
+_local = threading.local()  # per scan thread: the scan deadline and the timeout of the attempt in flight
 _cold_until: dict[str, float] = {}
 _unavailable_until: dict[tuple[str, str], float] = {}
+
+
+class CallBudget:
+    """The time one fallback loop may spend. `next_timeout()` is asked before every attempt and returns the timeout to use, or
+    None when there is no time left (the loop then stops and raises its last failure). Rules:
+      - an attempt never runs past the budget, or past the scan deadline when one is set (see scan_deadline);
+      - an attempt with under MIN_ATTEMPT_SECONDS left is not started;
+      - after a TIMEOUT in this pass, attempts get at most RETRY_TIMEOUT_SECONDS (the first one got the full timeout).
+    Only the request count per attempt is unchanged: one request per attempt, never two in parallel."""
+
+    def __init__(self, timeout_seconds: float, budget_seconds: float) -> None:
+        self.timeout_seconds = timeout_seconds
+        self.deadline = _now() + budget_seconds
+        self.slow = False
+
+    def next_timeout(self) -> float | None:
+        deadline = self.deadline
+        scan = getattr(_local, "scan_deadline", None)
+        if scan is not None:
+            deadline = min(deadline, scan)
+        remaining = deadline - _now()
+        if remaining < MIN_ATTEMPT_SECONDS:
+            return None
+        timeout = min(self.timeout_seconds, RETRY_TIMEOUT_SECONDS) if self.slow else self.timeout_seconds
+        return min(timeout, remaining)
+
+    def note_failure(self, exc: BaseException) -> None:
+        if failure_kind(exc) == TIMEOUT:
+            self.slow = True
+
+
+@contextmanager
+def scan_deadline(seconds: float):
+    """Every CallBudget created in this thread inside the block also ends by now + seconds."""
+    previous = getattr(_local, "scan_deadline", None)
+    _local.scan_deadline = _now() + seconds
+    try:
+        yield
+    finally:
+        _local.scan_deadline = previous
+
+
+@contextmanager
+def attempt_timeout(seconds: float | None):
+    """Sets the timeout the next attempt in this thread uses (read by current_timeout). Exists so a loop can shorten an attempt
+    without changing the signature of the function that makes the call."""
+    previous = getattr(_local, "attempt_timeout", None)
+    _local.attempt_timeout = seconds
+    try:
+        yield
+    finally:
+        _local.attempt_timeout = previous
+
+
+def current_timeout(default: float) -> float:
+    value = getattr(_local, "attempt_timeout", None)
+    return default if value is None else min(default, value)
 
 
 class GeminiCallFailed(RuntimeError):
@@ -226,9 +300,9 @@ def note_failure(model: str, key_label: str, exc: BaseException, attempt: ModelA
             return NEXT_MODEL
         return NEXT_KEY
     if kind == OVERLOADED:
+        # "High demand" is about the model, not this key: a second key would be asked the same overloaded model.
         attempt.overloaded += 1
-        if attempt.overloaded >= MAX_OVERLOADED_PER_MODEL:
-            return NEXT_MODEL
+        return NEXT_MODEL
     return NEXT_KEY
 
 
