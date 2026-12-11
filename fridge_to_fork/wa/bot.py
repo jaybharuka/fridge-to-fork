@@ -87,13 +87,13 @@ class Bot:
 
     async def say(self, s: Session, text: str) -> None:
         for chunk in _chunks(text):
-            if not await self._try(s, self.graph.send_text(s.key, chunk)):
+            if not await self._try(s, self.graph.send_text(s.reply_to or s.key, chunk)):
                 return
 
     async def buttons(self, s: Session, body: str, options: list[tuple[str, str]]) -> None:
         """Sends reply buttons; `options` is [(action, title)]. Replaces the valid option ids with this menu's."""
         ids = s.new_menu([a for a, _ in options])
-        await self._try(s, self.graph.send_buttons(s.key, body, [(i, t) for i, (_, t) in zip(ids, options)]))
+        await self._try(s, self.graph.send_buttons(s.reply_to or s.key, body, [(i, t) for i, (_, t) in zip(ids, options)]))
 
     async def _typing(self, s: Session) -> None:
         if s.last_wamid:
@@ -104,6 +104,7 @@ class Bot:
     async def handle(self, inc: Incoming) -> None:
         s = self.store.get(inc.sender)
         s.last_wamid = inc.wamid
+        s.reply_to = inc.reply_to  # where replies go: the phone when the payload has one, else the BSUID (the key is unchanged)
         if s.step is Step.IDLE and s.retry and self.clock() > s.retry_until:
             s.clear_work()  # the "Try again" window is over: the photos kept for it go now
         if inc.kind == "unsupported":
@@ -351,7 +352,7 @@ class Bot:
         for i, (rid, suggestion) in enumerate(zip(ids, s.suggestions)):
             title = copy.cut(copy.clean(suggestion.get("name") or f"Dish {i + 1}"), 24) or f"Dish {i + 1}"
             rows.append((rid, title, copy.cut(_describe(suggestion), 72)))
-        await self._try(s, self.graph.send_list(s.key, copy.DISH_LIST_BODY, copy.DISH_LIST_BUTTON, rows))
+        await self._try(s, self.graph.send_list(s.reply_to or s.key, copy.DISH_LIST_BODY, copy.DISH_LIST_BUTTON, rows))
 
     async def _show_recipe(self, s: Session, index: int) -> None:
         s.chosen, s.step = index, Step.RECIPE
@@ -395,7 +396,7 @@ class Bot:
         url = config.app_base_url()
         if not url:
             return await self.say(s, copy.ORDER_NO_LINK)
-        await self._try(s, self.graph.send_link_button(s.key, copy.ORDER_LINK_BODY, copy.ORDER_LINK_BUTTON, url))
+        await self._try(s, self.graph.send_link_button(s.reply_to or s.key, copy.ORDER_LINK_BODY, copy.ORDER_LINK_BUTTON, url))
 
 
 def _chunks(text: str, limit: int = 4000) -> list[str]:

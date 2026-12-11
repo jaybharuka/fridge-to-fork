@@ -39,6 +39,7 @@ class Session:
     retry: str | None = None                            # "photos" or "dish": what "Try again" would run
     retry_until: float = 0.0
     last_wamid: str = ""
+    reply_to: str = ""                                  # the address replies are sent to (see messages.Incoming.reply_to)
 
     def new_menu(self, actions: list[str]) -> list[str]:
         """Replaces the valid option ids with fresh ones (a random nonce per menu) and returns them in the order of `actions`."""
