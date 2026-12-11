@@ -5,9 +5,12 @@ The schema is created by migrate(), idempotent, run once at startup. Nothing her
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
+import ssl as _ssl
 from datetime import datetime
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .store import EVENT_TTL, LINK_TTL, MAX_CODE_ATTEMPTS, MAX_SAVED, SESSION_TTL, utcnow
 
@@ -33,12 +36,61 @@ CREATE TABLE IF NOT EXISTS wa_events (wamid text PRIMARY KEY, seen_at timestampt
 """
 
 
+POOL_MAX = 3  # small on purpose: Neon's free tier has few connections
+RETRY_DELAYS = (0.5, 1.0, 2.0)  # a paused Neon database can refuse the first connection; waits between attempts
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "")
+_DROP_PARAMS = ("sslmode", "channel_binding")  # asyncpg would pass unknown parameters on as server settings and fail
+
+
+def connection_args(dsn: str) -> tuple[str, dict]:
+    """(dsn, asyncpg keyword arguments) for a Neon or ordinary Postgres string.
+    Pooled host ("-pooler", PgBouncer in transaction mode): statement_cache_size=0, since prepared statements do not survive it.
+    SSL is required for every non-local host (and wherever the string says sslmode=require or verify-*); the TLS context is passed explicitly."""
+    parts = urlsplit(dsn)
+    host = (parts.hostname or "").lower()
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    mode = next((v for k, v in query if k == "sslmode"), "")
+    kwargs: dict = {}
+    if "-pooler" in host:
+        kwargs["statement_cache_size"] = 0
+    if mode in ("require", "verify-ca", "verify-full") or (host not in _LOCAL_HOSTS and mode not in ("disable", "allow")):
+        kwargs["ssl"] = _ssl.create_default_context() if mode in ("verify-ca", "verify-full") else _require_ssl()
+    kept = urlencode([(k, v) for k, v in query if k not in _DROP_PARAMS])
+    return urlunsplit(parts._replace(query=kept)), kwargs
+
+
+def _require_ssl() -> _ssl.SSLContext:
+    """Encrypted but not certificate-verified: what libpq's sslmode=require means."""
+    ctx = _ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = _ssl.CERT_NONE
+    return ctx
+
+
+async def with_retry(fn, delays=None):
+    """Runs fn(); on a connection-type failure waits and tries again, then raises the last error."""
+    waits = RETRY_DELAYS if delays is None else delays
+    for wait in (*waits, None):
+        try:
+            return await fn()
+        except (OSError, asyncio.TimeoutError, ConnectionError, EOFError) as e:
+            last = e
+        except Exception as e:  # asyncpg's own connection errors share a base we do not want to import at module load
+            if not type(e).__module__.startswith("asyncpg") or not any(k in type(e).__name__ for k in ("Connect", "Interface", "Timeout", "Shutdown")):
+                raise
+            last = e
+        if wait is None:
+            raise last
+        await asyncio.sleep(wait)
+
+
 class PgStore:
     persistent = True
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, *, retry_delays=None) -> None:
         self._dsn = dsn
         self._pool = None
+        self._delays = retry_delays
         self.clock = utcnow
 
     async def _p(self):
@@ -48,7 +100,13 @@ class PgStore:
             async def init(conn):
                 await conn.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 
-            self._pool = await asyncpg.create_pool(self._dsn, min_size=1, max_size=4, init=init, command_timeout=15)
+            dsn, kwargs = connection_args(self._dsn)
+
+            async def make():
+                return await asyncpg.create_pool(dsn, min_size=1, max_size=POOL_MAX, init=init, command_timeout=15, timeout=10,
+                                                 max_inactive_connection_lifetime=240, **kwargs)  # drop idle connections before Neon pauses
+
+            self._pool = await with_retry(make, self._delays)
         return self._pool
 
     async def close(self) -> None:
@@ -57,7 +115,10 @@ class PgStore:
             self._pool = None
 
     async def migrate(self) -> None:
-        await (await self._p()).execute(SCHEMA)
+        async def run():
+            await (await self._p()).execute(SCHEMA)
+
+        await with_retry(run, self._delays)  # the first query is where a just-woken database most often fails once
 
     async def first_time(self, wamid: str) -> bool:
         return await (await self._p()).fetchval(

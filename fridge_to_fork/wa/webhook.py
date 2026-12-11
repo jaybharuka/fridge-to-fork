@@ -27,6 +27,7 @@ from .state import SessionStore
 from .store import MemoryStore, make_store
 
 MAX_BODY_BYTES = 1024 * 1024
+DB_RETRY_SECONDS = 60
 
 
 class Channel:
@@ -39,6 +40,8 @@ class Channel:
         self.store = SessionStore()
         self.slots = scan_guard.Slots()
         self.db = db or make_store()
+        self._primary = self.db  # the configured store; self.db is a MemoryStore while it is unreachable
+        self._retry_at = 0.0
         extra = {} if notice_delay is None else {"notice_delay": notice_delay}
         self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, persist_store=self.db, swiggy=swiggy, scan_kwargs=scan_kwargs, **extra)
         self.tasks: set[asyncio.Task] = set()
@@ -47,21 +50,29 @@ class Channel:
         self._last_purge = 0.0
 
     async def ready(self) -> None:
-        """Creates the tables once. If the database cannot be reached the channel carries on in phase 1 mode (memory only, no Swiggy)."""
+        """Creates the tables once. If the database cannot be reached the channel carries on in phase 1 mode (memory only, no Swiggy), logs one
+        warning, and tries the database again at most once a minute, so a database that was only briefly down comes back without a restart."""
         if self._ready:
             return
         if self._ready_lock is None:
             self._ready_lock = asyncio.Lock()
         async with self._ready_lock:
-            if self._ready:
+            if self._ready or time.monotonic() < self._retry_at:
                 return
+            primary = self._primary
             try:
-                await self.db.migrate()
+                await primary.migrate()
             except Exception as e:  # a database outage must not stop the bot answering
-                print(f"[WA] database unavailable ({type(e).__name__}): running in memory-only mode")
-                self.db = MemoryStore()
-                self.bot.db = self.db
+                self._retry_at = time.monotonic() + DB_RETRY_SECONDS
+                if self.db is primary:
+                    print(f"[WA] WARNING database unreachable ({type(e).__name__}); answering in phase 1 mode (no Swiggy, nothing saved) and retrying every {DB_RETRY_SECONDS}s")
+                    self.db = MemoryStore()
+                    self.bot.db = self.db
+                return
+            self.db = primary
+            self.bot.db = primary
             self._ready = True
+            print("[WA] database ready")
 
     async def _housekeeping(self) -> None:
         now = time.monotonic()
