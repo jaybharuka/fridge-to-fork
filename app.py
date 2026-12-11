@@ -58,6 +58,7 @@ from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
 from fridge_to_fork.scan_routes import make_router as make_scan_router
+from fridge_to_fork.wa.webhook import make_router as make_wa_router
 from fridge_to_fork import scan_guard
 from fridge_to_fork.seed_canonical_ingredients import seed as _seed_canonical_ingredients
 
@@ -708,6 +709,8 @@ async def replan(request: Request, body: ReplanRequest):
 # Instamart groceries — staged search -> cart -> checkout (fridge_to_fork/instamart.py)
 # ---------------------------------------------------------------------------
 
+# WhatsApp channel (phase 1): 404 everywhere unless WA_ENABLED is on; server to server, so no web login or Origin check, and it has no Swiggy access.
+app.include_router(make_wa_router())
 app.include_router(make_instamart_router(_access_token))
 app.include_router(make_food_router(_access_token))
 

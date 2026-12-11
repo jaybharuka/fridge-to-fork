@@ -1,0 +1,138 @@
+"""POST and GET /wa/webhook: the server-to-server door Meta calls. Not behind the web login or the Origin check (Meta sends neither); what
+guards it instead, in this order, is the kill switch (404 when WA_ENABLED is off), the HMAC signature of the raw body (403), the
+allow-list (a stranger gets no reply and no Gemini call), de-duplication by message id, and per-sender rate limits (no reply).
+
+The request is answered 200 as soon as the body is verified and parsed; the messages are processed afterwards, one sender's messages in
+the order they arrived. Nothing here logs a body, a phone number or a token: only config.tag(sender), a hash prefix.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+
+from .. import scan_guard
+from . import config
+from .bot import Bot
+from .graph import GraphClient
+from .limits import SeenIds, SlidingLimiter
+from .messages import Incoming, parse_payload
+from .state import SessionStore
+
+MAX_BODY_BYTES = 1024 * 1024
+
+
+class Channel:
+    """Everything the WhatsApp channel keeps in memory. One per process (the service must run a single instance)."""
+
+    def __init__(self, graph: GraphClient | None = None, *, scan_kwargs: dict | None = None) -> None:
+        self.graph = graph or GraphClient()
+        self.seen = SeenIds()
+        self.limiter = SlidingLimiter()
+        self.store = SessionStore()
+        self.slots = scan_guard.Slots()
+        self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, scan_kwargs=scan_kwargs)
+        self.tasks: set[asyncio.Task] = set()
+
+    def accept(self, payload: dict) -> list[asyncio.Task]:
+        """Filters a verified webhook body and starts processing what passes. Returns the tasks (the route ignores them, tests wait)."""
+        started = []
+        for inc in parse_payload(payload):
+            if inc.sender not in config.allowed_users():
+                print(f"[WA] sender={config.tag(inc.sender)} not on the allow-list: ignored")
+                continue
+            if not self.seen.first_time(inc.wamid):
+                continue
+            if not self.limiter.check(f"msg:{inc.sender}", config.messages_per_minute(), 60.0):
+                print(f"[WA] sender={config.tag(inc.sender)} message rate limited: no reply")
+                continue
+            task = asyncio.create_task(self._process(inc))  # created in arrival order; the per-sender lock is the first thing it awaits
+            self.tasks.add(task)
+            task.add_done_callback(self.tasks.discard)
+            started.append(task)
+        return started
+
+    async def _process(self, inc: Incoming) -> None:
+        try:
+            async with self.bot.lock(inc.sender):
+                await self.bot.handle(inc)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # one bad message must not take the channel down; the type is enough to find it
+            print(f"[WA] sender={config.tag(inc.sender)} handler crashed {type(e).__name__}")
+
+    def reset(self) -> None:
+        """Forgets everything (tests)."""
+        self.seen.reset()
+        self.limiter.reset()
+        for key in list(self.store._sessions):
+            self.store.drop(key)
+        self.slots.in_use = 0
+
+
+_channel: Channel | None = None
+
+
+def get_channel() -> Channel:
+    global _channel
+    if _channel is None:
+        _channel = Channel()
+    return _channel
+
+
+def set_channel(channel: Channel | None) -> None:
+    """Swaps the process-wide channel (tests put one with a fake Meta and fake Gemini steps here)."""
+    global _channel
+    _channel = channel
+
+
+def signature_ok(raw: bytes, header: str | None) -> bool:
+    """X-Hub-Signature-256 is 'sha256=' plus the hex HMAC-SHA256 of the raw body under the app secret. No secret set means nothing passes."""
+    secret = config.app_secret()
+    if not secret or not header or not header.startswith("sha256="):
+        return False
+    expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, header[len("sha256="):])
+
+
+def _require_enabled() -> None:
+    if not config.enabled():
+        raise HTTPException(status_code=404)
+
+
+def make_router() -> APIRouter:
+    router = APIRouter(prefix="/wa", dependencies=[Depends(_require_enabled)], include_in_schema=False)
+
+    @router.get("/webhook")
+    async def verify(request: Request):
+        q = request.query_params
+        expected = config.verify_token()
+        given = q.get("hub.verify_token", "")
+        if q.get("hub.mode") == "subscribe" and expected and hmac.compare_digest(given.encode(), expected.encode()):
+            return PlainTextResponse(q.get("hub.challenge", ""))
+        return PlainTextResponse("forbidden", status_code=403)
+
+    @router.post("/webhook")
+    async def receive(request: Request):
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+            return JSONResponse({"ok": False}, status_code=413)
+        raw = await request.body()
+        if len(raw) > MAX_BODY_BYTES:
+            return JSONResponse({"ok": False}, status_code=413)
+        if not signature_ok(raw, request.headers.get("x-hub-signature-256")):
+            print("[WA] webhook refused: bad or missing signature")
+            return JSONResponse({"ok": False}, status_code=403)
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            return JSONResponse({"ok": True})  # signed but not JSON: nothing to do, and no reason for Meta to retry
+        get_channel().accept(payload)
+        return JSONResponse({"ok": True})
+
+    return router
