@@ -222,3 +222,48 @@ def test_rejected_sender_log_has_only_a_hash_and_kinds_by_default_and_raw_ids_on
     wait()
     out = capsys.readouterr().out
     assert PHONE in out and MY_BSUID in out and "secret words" not in out
+
+
+# ---- replies go to the phone when there is one ------------------------------------------------------------------------------
+
+def _first_sent(meta):
+    return next(m for m in meta.sent if "status" not in m)
+
+
+def test_phone_present_means_the_reply_goes_in_to(client, meta):
+    post(client, text_msg(ALICE, "help"))
+    wait()
+    m = _first_sent(meta)
+    assert m["to"] == ALICE and "recipient" not in m
+
+
+def test_bsuid_only_means_the_reply_goes_in_recipient(client, meta):
+    from tests.wa_fakes import BSUID
+    post(client, bsuid_text_msg(BSUID, "help"))
+    wait()
+    m = _first_sent(meta)
+    assert m["recipient"] == BSUID and "to" not in m
+
+
+def test_both_ids_present_means_to_wins_and_the_conversation_key_is_still_the_bsuid(client, meta):
+    from tests.wa_fakes import BSUID
+    post(client, both_ids_text_msg(ALICE, BSUID, "help"))
+    wait()
+    m = _first_sent(meta)
+    assert m["to"] == ALICE and "recipient" not in m
+    assert webhook.get_channel().store.peek(BSUID) is not None and webhook.get_channel().store.peek(ALICE) is None
+
+
+def test_every_graph_send_logs_kind_and_via_and_a_failure_logs_meta_error_without_the_body_numbers_or_token(client, meta, capsys):
+    from tests.wa_fakes import BSUID
+    post(client, both_ids_text_msg(ALICE, BSUID, "help"))
+    wait()
+    ok = capsys.readouterr().out
+    assert "[WA] graph ok kind=text via=to status=200" in ok
+    meta.fail_sends.append(400)
+    meta.fail_message = f"(#131030) Recipient phone number {ALICE} not in allowed list"
+    post(client, text_msg(ALICE, "help"))
+    wait()
+    out = capsys.readouterr().out
+    assert "[WA] graph send failed kind=text via=to status=400 code=131000 message=(#131030) Recipient phone number <digits> not in allowed list" in out
+    assert ALICE not in out and "fake-token" not in out and "I'm Fridge to Fork" not in out

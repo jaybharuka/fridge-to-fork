@@ -7,6 +7,8 @@ bearer header and is never logged; failures log the HTTP status and Meta's numer
 
 from __future__ import annotations
 
+import re
+
 import httpx
 
 from .. import scan_guard
@@ -39,6 +41,20 @@ class MediaBadType(GraphError):
     pass
 
 
+def _kind(payload: dict) -> str:
+    """For a log line: typing, text or interactive (the read mark and the typing indicator are one call, logged as typing)."""
+    if "typing_indicator" in payload:
+        return "typing"
+    if "status" in payload:
+        return "read"
+    return "interactive" if payload.get("type") == "interactive" else payload.get("type") or "unknown"
+
+
+def _safe_text(value: object) -> str:
+    """Meta's own error message for a log line: one line, long digit runs masked (in case it echoes a number), cut short. Never our message body."""
+    return re.sub(r"\d{7,}", "<digits>", " ".join(str(value or "").split()))[:200]
+
+
 def _check(ok: bool, what: str) -> None:
     if not ok:
         raise ValueError(what)
@@ -69,23 +85,28 @@ class GraphClient:
 
     async def _post(self, payload: dict) -> None:
         """One POST to /messages, awaited to its answer. One retry after a 5xx or a network error; a 4xx is final."""
-        what = payload.get("type") or "status"
+        what = _kind(payload)
+        via = "recipient" if "recipient" in payload else "to" if "to" in payload else "-"  # "-": a typing indicator names no recipient
         for attempt in (1, 2):
             try:
                 resp = await self._http().post(self._messages_url(), json=payload, headers=self._headers())
             except httpx.HTTPError as e:
                 if attempt == 2:
+                    print(f"[WA] graph send failed kind={what} via={via} error={type(e).__name__}")
                     raise GraphError(f"send {what} failed ({type(e).__name__})") from None
                 continue
             if resp.status_code < 300:
+                print(f"[WA] graph ok kind={what} via={via} status={resp.status_code}")
                 return
-            code = ""
+            code, text = "", ""
             try:
-                code = (resp.json().get("error") or {}).get("code", "")
-            except ValueError:
+                error = resp.json().get("error") or {}
+                code, text = error.get("code", ""), _safe_text(error.get("message"))
+            except (ValueError, AttributeError):
                 pass
             if resp.status_code >= 500 and attempt == 1:
                 continue
+            print(f"[WA] graph send failed kind={what} via={via} status={resp.status_code} code={code} message={text}")
             raise GraphError(f"send {what} refused", resp.status_code, code)
 
     @staticmethod

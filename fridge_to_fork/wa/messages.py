@@ -18,6 +18,7 @@ class Incoming:
     text: str = ""       # the text, or the title of a chosen option
     media_id: str = ""   # for an image
     option_id: str = ""  # for a button or list reply
+    reply_to: str = ""   # where replies go: the phone digits if the payload has a phone (sent as "to"), else the BSUID (sent as "recipient")
     ids: tuple[str, ...] = ()  # every identifier the payload carries for this sender: phone digits and/or BSUID (allow-list matches any)
 
 
@@ -59,23 +60,24 @@ def parse_payload(payload: dict) -> list[Incoming]:
 def _parse_message(message: dict, contacts: list[dict]) -> Incoming | None:
     ids, wamid, kind = _ids_of(message, contacts), message.get("id"), message.get("type")
     sender = ids[0] if ids else ""
+    reply_to = next((i for i in ids if "." not in i), sender)
     if not sender or not isinstance(wamid, str) or not wamid:
         return None
     if kind == "reaction":
         return None
     if kind == "text":
         body = (message.get("text") or {}).get("body")
-        return Incoming(sender, wamid, "text", ids=ids, text=body if isinstance(body, str) else "")
+        return Incoming(sender, wamid, "text", ids=ids, reply_to=reply_to, text=body if isinstance(body, str) else "")
     if kind == "image":
         media_id = (message.get("image") or {}).get("id")
         if isinstance(media_id, str) and media_id:
-            return Incoming(sender, wamid, "image", ids=ids, media_id=media_id)
-        return Incoming(sender, wamid, "unsupported", ids=ids)
+            return Incoming(sender, wamid, "image", ids=ids, reply_to=reply_to, media_id=media_id)
+        return Incoming(sender, wamid, "unsupported", ids=ids, reply_to=reply_to)
     if kind == "interactive":
         interactive = message.get("interactive") or {}
         for key, name in (("button_reply", "button"), ("list_reply", "list")):
             reply = interactive.get(key)
             if isinstance(reply, dict) and isinstance(reply.get("id"), str):
                 title = reply.get("title")
-                return Incoming(sender, wamid, name, ids=ids, text=title if isinstance(title, str) else "", option_id=reply["id"])
-    return Incoming(sender, wamid, "unsupported", ids=ids)
+                return Incoming(sender, wamid, name, ids=ids, reply_to=reply_to, text=title if isinstance(title, str) else "", option_id=reply["id"])
+    return Incoming(sender, wamid, "unsupported", ids=ids, reply_to=reply_to)

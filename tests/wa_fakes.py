@@ -42,6 +42,7 @@ class FakeMeta:
         self.sent: list[dict] = []
         self.media: dict[str, tuple[bytes, str, int | None]] = {}
         self.media_requests: list[str] = []
+        self.fail_message = "nope"
         self.fail_sends: list[int] = []          # status codes to answer the next sends with, one each
         self.auth_headers: list[str] = []
         self.transport = httpx.MockTransport(self._handle)
@@ -54,7 +55,7 @@ class FakeMeta:
         path = request.url.path
         if request.method == "POST" and path.endswith("/messages"):
             if self.fail_sends:
-                return httpx.Response(self.fail_sends.pop(0), json={"error": {"code": 131000, "message": "nope"}})
+                return httpx.Response(self.fail_sends.pop(0), json={"error": {"code": 131000, "message": self.fail_message}})
             self.sent.append(json.loads(request.content))
             return httpx.Response(200, json={"messages": [{"id": f"wamid.out{len(self.sent)}"}]})
         if request.method == "GET" and path.startswith("/v99.0/"):
