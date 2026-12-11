@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import type { TopUpSuggestion } from '@/lib/types';
+import { authHeaders } from '@/lib/auth';
 import { simplifyIngredientName, getEmojiForIngredient } from '@/lib/foodEmoji';
 import styles from './results.module.css';
 
@@ -38,7 +39,8 @@ export function TopUpCard({ item, selected, onToggle }: TopUpCardProps) {
     (async () => {
       try {
         const query = simplifyIngredientName(item.name);
-        const res = await fetch(`/api/ingredient-image?name=${encodeURIComponent(query)}`);
+        const res = await fetch(`/api/ingredient-image?name=${encodeURIComponent(query)}`, { headers: await authHeaders() });
+        if (!res.ok) return;
         const data: IngredientImageResponse = await res.json();
         if (cancelled || !data.found || !data.image_url) return;
 

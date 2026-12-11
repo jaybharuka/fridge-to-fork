@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 import app as a
 from fridge_to_fork import step1_fridge_vision as vision
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion
-from tests.login import signed_in
+from tests.login import TINY_JPEG, signed_in
 
 
 def item(name, confidence, **extra):
@@ -146,7 +146,7 @@ class FirstLookLogTests(unittest.TestCase):
 # ---- the /api/scan stream -------------------------------------------------------------------------------------------------
 
 client = signed_in(TestClient(a.app))
-PHOTO = {"fridge_photo_0": ("fridge.jpg", b"not-really-a-jpeg", "image/jpeg")}
+PHOTO = {"fridge_photo_0": ("fridge.jpg", TINY_JPEG, "image/jpeg")}
 
 
 def events(response):

@@ -5,6 +5,7 @@ import { authHeaders, rejectedByLogin } from '../lib/auth';
 import { BACKEND_URL } from '../lib/backend';
 import { preferenceFields } from '../lib/preferences';
 import { createScanGuard } from '../lib/scanGuard';
+import { HttpError, errorMessage } from '../lib/requestErrors';
 import { readSSEStream } from '../lib/sse';
 import type { ChecklistItem, DetectedIngredient, MealSuggestion, TopUpSuggestion } from '../lib/types';
 // State/reducer live in their own pure module (no React, no fetch-only
@@ -52,13 +53,13 @@ export function useScanStream() {
           if (guard.isCurrent(gen)) dispatch({ type: 'RESET' });
           return;
         }
-        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        if (!res.ok) throw new HttpError(res.status);
         await readSSEStream(res, ev => {
           if (guard.isCurrent(gen)) dispatch(ev);
         });
-      } catch {
+      } catch (err) {
         // An aborted scan (back button, or superseded by a newer one) is not an error to show.
-        if (guard.isCurrent(gen)) dispatch({ type: 'error', message: 'Something went wrong. Try again.' });
+        if (guard.isCurrent(gen)) dispatch({ type: 'error', message: errorMessage(err, 'Something went wrong. Try again.') });
       }
     },
     [guard]
@@ -106,7 +107,7 @@ export function useScanStream() {
           }),
         });
         rejectedByLogin(res); // the recipe on screen is kept: Connect stashes it for after the sign-in
-        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        if (!res.ok) throw new HttpError(res.status);
         const body = await res.json();
         if (guard.isCurrent(gen)) dispatch({ type: 'top_up', suggestions: body.top_up_suggestions ?? [] });
       } catch {
@@ -131,7 +132,7 @@ export function useScanStream() {
           body: JSON.stringify({ dish_name: dishName, fridge_ingredients: detectedIngredients, servings, ...preferenceFields() }),
         });
         rejectedByLogin(res);
-        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        if (!res.ok) throw new HttpError(res.status);
         const body = await res.json();
         const suggestion: MealSuggestion = {
           name: body.recommended_meal,
@@ -146,8 +147,8 @@ export function useScanStream() {
           matched_fridge_items: body.matched_fridge_items ?? [],
         };
         if (guard.isCurrent(gen)) dispatch({ type: 'REPLAN_SUCCESS', suggestion, reasoning: body.reasoning ?? '', topUpSuggestions: body.top_up_suggestions ?? [] });
-      } catch {
-        if (guard.isCurrent(gen)) dispatch({ type: 'REPLAN_ERROR', message: "Couldn't plan that dish. Please try again." });
+      } catch (err) {
+        if (guard.isCurrent(gen)) dispatch({ type: 'REPLAN_ERROR', message: errorMessage(err, "Couldn't plan that dish. Please try again.") });
       }
     },
     [guard]

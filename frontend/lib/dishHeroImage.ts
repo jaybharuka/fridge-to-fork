@@ -8,6 +8,8 @@
 // placeholder. Never throws — if every source fails or times out, callers
 // get `null` and keep showing the placeholder initial.
 
+import { authHeaders } from './auth';
+
 function tryLoadImage(url: string): Promise<boolean> {
   return new Promise(resolve => {
     const img = new Image();
@@ -58,7 +60,8 @@ const dishImageCache = new Map<string, string | null>();
  *  do) use their own cache keyed the way they need. */
 export async function fetchUnsplashDishImage(dishName: string): Promise<string | null> {
   try {
-    const uRes = await fetch(`/api/dish-image?dish=${encodeURIComponent(dishName)}`);
+    const uRes = await fetch(`/api/dish-image?dish=${encodeURIComponent(dishName)}`, { headers: await authHeaders() });
+    if (!uRes.ok) return null;
     const uData: DishImageResponse = await uRes.json();
     if (uData.found && uData.image_url && (await tryLoadImage(uData.image_url))) {
       return uData.image_url;
