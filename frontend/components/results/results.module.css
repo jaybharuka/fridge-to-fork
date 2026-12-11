@@ -201,6 +201,7 @@ opacity: 0; pointer-events: none; transition: opacity var(--dur-move) var(--ease
    background rather than following the light/dark toggle — see the
    comment above #dishHeroSection in the source. */
 .dishHeroSection { margin: -20px -20px var(--space-6) -20px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden; }
+.dishHeroSourceNote { margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--text-xs); line-height: 1.4; color: var(--text-muted); text-align: right; }
 .dishHeroImageWrap { position: relative; width: 100%; height: 220px; background: #1a1a1a; overflow: hidden; }
 .dishHeroImg { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.4s var(--ease-standard); }
 .dishHeroImg.loaded { opacity: 1; }

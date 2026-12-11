@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { fetchUnsplashDishImage } from '@/lib/dishHeroImage';
+import type { UnsplashCredit } from '@/lib/unsplash';
+import { UnsplashCredits, type CreditedPhoto } from '@/components/shared/UnsplashCredit';
 import { Icon } from '@/components/ui/Icon';
 import styles from './landing.module.css';
 
@@ -21,22 +23,32 @@ const DISHES = [
 
 // Module-level, so every mount of the landing page (e.g. "start over") reuses what a previous mount already found —
 // these six dishes are fixed, not per-scan data, so a page-lifetime cache is enough (no need for pollution guards).
-const imageCache = new Map<string, string | null>();
+interface Thumb {
+  url: string;
+  credit: UnsplashCredit;
+}
+const imageCache = new Map<string, Thumb | null>();
 
-function DishThumb({ name }: { name: string }) {
-  const [url, setUrl] = useState<string | null>(imageCache.get(name) ?? null);
+/** Shows the dish photo and reports its credit upward, so the list can credit every photo it shows. */
+function DishThumb({ name, onCredit }: { name: string; onCredit: (name: string, credit: UnsplashCredit) => void }) {
+  const [thumb, setThumb] = useState<Thumb | null>(imageCache.get(name) ?? null);
+  const url = thumb?.url ?? null;
 
   useEffect(() => {
+    const cached = imageCache.get(name);
+    if (cached) onCredit(name, cached.credit);
     if (imageCache.has(name)) return; // already resolved (found or not) by an earlier mount
     let cancelled = false;
     fetchUnsplashDishImage(name).then(found => {
       imageCache.set(name, found);
-      if (!cancelled) setUrl(found);
+      if (cancelled || !found) return;
+      setThumb(found);
+      onCredit(name, found.credit);
     });
     return () => {
       cancelled = true;
     };
-  }, [name]);
+  }, [name, onCredit]);
 
   return (
     <div className={styles.popularDishThumb}>
@@ -54,6 +66,9 @@ function DishThumb({ name }: { name: string }) {
 // fallback shown until a photo resolves or if Unsplash has nothing for that name — same idiom as TopUpCard's own
 // icon-then-photo swap, not a new pattern.
 export function PopularDishes({ onSelectDish }: PopularDishesProps) {
+  const [credits, setCredits] = useState<Record<string, UnsplashCredit>>({});
+  const addCredit = useCallback((name: string, credit: UnsplashCredit) => setCredits(prev => (prev[name] === credit ? prev : { ...prev, [name]: credit })), []);
+  const credited: CreditedPhoto[] = DISHES.filter(d => credits[d.name]).map(d => ({ label: d.name, credit: credits[d.name] }));
   return (
     <div className={styles.popularDishesSection}>
       <h2 className={styles.popularDishesLabel}>Popular right now</h2>
@@ -61,7 +76,7 @@ export function PopularDishes({ onSelectDish }: PopularDishesProps) {
         {DISHES.map(({ name, tag }) => (
           <li key={name}>
             <button type="button" className={styles.popularDishBtn} onClick={() => onSelectDish(name)}>
-              <DishThumb name={name} />
+              <DishThumb name={name} onCredit={addCredit} />
               <span className={styles.popularDishInfo}>
                 <span className={styles.popularDishName}>{name}</span>
                 <span className={styles.popularDishTag}>{tag}</span>
@@ -70,6 +85,7 @@ export function PopularDishes({ onSelectDish }: PopularDishesProps) {
           </li>
         ))}
       </ul>
+      <UnsplashCredits photos={credited} />
     </div>
   );
 }

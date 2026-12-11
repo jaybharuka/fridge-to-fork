@@ -1,0 +1,10 @@
+.credit { margin: 0; font-size: var(--text-xs); line-height: 1.4; color: var(--text-muted); }
+.credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Under the recipe photo: a quiet bar, same width as the picture. */
+.hero { padding: var(--space-2) var(--space-5); background: var(--bg-card, transparent); text-align: right; }
+/* Under a list of small photos: one line, plus a native disclosure for the per-photo credits. */
+.list { margin: var(--space-3) 0 0; }
+.list summary { display: inline-flex; align-items: center; margin-left: var(--space-2); cursor: pointer; min-height: 44px; text-decoration: underline; text-underline-offset: 2px; }
+.list ul { margin: 0; padding: 0 0 var(--space-2) var(--space-5); }
+.list li { padding: var(--space-1) 0; }
+.line { display: flex; flex-wrap: wrap; align-items: center; }

@@ -145,3 +145,10 @@ def test_the_cache_lifetimes_are_hours_and_far_under_30_days():
 def test_no_key_still_returns_the_empty_shape(monkeypatch):
     monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)
     assert signed_in(TestClient(a.app)).get("/api/youtube?dish=poha").json() == {"videos": [], "first_thumbnail": ""}
+
+
+def test_videos_embed_from_the_privacy_enhanced_domain_without_modestbranding(api):
+    fake = FakeYouTube({"poha recipe": ["a"]}, {"a": False})
+    url = api(fake).get("/api/youtube?dish=poha").json()["videos"][0]["embed_url"]
+    assert url == "https://www.youtube-nocookie.com/embed/a?rel=0&color=white"
+    assert "modestbranding" not in url

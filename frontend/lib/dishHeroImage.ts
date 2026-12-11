@@ -9,6 +9,7 @@
 // get `null` and keep showing the placeholder initial.
 
 import { authHeaders } from './auth';
+import { parseCredit, type UnsplashCredit } from './unsplash';
 
 function tryLoadImage(url: string): Promise<boolean> {
   return new Promise(resolve => {
@@ -30,7 +31,14 @@ function tryLoadImage(url: string): Promise<boolean> {
 interface DishImageResponse {
   found?: boolean;
   image_url?: string;
+  credit?: unknown;
 }
+
+/** A picture and where it came from, so the screen can credit its source: Unsplash needs the photographer, YouTube needs to be
+ *  named for a thumbnail. */
+export type HeroImage =
+  | { url: string; source: 'unsplash'; credit: UnsplashCredit }
+  | { url: string; source: 'themealdb' | 'youtube' };
 
 interface MealDbResponse {
   meals?: Array<{ strMealThumb?: string }>;
@@ -42,7 +50,7 @@ interface MealDbResponse {
 // YouTube leg) but still satisfies "cached per dish name" — the injected
 // fetchYoutubeFirstThumbnail is expected to be backed by its own shared
 // cache (Task 12) so this cache and that one don't need to be the same Map.
-const dishImageCache = new Map<string, string | null>();
+const dishImageCache = new Map<string, HeroImage | null>();
 
 /**
  * Resolves a dish's hero image via a Unsplash → TheMealDB → YouTube
@@ -58,13 +66,14 @@ const dishImageCache = new Map<string, string | null>();
  *  page's "Popular right now" cards (Phase 2), which don't need the TheMealDB/YouTube fallbacks: Unsplash alone is
  *  reliably enough for well-known, commonly-photographed dishes. Not cached here — callers that want caching (both
  *  do) use their own cache keyed the way they need. */
-export async function fetchUnsplashDishImage(dishName: string): Promise<string | null> {
+export async function fetchUnsplashDishImage(dishName: string): Promise<Extract<HeroImage, { source: 'unsplash' }> | null> {
   try {
     const uRes = await fetch(`/api/dish-image?dish=${encodeURIComponent(dishName)}`, { headers: await authHeaders() });
     if (!uRes.ok) return null;
     const uData: DishImageResponse = await uRes.json();
-    if (uData.found && uData.image_url && (await tryLoadImage(uData.image_url))) {
-      return uData.image_url;
+    const credit = parseCredit(uData.credit);
+    if (uData.found && uData.image_url && credit && (await tryLoadImage(uData.image_url))) {
+      return { url: uData.image_url, source: 'unsplash', credit };
     }
   } catch {
     /* fall through */
@@ -75,7 +84,7 @@ export async function fetchUnsplashDishImage(dishName: string): Promise<string |
 export async function resolveDishHeroImage(
   dishName: string,
   fetchYoutubeFirstThumbnail: () => Promise<string>
-): Promise<string | null> {
+): Promise<HeroImage | null> {
   if (dishImageCache.has(dishName)) return dishImageCache.get(dishName)!;
 
   // Source 1 — Unsplash
@@ -93,8 +102,9 @@ export async function resolveDishHeroImage(
     const mealData: MealDbResponse = await mealRes.json();
     const thumb = mealData?.meals?.[0]?.strMealThumb;
     if (thumb && (await tryLoadImage(thumb))) {
-      dishImageCache.set(dishName, thumb);
-      return thumb;
+      const image: HeroImage = { url: thumb, source: 'themealdb' };
+      dishImageCache.set(dishName, image);
+      return image;
     }
   } catch {
     /* fall through */
@@ -104,8 +114,9 @@ export async function resolveDishHeroImage(
   try {
     const thumb = await fetchYoutubeFirstThumbnail();
     if (thumb && (await tryLoadImage(thumb))) {
-      dishImageCache.set(dishName, thumb);
-      return thumb;
+      const image: HeroImage = { url: thumb, source: 'youtube' };
+      dishImageCache.set(dishName, image);
+      return image;
     }
   } catch {
     /* fall through */

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { resolveDishHeroImage } from '@/lib/dishHeroImage';
+import { resolveDishHeroImage, type HeroImage } from '@/lib/dishHeroImage';
+import { UnsplashCredit } from '@/components/shared/UnsplashCredit';
 import styles from './results.module.css';
 
 interface DishHeroSectionProps {
@@ -33,7 +34,8 @@ export function DishHeroSection({
   swiggyImageUrl,
   action,
 }: DishHeroSectionProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [hero, setHero] = useState<HeroImage | null>(null);
+  const imageUrl = hero?.url ?? null;
   const [loaded, setLoaded] = useState(false);
   // The real Swiggy photo, once actually decoded — preload-then-swap, same idiom as TopUpCard's image fallback, so
   // a slow or failed load never flashes a broken image over the photo/placeholder already showing underneath.
@@ -41,11 +43,11 @@ export function DishHeroSection({
 
   useEffect(() => {
     let cancelled = false;
-    setImageUrl(null);
+    setHero(null);
     setLoaded(false);
     setSwiggyReady(null); // a new dish means any earlier upgrade no longer applies
-    resolveDishHeroImage(dishName, fetchYoutubeFirstThumbnail).then(url => {
-      if (!cancelled) setImageUrl(url);
+    resolveDishHeroImage(dishName, fetchYoutubeFirstThumbnail).then(found => {
+      if (!cancelled) setHero(found);
     });
     return () => {
       cancelled = true;
@@ -86,7 +88,7 @@ export function DishHeroSection({
             src={imageUrl}
             alt={`${dishName} recipe`}
             onLoad={() => setLoaded(true)}
-            onError={() => setImageUrl(null)}
+            onError={() => setHero(null)}
           />
         )}
         {/* The real Swiggy photo, layered over the waterfall photo/placeholder and faded in once decoded — an
@@ -111,6 +113,9 @@ export function DishHeroSection({
           <span className={styles.dishHeroInitial}>{dishName.charAt(0).toUpperCase()}</span>
         </div>
       </div>
+      {/* The credit follows the picture on screen: none while the placeholder shows, and none once the Swiggy photo covers it. */}
+      {hero?.source === 'unsplash' && loaded && !swiggyVisible && <UnsplashCredit credit={hero.credit} />}
+      {hero?.source === 'youtube' && loaded && !swiggyVisible && <p className={styles.dishHeroSourceNote}>Thumbnail from YouTube</p>}
     </div>
   );
 }
