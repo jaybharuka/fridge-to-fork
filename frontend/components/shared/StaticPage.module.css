@@ -35,3 +35,10 @@
   font-weight: var(--weight-semibold);
 }
 .home { margin-top: var(--space-8); }
+
+.content ul {
+  margin: 0 0 var(--space-3) var(--space-5);
+  color: var(--text-secondary);
+}
+.content li { margin-bottom: var(--space-1); }
+.updated { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-3); }

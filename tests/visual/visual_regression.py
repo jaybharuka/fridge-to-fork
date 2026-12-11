@@ -138,7 +138,7 @@ SCREENS = [
     ("food-picker", True, food),
     ("history-im-progress", True, history("im", "progress")), ("history-im-empty", True, history("im", "empty")), ("history-im-failed", True, history("im", "failed")),
     ("tracking-im-delivered", True, history("im", "delivered", True)), ("tracking-food-progress", True, history("food", "progress", True)),
-    ("about", False, static("/about")), ("faq", False, static("/faq")), ("not-found", False, static("/nope")), ("offline", False, static("/offline")),
+    ("about", False, static("/about")), ("faq", False, static("/faq")), ("privacy", False, static("/privacy")), ("terms", False, static("/terms")), ("not-found", False, static("/nope")), ("offline", False, static("/offline")),
 ]
 
 def compare(name, shot, update):

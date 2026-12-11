@@ -31,3 +31,4 @@
 @keyframes gateSpin { to { transform: rotate(360deg); } }
 @keyframes gateSpinReduced { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: gateSpinReduced 2s ease-in-out infinite !important; } }
+.hint a { color: var(--accent-text); text-decoration: underline; }
