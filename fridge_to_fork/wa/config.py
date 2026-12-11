@@ -16,7 +16,7 @@ def enabled() -> bool:
 def normalize_sender(value: str) -> str:
     """Phone numbers arrive as digits, people write them with + and spaces; a BSUID (for example US.123) is kept as it is."""
     value = (value or "").strip()
-    return value if "." in value else value.replace("+", "").replace(" ", "").replace("-", "")
+    return value if "." in value else "".join(c for c in value if c.isdigit())
 
 
 def allowed_users() -> frozenset[str]:

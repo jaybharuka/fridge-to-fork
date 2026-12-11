@@ -24,7 +24,7 @@ from .messages import Incoming
 from .state import Session, SessionStore, Step
 
 MAX_PHOTOS = 3
-STUCK_SECONDS = 90.0
+STUCK_SECONDS = 150.0
 HARD_TIMEOUT_SECONDS = 180.0
 RETRY_WINDOW_SECONDS = 15 * 60.0
 MAX_DISH_CHARS = 80

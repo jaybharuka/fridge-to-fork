@@ -20,6 +20,8 @@ app.** Nothing in this channel holds, reads or sends a Swiggy token, address, ca
 `WA_ENABLED` (kill switch, off by default), `WA_ALLOWED_USERS` (empty means nobody), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`,
 `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_VERSION`, `WHATSAPP_GRAPH_BASE`, and the existing `APP_BASE_URL`
 (the web app's address, for the link). Optional limits: `WA_MESSAGES_PER_MINUTE` (20), `WA_SCANS_PER_HOUR` (5), `WA_MAX_CONCURRENT_SCANS` (2).
+`WA_ALLOWED_USERS` format: comma-separated phone numbers as digits with the country code and no plus, for example `919876543210,919876543211`. A leading plus, spaces and dashes are tolerated and removed. An id that contains a dot (a business-scoped user id such as `US.abc123`) is kept as written. Empty means nobody.
+
 Secrets live only in the environment: never in the repo, a log or a chat.
 
 ## One instance only

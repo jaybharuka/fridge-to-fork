@@ -164,3 +164,12 @@ def test_the_route_is_server_to_server_so_no_web_login_or_origin_is_needed(clien
     raw, headers = signed(text_msg(ALICE, "help"))
     assert set(headers) == {"Content-Type", "X-Hub-Signature-256"}  # no Authorization header, no Origin, no cookie
     assert client.post("/wa/webhook", content=raw, headers=headers).status_code == 200
+
+
+def test_allowed_users_accepts_digits_with_country_code_a_leading_plus_and_spaces(monkeypatch):
+    from fridge_to_fork.wa import config
+
+    monkeypatch.setenv("WA_ALLOWED_USERS", "919876543210, +91 98765 43211 ,+91-98765-43212,US.abc123")
+    assert config.allowed_users() == {"919876543210", "919876543211", "919876543212", "US.abc123"}
+    monkeypatch.setenv("WA_ALLOWED_USERS", "")
+    assert config.allowed_users() == frozenset()

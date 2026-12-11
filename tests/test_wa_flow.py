@@ -242,7 +242,7 @@ def test_a_failed_scan_says_so_honestly_and_try_again_runs_it_once_more():
         ch = make_channel(meta, identify=flaky, plan_runner=good_planner())
         await send(ch, image_msg(ALICE, "m1"))
         await send(ch, button_msg(ALICE, meta.option_ids()[0]))
-        assert meta.texts()[-1] == "The scan didn't complete. This is not your photo. Please try again in a few minutes."
+        assert meta.texts()[-1] == "The scan didn't complete. It wasn't your photo. Please try again in a few minutes."
         assert [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Try again"]
         await send(ch, button_msg(ALICE, meta.option_ids()[0]))
         assert meta.kinds()[-1] == "list" and len(attempts) == 2
@@ -295,7 +295,7 @@ def test_stop_cancels_a_running_scan_and_nothing_more_is_sent():
     run(go())
 
 
-def test_a_scan_stuck_for_over_90_seconds_gets_an_apology_and_a_retry_on_the_next_message():
+def test_a_scan_stuck_for_over_150_seconds_gets_an_apology_and_a_retry_on_the_next_message():
     async def go():
         meta = FakeMeta()
         meta.add_media("m1", JPEG)
@@ -311,9 +311,9 @@ def test_a_scan_stuck_for_over_90_seconds_gets_an_apology_and_a_retry_on_the_nex
         await send(ch, image_msg(ALICE, "m1"))
         ch.accept(button_msg(ALICE, meta.option_ids()[0]))
         await asyncio.sleep(0.2)
-        await send_while_scanning(ch, text_msg(ALICE, "hello?"))  # under 90 seconds: just a wait message
+        await send_while_scanning(ch, text_msg(ALICE, "hello?"))  # under 150 seconds: just a wait message
         assert meta.texts()[-1] == "Still working on it. I'll send the result here."
-        clock[0] += 91
+        clock[0] += 151
         await send_while_scanning(ch, text_msg(ALICE, "hello??"))
         assert meta.texts()[-1].startswith("Sorry, that took too long") and [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Try again"]
         await asyncio.sleep(1.8)  # the abandoned scan finishes late: its result must not be sent
