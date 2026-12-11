@@ -21,7 +21,7 @@ from . import config
 from .bot import Bot
 from .graph import GraphClient
 from .limits import SeenIds, SlidingLimiter
-from .messages import Incoming, parse_payload
+from .messages import Incoming, id_kinds, parse_payload
 from .state import SessionStore
 
 MAX_BODY_BYTES = 1024 * 1024
@@ -43,8 +43,10 @@ class Channel:
         """Filters a verified webhook body and starts processing what passes. Returns the tasks (the route ignores them, tests wait)."""
         started = []
         for inc in parse_payload(payload):
-            if inc.sender not in config.allowed_users():
-                print(f"[WA] sender={config.tag(inc.sender)} not on the allow-list: ignored")
+            if not config.allowed_users().intersection(inc.ids or (inc.sender,)):  # any identifier in the payload may be the listed one
+                print(f"[WA] sender={config.tag(inc.sender)} ids={id_kinds(inc.ids)} not on the allow-list: ignored")
+                if config.log_rejected_ids():  # owner setup only: shows the raw ids so they can be copied into WA_ALLOWED_USERS
+                    print(f"[WA] rejected sender ids (owner setup flag is on): {', '.join(inc.ids)}")
                 continue
             if not self.seen.first_time(inc.wamid):
                 continue

@@ -25,6 +25,12 @@ def allowed_users() -> frozenset[str]:
     return frozenset(normalize_sender(p) for p in raw.split(",") if p.strip())
 
 
+def log_rejected_ids() -> bool:
+    """Owner setup only: WA_LOG_REJECTED_SENDER_IDS=1 logs the raw identifiers of rejected senders so the owner can copy theirs into
+    WA_ALLOWED_USERS. Off by default; turn it off again afterwards (the ids are phone numbers)."""
+    return os.environ.get("WA_LOG_REJECTED_SENDER_IDS", "").strip() == "1"
+
+
 def access_token() -> str:
     return os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
 

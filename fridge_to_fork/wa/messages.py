@@ -18,15 +18,26 @@ class Incoming:
     text: str = ""       # the text, or the title of a chosen option
     media_id: str = ""   # for an image
     option_id: str = ""  # for a button or list reply
+    ids: tuple[str, ...] = ()  # every identifier the payload carries for this sender: phone digits and/or BSUID (allow-list matches any)
 
 
-def _sender_of(message: dict, contacts: list[dict]) -> str:
-    """BSUID first (Meta names it user_id, and on messages from_user_id), then the phone number (from, or the contact's wa_id)."""
+def _ids_of(message: dict, contacts: list[dict]) -> tuple[str, ...]:
+    """Every identifier for the sender, BSUID first (Meta names it user_id, and on messages from_user_id), then the phone number (from, or
+    the contact's wa_id). The first is the conversation key; the allow-list accepts the sender if any of them is on it."""
     contact = next((c for c in contacts if isinstance(c, dict)), {})
+    out: list[str] = []
     for candidate in (message.get("from_user_id"), message.get("user_id"), contact.get("user_id"), message.get("from"), contact.get("wa_id")):
         if isinstance(candidate, str) and candidate.strip():
-            return normalize_sender(candidate)
-    return ""
+            value = normalize_sender(candidate)
+            if value and value not in out:
+                out.append(value)
+    return tuple(out)
+
+
+def id_kinds(ids: tuple[str, ...]) -> str:
+    """For a log line: which kinds of identifier were present, for example 'phone, bsuid'. Never the identifiers themselves."""
+    kinds = [k for k, present in (("phone", any("." not in i for i in ids)), ("bsuid", any("." in i for i in ids))) if present]
+    return ", ".join(kinds) or "none"
 
 
 def parse_payload(payload: dict) -> list[Incoming]:
@@ -46,24 +57,25 @@ def parse_payload(payload: dict) -> list[Incoming]:
 
 
 def _parse_message(message: dict, contacts: list[dict]) -> Incoming | None:
-    sender, wamid, kind = _sender_of(message, contacts), message.get("id"), message.get("type")
+    ids, wamid, kind = _ids_of(message, contacts), message.get("id"), message.get("type")
+    sender = ids[0] if ids else ""
     if not sender or not isinstance(wamid, str) or not wamid:
         return None
     if kind == "reaction":
         return None
     if kind == "text":
         body = (message.get("text") or {}).get("body")
-        return Incoming(sender, wamid, "text", text=body if isinstance(body, str) else "")
+        return Incoming(sender, wamid, "text", ids=ids, text=body if isinstance(body, str) else "")
     if kind == "image":
         media_id = (message.get("image") or {}).get("id")
         if isinstance(media_id, str) and media_id:
-            return Incoming(sender, wamid, "image", media_id=media_id)
-        return Incoming(sender, wamid, "unsupported")
+            return Incoming(sender, wamid, "image", ids=ids, media_id=media_id)
+        return Incoming(sender, wamid, "unsupported", ids=ids)
     if kind == "interactive":
         interactive = message.get("interactive") or {}
         for key, name in (("button_reply", "button"), ("list_reply", "list")):
             reply = interactive.get(key)
             if isinstance(reply, dict) and isinstance(reply.get("id"), str):
                 title = reply.get("title")
-                return Incoming(sender, wamid, name, text=title if isinstance(title, str) else "", option_id=reply["id"])
-    return Incoming(sender, wamid, "unsupported")
+                return Incoming(sender, wamid, name, ids=ids, text=title if isinstance(title, str) else "", option_id=reply["id"])
+    return Incoming(sender, wamid, "unsupported", ids=ids)

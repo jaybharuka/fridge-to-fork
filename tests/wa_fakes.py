@@ -142,6 +142,12 @@ def bsuid_text_msg(bsuid: str, body: str) -> dict:
     return _wrap([{"from_user_id": bsuid, "id": wamid(), "timestamp": "1", "type": "text", "text": {"body": body}}], contacts=[{"user_id": bsuid, "profile": {"name": "x"}}])
 
 
+def both_ids_text_msg(phone: str, bsuid: str, body: str = "hi") -> dict:
+    """Meta sending both identifiers for one sender: the phone in from and wa_id, the business-scoped id in user ids."""
+    return _wrap([{"from": phone, "from_user_id": bsuid, "id": wamid(), "timestamp": "1", "type": "text", "text": {"body": body}}],
+                 contacts=[{"wa_id": phone, "user_id": bsuid, "profile": {"name": "x"}}])
+
+
 def sign(raw: bytes, secret: str = APP_SECRET) -> str:
     return "sha256=" + hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
 
