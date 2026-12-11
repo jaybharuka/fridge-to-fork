@@ -19,7 +19,8 @@ Use this when briefing design work. Each rule was checked against the cited sour
 - Links inside a sentence are exempt. [WCAG 2.5.8]
 
 ## Type and layout
-- Smallest text is 11px. [Apple HIG minimum 11pt; WCAG sets no minimum]
+- Smallest text is 11px at the default browser size (0.6875rem). [Apple HIG minimum 11pt; WCAG sets no minimum]
+- Type is in `rem`, so the browser's font-size setting scales it (1rem is the browser default, 16px). `html` has no font-size of its own. Never write a `px` font-size: `frontend/lib/rem.test.ts` fails on it. Borders, radii, shadows and the 44px tap targets stay in px; line height stays unitless. Text must not be clipped, overlap or force sideways scroll at 20px, 24px and 32px base size (200% text) at 320 and 390 wide; a button label wraps rather than truncating, and a control that needs a height uses `min-height`.
 - Content must work at 320px wide with no sideways scroll. [WCAG 1.4.10]
 - Never lock zoom or fix the height of a text container; text must grow to 200%, and layouts must survive user line height 1.5, letter spacing 0.12em and word spacing 0.16em. [Apple HIG 200%; WCAG 1.4.12]
 - Lines of 80 characters or fewer, paragraph line height 1.5. Tighter is fine on large headings (the 1.15 to 1.25 now used on 22 to 36px titles). [WCAG 1.4.8, level AAA]

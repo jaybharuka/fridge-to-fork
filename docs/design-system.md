@@ -114,5 +114,5 @@ Reduced motion: a global rule in `globals.css` shortens every CSS animation and 
 - **A step timeline on order tracking.** Swiggy sends a status text, minutes left and (Food only) a percentage. Anything more would be invented.
 - **Pull to refresh.** It fights the browser's own and the app has nothing to refresh that a button does not already do.
 - **Sheet snap points.** The sheet is open or closed. A half-open sheet over an order total has no good reading.
-- **Text size that follows the browser's font-size setting.** Type is in px, so the setting is ignored; page zoom works to 200% and the layout holds down to 320 CSS px. Moving every size to `rem` would touch every screen and is its own project.
+- **Below 320 CSS px** (page zoom 200% on a 390 screen is 195px, on a 320 screen 160px): the landing page overflows by 14 and 31px (the servings row and the popular dishes grid have a minimum width) and the servings buttons shrink under 44px. Text size follows the browser setting since the move to rem; this width does not.
 - **Replacing the `radiogroup` theme switch with true radio inputs.** Its buttons are each reachable by Tab and work with Enter and Space; arrow-key movement inside the group is not implemented.

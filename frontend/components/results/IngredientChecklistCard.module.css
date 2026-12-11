@@ -32,7 +32,7 @@
    the audit's "card nested in a row nested in a card" finding. A background tint + radius is enough to read as a
    distinct, tappable sub-area without a third bordered box shape stacked inside the row inside the (now real) Card. */
 .match {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-2); padding: var(--space-2);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-2); padding: var(--space-2);
   text-align: left; font: inherit; color: inherit; cursor: pointer;
   background: var(--bg-secondary); border: none; border-radius: var(--radius-sm);
   transition: background var(--dur-press) var(--ease-standard);
@@ -43,9 +43,9 @@
 .matchThumb, .matchThumbFallback { width: 40px; height: 40px; border-radius: var(--radius-xs); flex-shrink: 0; }
 .matchThumb { object-fit: contain; background: var(--white); }
 .matchThumbFallback { display: flex; align-items: center; justify-content: center; background: var(--border); font-size: var(--text-lg); }
-.matchBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.matchName { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--grey-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.matchSub { font-size: var(--text-xs); color: var(--grey-400); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matchBody { flex: 1 1 7em; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.matchName { font-size: var(--text-base); font-weight: var(--weight-semibold); color: var(--grey-900); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.matchSub { font-size: var(--text-xs); color: var(--grey-400); overflow-wrap: anywhere; }
 /* The price hierarchy fix: noticeably larger and bolder than matchName/matchSub, not the near-equal 14px/13px it
    was before — this is the thing a scanning eye should land on first. */
 .matchPrice { flex-shrink: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--text-primary); }
