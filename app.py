@@ -54,6 +54,7 @@ from fridge_to_fork.step2_meal_planner import (
 )
 from fridge_to_fork.features import FOOD_MOVED_MESSAGE
 from fridge_to_fork import token_vault
+from fridge_to_fork import youtube_lookup
 from fridge_to_fork.food_routes import make_router as make_food_router
 from fridge_to_fork.instamart_routes import make_router as make_instamart_router
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealSuggestion, RecipeIngredient
@@ -352,27 +353,10 @@ async def health():
 # Returns {} (no video section rendered) on any failure or empty result.
 # ---------------------------------------------------------------------------
 
-YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
-
-
-async def _youtube_search(client: httpx.AsyncClient, api_key: str, query: str) -> list[dict]:
-    """One YouTube search.php-equivalent call. Never raises — a failed/
-    malformed query just contributes zero items to the merged result."""
-    params = {
-        "part": "snippet",
-        "q": query,
-        "type": "video",
-        "videoEmbeddable": "true",
-        "videoDuration": "medium",
-        "maxResults": 4,
-        "key": api_key,
-    }
-    try:
-        resp = await client.get(YOUTUBE_SEARCH_URL, params=params, timeout=10)
-        resp.raise_for_status()
-        return resp.json().get("items", [])
-    except (httpx.HTTPError, ValueError):
-        return []
+# YouTube's own privacy-enhanced embed domain (documented at support.google.com/youtube/answer/171780): a bare embed page sets no
+# cookies on this host, against five on www.youtube.com. modestbranding is gone on purpose: it hides YouTube's logo in the player,
+# and Developer Policies III.F.2.c forbids obscuring the attribution the player shows.
+YOUTUBE_EMBED_BASE = "https://www.youtube-nocookie.com/embed"
 
 
 @app.get("/api/youtube")
@@ -397,15 +381,20 @@ async def youtube_recipe_video(request: Request, dish: str):
     ]
     t_youtube = time.time()
     async with httpx.AsyncClient() as client:
-        results = await asyncio.gather(*(_youtube_search(client, api_key, q) for q in queries))
-    print(f"[TIMING] youtube_api_call (4 parallel queries): {time.time() - t_youtube:.2f}s")
+        results = await asyncio.gather(*(youtube_lookup.search(client, api_key, q) for q in queries))
+        candidates = list(dict.fromkeys(
+            item.get("id", {}).get("videoId") for items in results for item in items if item.get("id", {}).get("videoId")
+        ))
+        # Developer Policies III.E.4.j: Made For Kids status is looked up for every video we embed (see youtube_lookup.py).
+        allowed = await youtube_lookup.not_made_for_kids(client, api_key, candidates)
+    print(f"[TIMING] youtube_api_call (4 searches + status): {time.time() - t_youtube:.2f}s")
 
     videos = []
     seen_ids = set()
     for items in results:
         for item in items:
             video_id = item.get("id", {}).get("videoId")
-            if not video_id or video_id in seen_ids:
+            if not video_id or video_id in seen_ids or video_id not in allowed:
                 continue
             seen_ids.add(video_id)
             videos.append({
@@ -415,7 +404,7 @@ async def youtube_recipe_video(request: Request, dish: str):
                 # "medium" is guaranteed to exist for every YouTube video,
                 # unlike e.g. maxresdefault which frequently 404s.
                 "thumbnail": item["snippet"]["thumbnails"]["medium"]["url"],
-                "embed_url": f"https://www.youtube.com/embed/{video_id}?rel=0&modestbranding=1&color=white",
+                "embed_url": f"{YOUTUBE_EMBED_BASE}/{video_id}?rel=0&color=white",
             })
             if len(videos) == 4:
                 break
@@ -458,6 +447,31 @@ async def dish_suggestions(request: Request, q: str):
 
 
 UNSPLASH_SEARCH_URL = "https://api.unsplash.com/search/photos"
+UNSPLASH_HOME = "https://unsplash.com/"
+
+
+def _unsplash_link(url: str) -> str:
+    """Every link back to Unsplash carries the utm pair their API Guidelines ask for (Guideline: Attribution)."""
+    parts = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    query += [("utm_source", "fridge_to_fork"), ("utm_medium", "referral")]
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
+
+
+def _unsplash_credit(photo: dict) -> dict | None:
+    """The photographer, their profile and the photo page, ready to show as 'Photo by {name} on Unsplash'. None if the
+    answer lacks any of them: a photo we cannot credit is not used."""
+    name = (photo.get("user") or {}).get("name")
+    profile = ((photo.get("user") or {}).get("links") or {}).get("html")
+    page = (photo.get("links") or {}).get("html")
+    if not (name and profile and page):
+        return None
+    return {
+        "photographer": name,
+        "photographer_url": _unsplash_link(profile),
+        "photo_url": _unsplash_link(page),
+        "unsplash_url": _unsplash_link(UNSPLASH_HOME),
+    }
 
 
 @app.get("/api/dish-image")
@@ -487,10 +501,11 @@ async def get_dish_image(request: Request, dish: str):
             )
             resp.raise_for_status()
             results = resp.json().get("results", [])
-            if results:
+            credit = _unsplash_credit(results[0]) if results else None
+            if credit:
                 image_url = results[0]["urls"]["regular"]
                 print(f"[TIMING] dish_image_call: {time.time() - t_dish_image:.2f}s")
-                return {"image_url": image_url, "found": True}
+                return {"image_url": image_url, "found": True, "credit": credit}
     except Exception:
         pass
     print(f"[TIMING] dish_image_call (not found): {time.time() - t_dish_image:.2f}s")
@@ -524,10 +539,11 @@ async def get_ingredient_image(request: Request, name: str):
             )
             resp.raise_for_status()
             results = resp.json().get("results", [])
-            if results:
+            credit = _unsplash_credit(results[0]) if results else None
+            if credit:
                 image_url = results[0]["urls"]["small"]
                 print(f"[TIMING] ingredient_image_call: {time.time() - t_ingredient_image:.2f}s")
-                return {"image_url": image_url, "found": True}
+                return {"image_url": image_url, "found": True, "credit": credit}
     except Exception:
         pass
     print(f"[TIMING] ingredient_image_call (not found): {time.time() - t_ingredient_image:.2f}s")

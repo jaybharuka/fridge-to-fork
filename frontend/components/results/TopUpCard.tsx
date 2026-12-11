@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import type { TopUpSuggestion } from '@/lib/types';
 import { authHeaders } from '@/lib/auth';
+import { parseCredit, type UnsplashCredit } from '@/lib/unsplash';
 import { simplifyIngredientName, getEmojiForIngredient } from '@/lib/foodEmoji';
 import styles from './results.module.css';
 
@@ -11,11 +12,14 @@ interface TopUpCardProps {
   item: TopUpSuggestion;
   selected: boolean;
   onToggle: () => void;
+  /** Told when this card's photo is on screen, so the list can credit it. */
+  onCredit?: (name: string, credit: UnsplashCredit) => void;
 }
 
 interface IngredientImageResponse {
   found?: boolean;
   image_url?: string;
+  credit?: unknown;
 }
 
 // Ported from templates/index.html:2988-3019 (loadTopUpImage) and
@@ -30,8 +34,12 @@ interface IngredientImageResponse {
 // `cursor: pointer` and a `:active` press effect — they were purely
 // visual upsell suggestions, never addable, never sent to the backend.
 // This is a genuinely new feature, not a preserved-behavior port.
-export function TopUpCard({ item, selected, onToggle }: TopUpCardProps) {
+export function TopUpCard({ item, selected, onToggle, onCredit }: TopUpCardProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const creditRef = useRef(onCredit);
+  useEffect(() => {
+    creditRef.current = onCredit;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -42,12 +50,15 @@ export function TopUpCard({ item, selected, onToggle }: TopUpCardProps) {
         const res = await fetch(`/api/ingredient-image?name=${encodeURIComponent(query)}`, { headers: await authHeaders() });
         if (!res.ok) return;
         const data: IngredientImageResponse = await res.json();
-        if (cancelled || !data.found || !data.image_url) return;
+        const credit = parseCredit(data.credit);
+        if (cancelled || !data.found || !data.image_url || !credit) return;
 
         const url = data.image_url;
         const probe = new Image();
         probe.onload = () => {
-          if (!cancelled) setImageUrl(url);
+          if (cancelled) return;
+          setImageUrl(url);
+          creditRef.current?.(item.name, credit);
         };
         probe.onerror = () => {
           // Keep the emoji fallback — no crash.
@@ -69,16 +80,15 @@ export function TopUpCard({ item, selected, onToggle }: TopUpCardProps) {
       className={`${styles.topupSheetCard} ${selected ? styles.selected : ''}`}
       onClick={onToggle}
       aria-pressed={selected}
-      aria-label={`${selected ? 'Remove' : 'Add'} ${item.name} ${selected ? 'from' : 'to'} order`}
     >
       <div className={styles.topupSheetImgWrap}>
         <img
           className={`${styles.topupSheetImg} ${imageUrl ? styles.loaded : ''}`}
           src={imageUrl ?? ''}
-          alt={item.name}
+          alt="" /* the name is written beside the photo: the button is named by its visible text, and aria-pressed says if it is chosen */
         />
         {!imageUrl && (
-          <div className={styles.topupSheetEmojiFallback}>{getEmojiForIngredient(item.name)}</div>
+          <div className={styles.topupSheetEmojiFallback} aria-hidden="true">{getEmojiForIngredient(item.name)}</div>
         )}
         {selected && (
           <div className={styles.topupSheetCheckBadge}>

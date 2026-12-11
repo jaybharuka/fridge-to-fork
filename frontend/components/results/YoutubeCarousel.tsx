@@ -50,7 +50,7 @@ export function YoutubeCarousel({ dishName, fetchVideos }: YoutubeCarouselProps)
   return (
     <div className={styles.sectionReveal}>
       <div className={styles.sectionLabel}>
-        <Video /> Watch recipe video
+        <Video /> Recipe videos from YouTube
       </div>
       <div className={styles.ytVideoWrap}>
         {!videos.length ? (
@@ -63,6 +63,8 @@ export function YoutubeCarousel({ dishName, fetchVideos }: YoutubeCarouselProps)
             <div className={styles.ytIframeWrap}>
               <iframe
                 src={mainSrc}
+                title="Recipe video from YouTube"
+                referrerPolicy="strict-origin-when-cross-origin"
                 frameBorder="0"
                 allowFullScreen
                 style={{ width: '100%', height: '100%', display: 'block' }}
