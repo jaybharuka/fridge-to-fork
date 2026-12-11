@@ -37,7 +37,9 @@ interface IngredientImageResponse {
 export function TopUpCard({ item, selected, onToggle, onCredit }: TopUpCardProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const creditRef = useRef(onCredit);
-  creditRef.current = onCredit;
+  useEffect(() => {
+    creditRef.current = onCredit;
+  });
 
   useEffect(() => {
     let cancelled = false;
