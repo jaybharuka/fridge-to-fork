@@ -14,6 +14,10 @@ export function Footer() {
         <Link href="/faq">FAQ</Link>
         <span className={styles.dot}>·</span>
         <Link href="/contact">Contact</Link>
+        <span className={styles.dot}>·</span>
+        <Link href="/privacy">Privacy</Link>
+        <span className={styles.dot}>·</span>
+        <Link href="/terms">Terms</Link>
       </div>
     </footer>
   );

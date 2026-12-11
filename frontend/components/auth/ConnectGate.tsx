@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Link2, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import styles from './ConnectGate.module.css';
@@ -49,6 +50,10 @@ export function ConnectGate({ checking, onConnectClick }: ConnectGateProps) {
             <Link2 aria-hidden /> Connect with Swiggy
           </a>
           <p className={styles.hint}>You&apos;ll sign in on Swiggy. Nothing is ordered until you confirm it.</p>
+          <p className={styles.hint}>
+            See how your information is used on the <Link href="/privacy">Privacy page</Link>, and the ground rules on the{' '}
+            <Link href="/terms">Terms page</Link>.
+          </p>
         </>
       )}
     </section>

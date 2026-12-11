@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { StaticPage } from '@/components/shared/StaticPage';
 import { FaqAccordion } from './FaqAccordion';
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 const FAQS: { q: string; a: string }[] = [
   {
     q: 'Is my fridge photo stored?',
-    a: "No. Your photo is sent to the vision service (Google's Gemini, and optionally AWS Rekognition if it's configured) for a single scan, then the temporary copy on the server is deleted as soon as that scan finishes. Nothing is kept afterward.",
+    a: "No. Your photos are resized on your device and sent to Google's AI to identify ingredients. We delete our temporary copy when the scan ends and don't keep them. Google handles photos under its own terms.",
   },
   {
     q: 'How accurate is the fridge scanning?',
@@ -34,6 +35,9 @@ export default function FaqPage() {
   return (
     <StaticPage title="Frequently asked questions">
       <FaqAccordion faqs={FAQS} />
+      <p>
+        More detail is on the <Link href="/privacy">Privacy page</Link> and the <Link href="/terms">Terms page</Link>.
+      </p>
     </StaticPage>
   );
 }

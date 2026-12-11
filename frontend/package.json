@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types --no-warnings --test lib/*.test.ts hooks/*.test.ts",
+    "check:legal": "node scripts/check-legal-final.mjs",
     "test:visual": "python ../tests/visual/visual_regression.py"
   },
   "dependencies": {

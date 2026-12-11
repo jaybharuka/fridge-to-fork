@@ -2,7 +2,7 @@
 
 Screenshots of the key screens on the **mock backend**, compared with baselines. It never calls Gemini or Swiggy, places no orders, and is **not** part of `npm test` or `pytest`: it is slow (about 25 minutes for the full matrix) and pixel comparisons are sensitive to the machine.
 
-What it covers: 21 screens (Connect gate, landing, preferences open, account menu, results Order and Recipe tabs, Instamart picker, cart review, outcomes placed, unknown and failed, Food picker, order history in progress, empty and failed, tracking for Instamart delivered and Food in progress, About, FAQ, 404, offline) at 390 and 320 wide, dark and light: 84 images. Shots are 1x with reduced motion on, so a run is deterministic.
+What it covers: 23 screens (Connect gate, landing, preferences open, account menu, results Order and Recipe tabs, Instamart picker, cart review, outcomes placed, unknown and failed, Food picker, order history in progress, empty and failed, tracking for Instamart delivered and Food in progress, About, FAQ, Privacy, Terms, 404, offline) at 390 and 320 wide, dark and light: 92 images. Shots are 1x with reduced motion on, so a run is deterministic.
 
 ## Setup (once)
 
