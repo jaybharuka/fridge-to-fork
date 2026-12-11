@@ -26,8 +26,9 @@ def utcnow() -> datetime:
 class MemoryStore:
     persistent = False
 
-    def __init__(self, clock: Callable[[], datetime] = utcnow) -> None:
+    def __init__(self, clock: Callable[[], datetime] = utcnow, *, persistent: bool = False) -> None:
         self.clock = clock
+        self.persistent = persistent  # tests say True to exercise the Swiggy features, which need a store that outlives a restart
         self.events: dict[str, datetime] = {}
         self.users: dict[str, dict] = {}
         self.sessions: dict[str, dict] = {}
@@ -58,6 +59,9 @@ class MemoryStore:
         now = self.clock()
         user = self.users.setdefault(kh, {"created_at": now})
         user["prefs"], user["last_seen"] = dict(prefs), now
+
+    async def last_seen(self, kh: str) -> datetime | None:
+        return (self.users.get(kh) or {}).get("last_seen")
 
     async def touch(self, kh: str) -> None:
         now = self.clock()

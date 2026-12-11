@@ -1,55 +1,52 @@
 """The WhatsApp conversation: what to say to one sender's message, given where that sender is (state.Step).
 
-Phase 1 reads photos and dish names and answers with ingredients, dish choices and recipes. Ordering stays in the web app: the only thing
-this module does about it is send a link. It holds no Swiggy token, address, cart or order, and makes no Swiggy call.
+It reads photos and dish names and answers with dishes and recipes, keeps preferences and saved recipes, signs the user in to Swiggy, and
+takes an order as far as a reviewed Swiggy cart. It never places an order: nothing in this package names a checkout function (a test
+checks), and the only Swiggy access is the facade in swiggy_api.py.
 
 handle() is called once per message, under that sender's lock (see Bot.lock), so a sender's messages are processed in order. A scan runs
-as a separate task that takes the same lock for each message it sends, so "cancel" still gets through while a scan is running.
+as a separate task that takes the same lock for each message it sends, so "cancel" still gets through while a scan is running. The
+conversation is saved after every message (persist.py) so a restart does not lose where the user was.
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import re
 import time
 from collections.abc import Callable
 from contextlib import aclosing
 from typing import Any
 
-from .. import scan_guard, scan_service
-from . import config, copy
+from .. import prompt_rules, scan_guard, scan_service
+from . import commands, config, copy, persist
+from .bot_account import AccountMixin
+from .bot_order import OrderMixin
 from .graph import GraphClient, GraphError, MediaBadType, MediaTooLarge
 from .limits import SlidingLimiter
 from .messages import Incoming
 from .state import Session, SessionStore, Step
+from .store import SESSION_TTL, MemoryStore
+from .swiggy_api import SwiggyApi
 
 MAX_PHOTOS = 3
 STUCK_SECONDS = 150.0
 HARD_TIMEOUT_SECONDS = 180.0
 RETRY_WINDOW_SECONDS = 15 * 60.0
 MAX_DISH_CHARS = 80
-SERVINGS = 2
-
-COMMANDS = {
-    "help": "help",
-    "start over": "start_over", "startover": "start_over", "restart": "start_over", "reset": "start_over",
-    "cancel": "cancel",
-    "stop": "stop",
-}
-_PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
+MAX_TEXT_CHARS = 500
+DEFAULT_SERVINGS = 2
+WORKING_NOTICE_AFTER = 4.0
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def _command(text: str) -> str | None:
-    return COMMANDS.get(" ".join(_PUNCT.sub("", text.lower()).split()))
-
-
 def _skip_top_up(*_args: Any, **_kwargs: Any) -> list:
-    """The web app shows 'add to your order' suggestions; there is no ordering here, so this chat does not pay for that Gemini call."""
+    """The web app shows 'add to your order' suggestions; this chat does not pay for that Gemini call."""
     return []
 
 
-class Bot:
+class Bot(AccountMixin, OrderMixin):
     def __init__(
         self,
         graph: GraphClient,
@@ -57,11 +54,17 @@ class Bot:
         *,
         limiter: SlidingLimiter,
         slots: scan_guard.Slots,
+        persist_store: MemoryStore | None = None,
+        swiggy: SwiggyApi | None = None,
         clock: Callable[[], float] = time.monotonic,
         scan_kwargs: dict | None = None,
+        notice_delay: float = WORKING_NOTICE_AFTER,
     ) -> None:
         self.graph, self.store, self.limiter, self.slots, self.clock = graph, store, limiter, slots, clock
+        self.db = persist_store or MemoryStore()
+        self.swiggy = swiggy or SwiggyApi()
         self.scan_kwargs = scan_kwargs or {}     # tests pass fake Gemini steps here (identify=, plan_runner=)
+        self.notice_delay = notice_delay
         self._locks: dict[str, asyncio.Lock] = {}
         self.tasks: set[asyncio.Task] = set()
 
@@ -73,6 +76,9 @@ class Bot:
     @staticmethod
     def _log(s: Session, event: str) -> None:
         print(f"[WA] sender={config.tag(s.key)} {event}")
+
+    def _to(self, s: Session) -> str:
+        return s.reply_to or s.key
 
     async def _try(self, s: Session, coro) -> bool:
         """Runs one Graph call; a refusal is logged (status and code only) and reported as False, never raised into the flow."""
@@ -87,32 +93,100 @@ class Bot:
 
     async def say(self, s: Session, text: str) -> None:
         for chunk in _chunks(text):
-            if not await self._try(s, self.graph.send_text(s.reply_to or s.key, chunk)):
+            if not await self._try(s, self.graph.send_text(self._to(s), chunk)):
                 return
 
     async def buttons(self, s: Session, body: str, options: list[tuple[str, str]]) -> None:
         """Sends reply buttons; `options` is [(action, title)]. Replaces the valid option ids with this menu's."""
         ids = s.new_menu([a for a, _ in options])
-        await self._try(s, self.graph.send_buttons(s.reply_to or s.key, body, [(i, t) for i, (_, t) in zip(ids, options)]))
+        await self._try(s, self.graph.send_buttons(self._to(s), body, [(i, t) for i, (_, t) in zip(ids, options)]))
+
+    async def rows(self, s: Session, body: str, button: str, options: list[tuple[str, str, str]]) -> None:
+        """Sends a list; `options` is [(action, title, description)], at most 10. Titles and descriptions are cut to WhatsApp's limits."""
+        ids = s.new_menu([a for a, _, _ in options[:10]])
+        rows = [(i, copy.cut(copy.clean(t), 24) or "Option", copy.cut(copy.clean(d), 72)) for i, (_, t, d) in zip(ids, options)]
+        await self._try(s, self.graph.send_list(self._to(s), body[:4000], button, rows))
+
+    async def choose(self, s: Session, body: str, options: list[tuple[str, str]], button: str = "Choose") -> None:
+        """Buttons for up to 3 options, a list for more: always one message with the real options for this moment."""
+        if len(options) <= 3 and len(body) <= 1000:
+            return await self.buttons(s, body, [(a, copy.cut(t, 20)) for a, t in options])
+        await self.rows(s, body, button, [(a, t, "") for a, t in options])
 
     async def _typing(self, s: Session) -> None:
         if s.last_wamid:
             await self._try(s, self.graph.send_typing(s.last_wamid))
 
+    def servings(self, s: Session) -> int:
+        n = s.prefs.get("servings")
+        return n if isinstance(n, int) and 1 <= n <= 8 else DEFAULT_SERVINGS
+
+    def pref_kwargs(self, s: Session) -> dict:
+        """The same preferences the web app sends with a scan, applied the same way (prompt_rules)."""
+        diet = s.prefs.get("diet")
+        preferences = prompt_rules.preferences_from(diet if diet and diet != "none" else None, s.prefs.get("spice"))
+        return {"preferences": preferences} if preferences else {}
+
+    # ---- loading and saving the conversation --------------------------------------------------------------------------------
+
+    async def _restore(self, s: Session) -> list[str]:
+        """Once per in-memory session: the user's saved preferences and, after a restart, where they were. Returns notices to say."""
+        if s.restored:
+            return []
+        s.restored = True
+        kh, notices = s.kh, []
+        seen = await self.db.last_seen(kh)
+        s.paused = seen is not None and self.db.clock() - seen > SESSION_TTL
+        s.prefs = await self.db.get_prefs(kh)
+        saved = await self.db.load_session(kh)
+        if saved:
+            reply_to = s.reply_to
+            notice = persist.apply(s, saved["state"], saved["context"])
+            s.reply_to = reply_to
+            if notice == "scan_lost":
+                notices.append(copy.RESTARTED_SCAN)
+            elif notice == "photos_lost":
+                notices.append(copy.RESTARTED_PHOTOS)
+        return notices
+
+    async def _save(self, s: Session) -> None:
+        if s.dropped:
+            return
+        try:
+            await self.db.save_session(s.kh, s.step.value, persist.to_context(s))
+            await self.db.touch(s.kh)
+            s.paused = False
+        except Exception as e:  # losing a save must not lose the reply the user is waiting for
+            self._log(s, f"session save failed {type(e).__name__}")
+
     # ---- one incoming message -----------------------------------------------------------------------------------------------
 
     async def handle(self, inc: Incoming) -> None:
         s = self.store.get(inc.sender)
-        s.last_wamid = inc.wamid
-        s.reply_to = inc.reply_to  # where replies go: the phone when the payload has one, else the BSUID (the key is unchanged)
+        s.last_wamid, s.reply_to = inc.wamid, inc.reply_to
+        for notice in await self._restore(s):
+            await self.say(s, notice)
+        s.reply_to = inc.reply_to
+        try:
+            await self._dispatch(s, inc)
+        finally:
+            await self._save(s)
+
+    async def _dispatch(self, s: Session, inc: Incoming) -> None:
         if s.step is Step.IDLE and s.retry and self.clock() > s.retry_until:
             s.clear_work()  # the "Try again" window is over: the photos kept for it go now
         if inc.kind == "unsupported":
             return await self.say(s, copy.UNSUPPORTED)
+        if inc.kind == "voice":
+            return await self.say(s, copy.VOICE_NOT_SUPPORTED)
         if inc.kind == "text":
-            command = _command(inc.text)
+            if len(inc.text) > MAX_TEXT_CHARS:
+                return await self.say(s, copy.TOO_LONG_TEXT)
+            command = commands.parse(inc.text)
             if command:
                 return await self._on_command(s, command)
+            if not commands.has_letters_or_digits(inc.text):
+                return await self.say(s, copy.EMOJI_ONLY)
         if s.step is Step.SCANNING and self.clock() - s.scan_started > STUCK_SECONDS:
             self._log(s, "scan stuck, giving up")
             return await self._fail(s, copy.SCAN_STUCK)
@@ -124,16 +198,32 @@ class Bot:
             return await self._on_image(s, inc)
         return await self._on_text(s, inc.text)
 
-    async def _on_command(self, s: Session, command: str) -> None:
-        if command == "help":
+    async def _on_command(self, s: Session, command: commands.Command) -> None:
+        name = command.name
+        if name == "help":
             return await self.say(s, copy.HELP)
-        self._cancel_scan(s)
-        if command == "stop":
-            self.store.drop(s.key)  # nothing more goes out until they write again
-            return await self.say(s, copy.STOPPED)
-        s.clear_work()
-        s.step = Step.IDLE
-        await self.say(s, copy.START_OVER if command == "start_over" else copy.CANCELLED)
+        if name == "stop":
+            self._cancel_scan(s)
+            await self._stop(s)
+            return
+        if name in ("start_over", "cancel"):
+            self._cancel_scan(s)
+            if s.step is Step.LINK:
+                await self.db.cancel_links(s.kh)
+            s.clear_work()
+            s.step = Step.IDLE
+            return await self.say(s, copy.START_OVER if name == "start_over" else copy.CANCELLED)
+        if s.step is Step.SCANNING:  # every other command waits for the scan, except the ones that are only information
+            return await self.say(s, copy.STILL_WORKING)
+        handler = {
+            "menu": self._menu, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
+            "logout": self._logout, "login": self._login_command, "orders": self._my_orders, "yes": self._yes, "no": self._no,
+            "done": self._done, "number": self._number, "code": self._code, "budget": self._budget, "change": self._edit_change,
+            "remove": self._edit_remove, "address": self._change_address, "qty": self._edit_qty, "servings": self._set_servings, "diet": self._set_diet, "spice": self._set_spice,
+        }.get(name)
+        if handler is None:
+            return await self._on_text(s, "")
+        await handler(s, command.arg)
 
     def _cancel_scan(self, s: Session) -> None:
         s.scan_id += 1  # a late result for the old id is dropped
@@ -156,22 +246,33 @@ class Bot:
             return await self.say(s, copy.PHOTO_DOWNLOAD_FAILED)
         if s.step is not Step.COLLECTING_PHOTOS:  # a new scan: whatever an earlier one left behind is dropped
             s.clear_work()
+        digest = hashlib.sha1(data).hexdigest()
+        if digest in s.photo_hashes:
+            return await self.say(s, copy.PHOTO_REPEATED)
         s.step = Step.COLLECTING_PHOTOS
         s.photos.append(data)
+        s.photo_hashes.append(digest)
         if len(s.photos) >= MAX_PHOTOS:
             await self.say(s, copy.PHOTO_CAP)
             return await self._start_scan(s, "photos")
-        await self.buttons(s, copy.PHOTO_BODY.format(n=len(s.photos)), [("scan", copy.BTN_SCAN_NOW), ("add", copy.BTN_ADD_PHOTO)])
+        await self._photo_menu(s, caption=bool(inc.text.strip()))
+
+    async def _photo_menu(self, s: Session, caption: bool = False) -> None:
+        body = (copy.PHOTO_BODY_CAPTION if caption else copy.PHOTO_BODY).format(n=len(s.photos))
+        await self.buttons(s, body, [("scan", copy.BTN_SCAN_NOW), ("add", copy.BTN_ADD_PHOTO)])
 
     async def _on_text(self, s: Session, text: str) -> None:
         if s.step is Step.COLLECTING_PHOTOS:
             await self.say(s, copy.REMIND_PHOTOS)
-            return await self.buttons(s, copy.PHOTO_BODY.format(n=len(s.photos)), [("scan", copy.BTN_SCAN_NOW), ("add", copy.BTN_ADD_PHOTO)])
+            return await self._photo_menu(s)
         if s.step is Step.PICK_DISH:
             await self.say(s, copy.REMIND_PICK)
             return await self._send_dish_list(s)
         if s.step is Step.RECIPE:
-            return await self._send_next_buttons(s, copy.NEXT_BODY)
+            return await self._send_next(s, copy.NEXT_BODY)
+        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS, Step.ORDERS,
+                      Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
+            return await self._reshow(s)
         dish = " ".join(_CONTROL.sub(" ", text).split())
         if not dish:
             return await self.say(s, copy.SEND_PHOTO_OR_DISH)
@@ -181,10 +282,46 @@ class Bot:
         s.dish = dish
         await self._start_scan(s, "dish")
 
-    # ---- buttons and list rows ----------------------------------------------------------------------------------------------
+    async def _back(self, s: Session, _arg: str = "") -> None:
+        """One step back: from a recipe to the dishes, from the dishes to the start; the order screens go back to the recipe."""
+        if s.step is Step.RECIPE and len(s.suggestions) > 1:
+            s.step = Step.PICK_DISH
+            return await self._send_dish_list(s)
+        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS) and s.chosen is not None:
+            s.order, s.step = {}, Step.RECIPE
+            return await self._send_next(s, copy.NEXT_BODY)
+        if s.step in (Step.SAVED_RECIPE, Step.CONFIRM_DELETE):
+            return await self._saved_list(s)
+        if s.step in (Step.PREFS, Step.SAVED, Step.MENU, Step.ORDERS, Step.CONFIRM_DELETE_DATA):
+            s.step, s.offered = Step.IDLE, set()
+            return await self.say(s, copy.SEND_PHOTO_OR_DISH)
+        await self.say(s, copy.NOTHING_TO_GO_BACK)
+
+    # ---- the numbered replies and options -----------------------------------------------------------------------------------
+
+    async def _yes(self, s: Session, _arg: str = "") -> None:
+        action = {Step.CONFIRM_DELETE: "delete_yes", Step.CONFIRM_DELETE_DATA: "wipe_yes", Step.ORDER_ITEMS: "build"}.get(s.step)
+        if action and (match := next((o for o in s.offered if o.endswith(f":{action}")), None)):
+            return await self._on_option(s, match)
+        await self.say(s, copy.SEND_PHOTO_OR_DISH)
+
+    async def _no(self, s: Session, _arg: str = "") -> None:
+        action = {Step.CONFIRM_DELETE: "delete_no", Step.CONFIRM_DELETE_DATA: "wipe_no", Step.ORDER_ITEMS: "order_cancel"}.get(s.step)
+        if action and (match := next((o for o in s.offered if o.endswith(f":{action}")), None)):
+            return await self._on_option(s, match)
+        await self.say(s, copy.SEND_PHOTO_OR_DISH)
+
+    async def _done(self, s: Session, _arg: str = "") -> None:
+        s.step, s.offered = Step.IDLE, set()
+        await self.say(s, copy.HELP_LATER)
+
+    async def _number(self, s: Session, _arg: str = "") -> None:
+        await self._on_text(s, "")
 
     async def _on_option(self, s: Session, option_id: str) -> None:
-        if option_id not in s.offered:  # stale (an older menu) or foreign (not ours at all)
+        if option_id not in s.offered:  # stale (an older menu), foreign (not ours at all) or from before a long pause
+            if s.paused and not s.offered and s.step is Step.IDLE:
+                return await self.say(s, copy.LONG_PAUSE)
             await self.say(s, copy.EXPIRED)
             return await self._reshow(s)
         action = option_id.split(":", 2)[2]
@@ -196,8 +333,6 @@ class Bot:
             index = action[5:]
             if index.isdigit() and int(index) < len(s.suggestions):
                 return await self._show_recipe(s, int(index))
-        if action == "order" and s.step is Step.RECIPE:
-            return await self._send_order_link(s)
         if action == "other" and s.step is Step.RECIPE:
             if len(s.suggestions) <= 1:
                 return await self.say(s, copy.ONLY_ONE_RECIPE)
@@ -209,19 +344,23 @@ class Bot:
             return await self.say(s, copy.START_OVER)
         if action == "retry" and s.retry and self.clock() <= s.retry_until:
             return await self._start_scan(s, s.retry)
+        if await self._on_account_option(s, action) or await self._on_order_option(s, action):
+            return None
         await self.say(s, copy.EXPIRED)
         await self._reshow(s)
 
     async def _reshow(self, s: Session) -> None:
         """Shows the current step again after an option expired."""
         if s.step is Step.COLLECTING_PHOTOS and s.photos:
-            return await self.buttons(s, copy.PHOTO_BODY.format(n=len(s.photos)), [("scan", copy.BTN_SCAN_NOW), ("add", copy.BTN_ADD_PHOTO)])
+            return await self._photo_menu(s)
         if s.step is Step.PICK_DISH and s.suggestions:
             return await self._send_dish_list(s)
         if s.step is Step.RECIPE and s.chosen is not None:
-            return await self._send_next_buttons(s, copy.NEXT_BODY)
+            return await self._send_next(s, copy.NEXT_BODY)
         if s.step is Step.SCANNING:
             return await self.say(s, copy.STILL_WORKING)
+        if await self._reshow_account(s) or await self._reshow_order(s):
+            return None
         await self.say(s, copy.SEND_PHOTO_OR_DISH)
 
     # ---- scanning -----------------------------------------------------------------------------------------------------------
@@ -247,7 +386,16 @@ class Bot:
         task.add_done_callback(self.tasks.discard)
         self._log(s, f"scan started kind={kind}")
         await self._typing(s)
-        await self.say(s, copy.SCAN_STARTED if kind == "photos" else copy.PLAN_STARTED.format(dish=copy.clean(dish)))
+        notice = asyncio.create_task(self._working_notice(s, scan_id, kind, dish))  # only said if the wait turns out to be long
+        task.add_done_callback(lambda _t: notice.cancel())
+        self.tasks.add(notice)
+        notice.add_done_callback(self.tasks.discard)
+
+    async def _working_notice(self, s: Session, scan_id: int, kind: str, dish: str | None) -> None:
+        await asyncio.sleep(self.notice_delay)
+        async with self.lock(s.key):
+            if self._current(s, scan_id):
+                await self.say(s, copy.SCAN_STARTED if kind == "photos" else copy.PLAN_STARTED.format(dish=copy.clean(dish or "")))
 
     def _current(self, s: Session, scan_id: int) -> bool:
         return s.scan_id == scan_id and s.step is Step.SCANNING
@@ -257,22 +405,25 @@ class Bot:
         try:
             async with asyncio.timeout(HARD_TIMEOUT_SECONDS):
                 async with aclosing(scan_service.scan_events(
-                    photos, target_dish=dish, mode=None if photos else "recipe", servings=SERVINGS, **kwargs,
+                    photos, target_dish=dish, mode=None if photos else "recipe", servings=self.servings(s), pref_kwargs=self.pref_kwargs(s), **kwargs,
                 )) as events:
                     async for event in events:
                         async with self.lock(s.key):
                             if not self._current(s, scan_id):
                                 return
                             if await self._on_event(s, event):
+                                await self._save(s)
                                 return
                 async with self.lock(s.key):  # the stream ended without a dish choice
                     if self._current(s, scan_id):
                         await self._fail(s, copy.GENERIC_FAILED)
+                        await self._save(s)
         except TimeoutError:
             async with self.lock(s.key):
                 if self._current(s, scan_id):
                     self._log(s, "scan hit the hard time limit")
                     await self._fail(s, copy.SCAN_STUCK)
+                    await self._save(s)
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -280,6 +431,7 @@ class Bot:
             async with self.lock(s.key):
                 if self._current(s, scan_id):
                     await self._fail(s, copy.GENERIC_FAILED)
+                    await self._save(s)
 
     async def _on_event(self, s: Session, event: dict) -> bool:
         """Acts on one pipeline event. Returns True when the scan is over (finished or failed) and the stream can be closed."""
@@ -300,7 +452,7 @@ class Bot:
                     s.step = Step.IDLE
                     await self.say(s, copy.NO_INGREDIENTS)
                     return True
-                await self.say(s, copy.INGREDIENTS.format(items=copy.join_names(names)))
+                s.found = [copy.clean(n) for n in names if copy.clean(n)]
         elif kind == "step2":
             s.suggestions = list(event.get("suggestions") or [])
             s.recommended = event.get("recommended_meal")
@@ -309,6 +461,7 @@ class Bot:
                 await self._fail(s, copy.PLAN_FAILED)
                 return True
             s.photos.clear()  # a finished scan keeps no photo
+            s.photo_hashes = []
             s.retry = None
             if s.dish:
                 names = [x.get("name") for x in s.suggestions]
@@ -321,7 +474,7 @@ class Bot:
             reason = {"scan_failed": copy.SCAN_FAILED, "plan_failed": copy.PLAN_FAILED, "photo_unreadable": copy.PHOTO_UNREADABLE}.get(event.get("kind"), copy.GENERIC_FAILED)
             await self._fail(s, reason, retry=event.get("kind") != "photo_unreadable")
             return True
-        elif kind == "auth_required":  # nothing in this channel signs in to Swiggy, so this is just a failure
+        elif kind == "auth_required":  # the scan itself never signs in to Swiggy, so this is just a failure
             await self._fail(s, copy.GENERIC_FAILED)
             return True
         return False
@@ -346,13 +499,11 @@ class Bot:
     # ---- dishes and recipes -------------------------------------------------------------------------------------------------
 
     async def _send_dish_list(self, s: Session) -> None:
-        actions = [f"dish:{i}" for i in range(min(len(s.suggestions), 10))]
-        ids = s.new_menu(actions)
-        rows = []
-        for i, (rid, suggestion) in enumerate(zip(ids, s.suggestions)):
-            title = copy.cut(copy.clean(suggestion.get("name") or f"Dish {i + 1}"), 24) or f"Dish {i + 1}"
-            rows.append((rid, title, copy.cut(_describe(suggestion), 72)))
-        await self._try(s, self.graph.send_list(s.reply_to or s.key, copy.DISH_LIST_BODY, copy.DISH_LIST_BUTTON, rows))
+        options = []
+        for i, suggestion in enumerate(s.suggestions[:10]):
+            options.append((f"dish:{i}", copy.clean(suggestion.get("name") or f"Dish {i + 1}"), _describe(suggestion)))
+        body = copy.DISH_LIST_WITH_FOUND.format(items=copy.join_names(s.found)) if s.found else copy.DISH_LIST_BODY
+        await self.rows(s, body, copy.DISH_LIST_BUTTON, options)
 
     async def _show_recipe(self, s: Session, index: int) -> None:
         s.chosen, s.step = index, Step.RECIPE
@@ -361,7 +512,9 @@ class Bot:
         missing = [m for m in suggestion.get("missing_ingredients") or []]
         have = [_with_quantity(r) for r in ingredients if r.get("found_in_fridge") and not r.get("is_staple")]
         staples = [r.get("name", "") for r in ingredients if r.get("is_staple")]
-        lines = [copy.RECIPE_HEAD.format(name=copy.clean(suggestion.get("name", "")), minutes=suggestion.get("prep_time_minutes") or 30), ""]
+        servings = self.servings(s)
+        lines = [copy.RECIPE_HEAD.format(name=copy.clean(suggestion.get("name", "")), servings=servings, people=copy.people(servings),
+                                         minutes=suggestion.get("prep_time_minutes") or 30), ""]
         if s.dish:
             lines.append(copy.NO_FRIDGE_SCAN)
         elif have:
@@ -375,28 +528,24 @@ class Bot:
         await self.say(s, "\n".join(lines))
         steps = [copy.clean(t) for t in suggestion.get("cooking_steps") or [] if copy.clean(t)]
         steps_text = copy.STEPS_HEAD + "\n" + "\n".join(f"{n}. {t}" for n, t in enumerate(steps, 1)) if steps else ""
-        if steps_text and len(steps_text) <= 1024:
-            await self._send_next_buttons(s, steps_text)  # the steps ride on the buttons message
-        else:
-            if steps_text:
-                await self.say(s, steps_text)
-            await self._send_next_buttons(s, copy.NEXT_BODY)
+        await self._send_next(s, f"{steps_text}\n\n{copy.NEXT_BODY}" if steps_text else copy.NEXT_BODY)  # the steps ride on the choices message
 
-    async def _send_next_buttons(self, s: Session, body: str) -> None:
+    async def _send_next(self, s: Session, body: str) -> None:
+        """The one 'what next' message after a recipe, with the options that make sense right now."""
         suggestion = s.suggestions[s.chosen] if s.chosen is not None and s.chosen < len(s.suggestions) else {}
         options = []
         if suggestion.get("missing_ingredients"):
             options.append(("order", copy.BTN_ORDER))
+        if not await self._already_saved(s, suggestion):
+            options.append(("save", copy.SAVE_BTN))
         if len(s.suggestions) > 1:
             options.append(("other", copy.BTN_OTHER))
         options.append(("start_over", copy.BTN_START_OVER))
-        await self.buttons(s, body, options)
+        await self.choose(s, body, options, button=copy.NEXT_BUTTON)
 
-    async def _send_order_link(self, s: Session) -> None:
-        url = config.app_base_url()
-        if not url:
-            return await self.say(s, copy.ORDER_NO_LINK)
-        await self._try(s, self.graph.send_link_button(s.reply_to or s.key, copy.ORDER_LINK_BODY, copy.ORDER_LINK_BUTTON, url))
+    async def _already_saved(self, s: Session, suggestion: dict) -> bool:
+        title = copy.clean(suggestion.get("name", "")).lower()
+        return any(r["recipe"].get("title", "").lower() == title and r["recipe"].get("servings") == self.servings(s) for r in await self.db.list_saved(s.kh))
 
 
 def _chunks(text: str, limit: int = 4000) -> list[str]:

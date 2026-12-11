@@ -7,15 +7,15 @@ from dataclasses import dataclass
 
 from .config import normalize_sender
 
-KINDS = ("text", "image", "button", "list", "unsupported")
+KINDS = ("text", "image", "button", "list", "voice", "unsupported")
 
 
 @dataclass(frozen=True)
 class Incoming:
     sender: str          # the key: BSUID if present, else the phone number
     wamid: str
-    kind: str            # text | image | button | list | unsupported
-    text: str = ""       # the text, or the title of a chosen option
+    kind: str            # text | image | button | list | voice | unsupported
+    text: str = ""       # the text, a photo's caption, or the title of a chosen option
     media_id: str = ""   # for an image
     option_id: str = ""  # for a button or list reply
     reply_to: str = ""   # where replies go: the phone digits if the payload has a phone (sent as "to"), else the BSUID (sent as "recipient")
@@ -63,16 +63,19 @@ def _parse_message(message: dict, contacts: list[dict]) -> Incoming | None:
     reply_to = next((i for i in ids if "." not in i), sender)
     if not sender or not isinstance(wamid, str) or not wamid:
         return None
-    if kind == "reaction":
-        return None
+    if kind == "reaction" or message.get("group_id") or (message.get("context") or {}).get("group_id"):
+        return None  # reactions are not messages; group chats are ignored (no reply, no processing)
     if kind == "text":
         body = (message.get("text") or {}).get("body")
         return Incoming(sender, wamid, "text", ids=ids, reply_to=reply_to, text=body if isinstance(body, str) else "")
     if kind == "image":
         media_id = (message.get("image") or {}).get("id")
         if isinstance(media_id, str) and media_id:
-            return Incoming(sender, wamid, "image", ids=ids, reply_to=reply_to, media_id=media_id)
+            caption = (message.get("image") or {}).get("caption")
+            return Incoming(sender, wamid, "image", ids=ids, reply_to=reply_to, media_id=media_id, text=caption if isinstance(caption, str) else "")
         return Incoming(sender, wamid, "unsupported", ids=ids, reply_to=reply_to)
+    if kind == "audio" and (message.get("audio") or {}).get("voice"):
+        return Incoming(sender, wamid, "voice", ids=ids, reply_to=reply_to)
     if kind == "interactive":
         interactive = message.get("interactive") or {}
         for key, name in (("button_reply", "button"), ("list_reply", "list")):

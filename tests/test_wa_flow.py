@@ -32,10 +32,10 @@ def test_a_photo_scan_goes_from_photo_to_ingredients_to_dish_list_to_recipe():
         assert meta.kinds() == ["button"] and meta.texts()[-1] == "Got photo 1 of 3. Scan now, or add another?"
         await send(ch, button_msg(ALICE, meta.option_ids()[0]))  # Scan now
         texts = meta.texts()
-        assert "Looking at your fridge. This usually takes 30 to 60 seconds." in texts
+        assert "Looking at your fridge. This usually takes 30 to 60 seconds." not in texts  # a quick scan gets no "working" message
         assert any(t.startswith("So far I see: egg, tomato") for t in texts)
         assert sum(t.startswith("So far I see") for t in texts) == 1  # one partial message at most
-        assert any(t.startswith("Here is what I found in your fridge:\negg, tomato") for t in texts)
+        assert texts[-1].startswith("Here is what I found in your fridge:\negg, tomato")  # the findings ride on the dish list
         assert meta.kinds()[-1] == "list"
         rows = [r for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]]
         assert [r["title"] for r in rows] == ["Egg curry", "Tomato omelette"]
@@ -45,9 +45,9 @@ def test_a_photo_scan_goes_from_photo_to_ingredients_to_dish_list_to_recipe():
         await send(ch, list_msg(ALICE, first_dish_id(meta)))
         recipe = [t for t in meta.texts() if t.startswith("*Egg curry*")][0]
         assert "You have: egg (2)" in recipe and "You need: onion" in recipe and "Pantry basics assumed: salt." in recipe
-        steps = meta.last()["interactive"]
-        assert steps["type"] == "button" and steps["body"]["text"].startswith("How to make it:\n1. Beat the eggs.")
-        assert [b["reply"]["title"] for b in steps["action"]["buttons"]] == ["Order missing", "Other dish", "Start over"]
+        steps = meta.last()["interactive"]  # one message: the steps and the real options for this moment
+        assert steps["type"] == "list" and steps["body"]["text"].startswith("How to make it:\n1. Beat the eggs.")
+        assert [r["title"] for sec in steps["action"]["sections"] for r in sec["rows"]] == ["Order missing", "Save recipe", "Other dish", "Start over"]
         assert ch.store.get(ALICE).photos == []  # a finished scan keeps no photo
     run(go())
 
@@ -64,7 +64,7 @@ def test_order_missing_sends_a_link_to_the_web_app_and_nothing_else(monkeypatch)
         await send(ch, button_msg(ALICE, order))
         i = meta.last()["interactive"]
         assert i["type"] == "cta_url" and i["action"]["parameters"]["url"] == "https://app.example.test"
-        assert "not in this chat" in i["body"]["text"]
+        assert "isn't switched on yet" in i["body"]["text"]  # no database here: phase 1 mode says so honestly
         # still valid: the same buttons keep working, and ordering made no Swiggy call (Meta is the only host the fake served)
         assert all(m.get("messaging_product") == "whatsapp" for m in meta.sent)
     run(go())
@@ -91,7 +91,6 @@ def test_a_typed_dish_goes_straight_to_the_recipe_with_everything_listed_as_need
         calls = []
         ch = make_channel(meta, identify=good_identify(calls), plan_runner=good_planner(calls=[]))
         await send(ch, text_msg(ALICE, "Egg curry"))
-        assert meta.texts()[0] == "Working out the recipe for Egg curry. This usually takes 30 to 60 seconds."
         recipe = [t for t in meta.texts() if t.startswith("*Egg curry*")][0]
         assert "You haven't scanned your fridge" in recipe
         assert calls == []  # no vision step for a typed dish
@@ -160,7 +159,7 @@ def test_a_stale_button_expires_and_the_current_step_is_shown_again():
     async def go():
         meta = FakeMeta()
         meta.add_media("m1", JPEG)
-        meta.add_media("m2", JPEG)
+        meta.add_media("m2", JPEG + b"2")
         ch = make_channel(meta)
         await send(ch, image_msg(ALICE, "m1"))
         old = meta.option_ids()
@@ -191,7 +190,7 @@ def test_the_third_photo_starts_the_scan_and_a_fourth_is_not_taken():
         meta = FakeMeta()
         calls = []
         for i in range(1, 5):
-            meta.add_media(f"m{i}", JPEG)
+            meta.add_media(f"m{i}", JPEG + bytes([i]))
         ch = make_channel(meta, identify=good_identify(calls), plan_runner=good_planner())
         for i in (1, 2, 3):
             await send(ch, image_msg(ALICE, f"m{i}"))
@@ -311,10 +310,10 @@ def test_a_scan_stuck_for_over_150_seconds_gets_an_apology_and_a_retry_on_the_ne
         await send(ch, image_msg(ALICE, "m1"))
         ch.accept(button_msg(ALICE, meta.option_ids()[0]))
         await asyncio.sleep(0.2)
-        await send_while_scanning(ch, text_msg(ALICE, "hello?"))  # under 150 seconds: just a wait message
+        await send_while_scanning(ch, text_msg(ALICE, "any news"))  # under 150 seconds: just a wait message
         assert meta.texts()[-1] == "Still working on it. I'll send the result here."
         clock[0] += 151
-        await send_while_scanning(ch, text_msg(ALICE, "hello??"))
+        await send_while_scanning(ch, text_msg(ALICE, "any news??"))
         assert meta.texts()[-1].startswith("Sorry, that took too long") and [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Try again"]
         await asyncio.sleep(1.8)  # the abandoned scan finishes late: its result must not be sent
         assert meta.kinds()[-1] == "button" and "list" not in meta.kinds()
@@ -377,5 +376,5 @@ def test_the_typed_dish_flow_with_one_recipe_has_no_other_dish_button():
         meta = FakeMeta()
         ch = make_channel(meta, identify=good_identify(), plan_runner=good_planner([meal("Egg curry")]))
         await send(ch, text_msg(ALICE, "Egg curry"))
-        assert [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Order missing", "Start over"]
+        assert [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Order missing", "Save recipe", "Start over"]
     run(go())

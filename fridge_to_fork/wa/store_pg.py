@@ -72,6 +72,9 @@ class PgStore:
             "INSERT INTO wa_users (key_hash, prefs, created_at, last_seen) VALUES ($1,$2,$3,$3) "
             "ON CONFLICT (key_hash) DO UPDATE SET prefs=$2, last_seen=$3", kh, prefs, now)
 
+    async def last_seen(self, kh: str) -> datetime | None:
+        return await (await self._p()).fetchval("SELECT last_seen FROM wa_users WHERE key_hash=$1", kh)
+
     async def touch(self, kh: str) -> None:
         now = self.clock()
         await (await self._p()).execute(

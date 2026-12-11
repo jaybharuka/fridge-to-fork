@@ -12,6 +12,7 @@ import httpx
 
 from fridge_to_fork.models import Decision, FridgeContents, Ingredient, MealPlan, MealSuggestion, RecipeIngredient
 from fridge_to_fork.wa.graph import GraphClient
+from fridge_to_fork.wa.store import MemoryStore
 from fridge_to_fork.wa.webhook import Channel
 
 APP_SECRET = "test-app-secret"

@@ -19,6 +19,19 @@ class Step(str, Enum):
     SCANNING = "scanning"
     PICK_DISH = "pick_dish"
     RECIPE = "recipe"
+    MENU = "menu"                    # a list of things to do is on screen
+    PREFS = "prefs"                  # choosing diet, spice or servings
+    SAVED = "saved"                  # the saved recipes list is on screen
+    SAVED_RECIPE = "saved_recipe"    # one saved recipe is open
+    CONFIRM_DELETE = "confirm_delete"            # delete one saved recipe?
+    CONFIRM_DELETE_DATA = "confirm_delete_data"  # delete everything?
+    LINK = "link"                    # waiting for the Swiggy code
+    ORDER_ADDRESS = "order_address"  # choosing where it goes
+    ORDER_ITEMS = "order_items"      # the picked items, before anything touches the Swiggy cart
+    ORDER_CART = "order_cart"        # the real Swiggy cart, reviewed
+    ORDER_OFFERS = "order_offers"    # choosing an offer
+    ORDER_SWAPS = "order_swaps"      # choosing a cheaper swap
+    ORDERS = "orders"                # the my-orders list is on screen
 
 
 @dataclass
@@ -39,7 +52,23 @@ class Session:
     retry: str | None = None                            # "photos" or "dish": what "Try again" would run
     retry_until: float = 0.0
     last_wamid: str = ""
+    restored: bool = False                              # True once the saved copy (if any) has been loaded after a restart
+    order: dict = field(default_factory=dict)           # the order in progress: ingredients, address, picks, the cart (see bot_order)
+    saved_view: list[str] = field(default_factory=list) # saved recipe ids behind the rows on screen, in order
+    found: list[str] = field(default_factory=list)      # ingredient names seen in the photos (shown with the dish list)
+    prefs: dict = field(default_factory=dict)           # diet, spice, servings, budget, address_id: the user's saved preferences
+    photo_hashes: list[str] = field(default_factory=list)  # to notice the same photo sent twice (memory only)
+    paused: bool = False                                # True when this user came back after the session had expired
+    dropped: bool = False                               # forgotten (stop, delete my data): do not save it again
+    resume: str = ""                                    # what to carry on with once the Swiggy login finishes ("order", "orders")
     reply_to: str = ""                                  # the address replies are sent to (see messages.Incoming.reply_to)
+
+    @property
+    def kh(self) -> str:
+        """The user's key in the database: a keyed hash, never the conversation key itself."""
+        from .vault import key_hash
+
+        return key_hash(self.key)
 
     def new_menu(self, actions: list[str]) -> list[str]:
         """Replaces the valid option ids with fresh ones (a random nonce per menu) and returns them in the order of `actions`."""
@@ -57,6 +86,11 @@ class Session:
         self.offered = set()
         self.retry = None
         self.partial_sent = False
+        self.order = {}
+        self.saved_view = []
+        self.resume = ""
+        self.found = []
+        self.photo_hashes = []
 
 
 class SessionStore:
