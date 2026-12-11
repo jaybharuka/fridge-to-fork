@@ -37,7 +37,8 @@
 .loading { cursor: default; }
 .spinner { width: 16px; height: 16px; animation: btnSpin 0.9s linear infinite; flex-shrink: 0; }
 @keyframes btnSpin { to { transform: rotate(360deg); } }
-.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A label wraps instead of being cut off: at a larger browser font size "Order missing ite..." is not a button anyone can read. */
+.label { min-width: 0; overflow-wrap: anywhere; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }

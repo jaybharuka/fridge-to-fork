@@ -5,7 +5,7 @@
 /* Hero — templates/index.html:206-216 */
 .hero { max-width: 480px; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-4); }
 .heroTitle {
-  font-family: var(--font-heading); font-size: 36px; font-weight: var(--weight-extrabold); letter-spacing: -0.02em;
+  font-family: var(--font-heading); font-size: 2.25rem; font-weight: var(--weight-extrabold); letter-spacing: -0.02em;
   color: var(--white-a95); line-height: 1.15; margin-top: var(--space-2); overflow-wrap: break-word; word-break: normal;
 }
 .heroSub {
