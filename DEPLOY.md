@@ -77,8 +77,12 @@ See §3 below for the mitigation.
      instead of through the proxy (see §3). Must carry the `NEXT_PUBLIC_`
      prefix or Next.js won't bundle it into the browser build. Currently:
      **`https://fridge-to-fork-us.onrender.com`**
-4. Redeploy after adding/changing env vars — Vercel doesn't hot-reload them
-   into an already-built deployment.
+4. Set **both** variables for **Production** (and Preview, if you use preview
+   deployments), with the same Render URL and no trailing slash. Then redeploy
+   **without the build cache** (Deployments → the latest → Redeploy → untick
+   "Use existing Build Cache"). Vercel doesn't hot-reload env vars into an
+   already-built deployment, and `BACKEND_URL` is baked into the rewrites by
+   `next build`, so a cached build keeps proxying to the old backend.
 
 **CLI equivalent** (run from `frontend/`):
 ```bash
@@ -195,3 +199,37 @@ through this soft/hard notice UI.
 
 **Revert.** Each phase merged as a merge commit, so `git revert -m 1 <merge-hash>` undoes it as a unit.
 
+## 7. Operating rules for the Oregon backend
+
+**Keep the service at exactly one instance.** Some protection lives in one
+process's memory: the duplicate-order guard (a replay cache keyed by idempotency
+key, and one checkout at a time per account, `fridge_to_fork/swiggy_common.py`),
+and, once merged, the per-user scan limits. A second instance would not see the
+first one's record, so an order could be placed twice. On Render: Scaling →
+instances = 1, and leave `WEB_CONCURRENCY` unset or `1`. Do not turn on
+autoscaling. Moving to more than one instance needs the guard moved to a shared
+store first (`docs/review-todo.md`).
+
+**Pinned dependencies.** `google-genai` is pinned to `==2.29.0` in
+`pyproject.toml`: 3.x defaults to Gemini's v1 API and broke every call on
+2026-12-07. The `Dockerfile` also installs with `-c constraints.txt`, which fixes
+every other package to the version the live service runs, on
+`python:3.11.18-slim`. To change a dependency: edit `pyproject.toml`, regenerate
+`constraints.txt` from a clean `pip install .` on Python 3.11 on Linux
+(`pip freeze` minus `fridge-to-fork`), deploy, and run one real scan.
+
+**The Gemini location error.** If Google refuses requests from where the server
+runs, every scan fails with the generic "The scan didn't complete. This is not
+your photo." message, and the logs show:
+
+```
+[Gemini] gemini-2.5-flash on key1 failed (location): ...User location is not supported for the API use.
+[Gemini] gemini-2.5-flash on key2 failed (location): ...
+[Gemini] location not supported on 2 keys: stopping this call (kind=location)
+[STEP1 FAILED] no vision answer (location), stopping the scan
+```
+
+The call stops after two different keys on purpose (no key or model helps), so a
+location outage costs 2 requests, not 20. It is not a quota problem and not the
+photo. This is what happened to the Singapore service in December 2026; the fix
+was a new service in another region (Oregon), see "Why Oregon" above.
