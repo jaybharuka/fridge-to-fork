@@ -32,7 +32,7 @@ def test_a_photo_scan_goes_from_photo_to_ingredients_to_dish_list_to_recipe():
         assert meta.kinds() == ["button"] and meta.texts()[-1] == "Got photo 1 of 3. Scan now, or add another?"
         await send(ch, button_msg(ALICE, meta.option_ids()[0]))  # Scan now
         texts = meta.texts()
-        assert "Looking at your fridge. This usually takes 30 to 60 seconds." not in texts  # a quick scan gets no "working" message
+        assert "Looking at your fridge. This usually takes 30 to 60 seconds." in texts  # (the delay is 0 in these tests; test_wa_account covers the real one)
         assert any(t.startswith("So far I see: egg, tomato") for t in texts)
         assert sum(t.startswith("So far I see") for t in texts) == 1  # one partial message at most
         assert texts[-1].startswith("Here is what I found in your fridge:\negg, tomato")  # the findings ride on the dish list

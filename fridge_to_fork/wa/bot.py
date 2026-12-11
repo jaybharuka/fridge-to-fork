@@ -270,9 +270,11 @@ class Bot(AccountMixin, OrderMixin):
             return await self._send_dish_list(s)
         if s.step is Step.RECIPE:
             return await self._send_next(s, copy.NEXT_BODY)
-        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS, Step.ORDERS,
-                      Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
-            return await self._reshow(s)
+        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS,
+                      Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
+            return await self._reshow(s)  # a question is waiting for its answer: show it again
+        if s.step in (Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.ORDERS):
+            s.step, s.offered = Step.IDLE, set()  # just a screen: whatever they type now is a new request
         dish = " ".join(_CONTROL.sub(" ", text).split())
         if not dish:
             return await self.say(s, copy.SEND_PHOTO_OR_DISH)
