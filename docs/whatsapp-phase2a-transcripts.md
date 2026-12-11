@@ -5,7 +5,7 @@
 YOU: hi
 BOT: I'm Fridge to Fork. Send a photo of your fridge (up to 3) and I'll tell you what you can cook. Or send a dish name and I'll give you the recipe.
 
-You can also say: menu, saved, preferences, my orders, start over, cancel or stop.
+You can also say: menu, saved, preferences, budget 300, my orders, logout, start over, cancel or stop.
 
 ### 2. Photo to dishes to recipe
 
@@ -29,7 +29,6 @@ For 2 people, about 20 min.
 You have: egg (2)
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -47,7 +46,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -89,7 +87,6 @@ For 3 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -107,7 +104,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -143,7 +139,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -169,7 +164,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -218,10 +212,10 @@ Delivery fee: ₹15
 To pay: ₹145
 That's ₹45 over your ₹100 budget.
 To edit: change 2, remove 2 or qty 2 3.
-BOT: Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
 
-What next?
-     list (What next): See offers | Cheaper options | Open the app | Done
+Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
+BOT: What next?
+     list (What next): See offers | Cheaper options | Open Fridge to Fork | Done
 YOU: qty 1 5
 BOT: Your cart at Work:
 1. Fresh Onion (1 kg) x5: ₹200
@@ -231,15 +225,15 @@ Delivery fee: ₹15
 To pay: ₹305
 That's ₹205 over your ₹100 budget.
 To edit: change 2, remove 2 or qty 2 3.
-BOT: Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
 
-What next?
-     list (What next): See offers | Cheaper options | Open the app | Done
+Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
+BOT: What next?
+     list (What next): See offers | Cheaper options | Open Fridge to Fork | Done
 YOU: picks "Cheaper options"
 BOT: These cheaper options would bring it down. Pick one to swap.
-     list (Cheaper options): Onion Premium - saves about ₹50, 500 g
+     list (Cheaper options): Onion Premium - 500 g instead of 1 kg, saves about ₹50
 YOU: picks "Onion Premium"
-BOT: Swapped.
+BOT: Swapped Fresh Onion for Onion Premium. Same quantity: 5 x 500 g instead of 5 x 1 kg.
 BOT: Your cart at Work:
 1. Onion Premium (500 g) x5: ₹150
 2. Tomato Desi (500 g) x2: ₹90
@@ -248,10 +242,10 @@ Delivery fee: ₹15
 To pay: ₹255
 That's ₹155 over your ₹100 budget.
 To edit: change 2, remove 2 or qty 2 3.
-BOT: Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
 
-What next?
-     [See offers] [Open the app] [Done]
+Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
+BOT: What next?
+     [See offers] [Open Fridge to Fork] [Done]
 YOU: remove 2
 BOT: Your cart at Work:
 1. Onion Premium (500 g) x5: ₹150
@@ -260,19 +254,19 @@ Delivery fee: ₹15
 To pay: ₹165
 That's ₹65 over your ₹100 budget.
 To edit: change 2, remove 2 or qty 2 3.
-BOT: Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
 
-What next?
-     [See offers] [Open the app] [Done]
+Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
+BOT: What next?
+     [See offers] [Open Fridge to Fork] [Done]
 YOU: taps [See offers]
 BOT: Offers you can use on this cart. Pick one to apply it.
      list (Offers): Save 20 rupees - On orders above 99
 YOU: picks "Save 20 rupees"
 BOT: Applied Save 20 rupees. You save ₹20. New total: ₹145.
-BOT: Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
 
-What next?
-     [See offers] [Open the app] [Done]
+Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.
+BOT: What next?
+     [See offers] [Open Fridge to Fork] [Done]
 
 ### 8. Token expired mid flow
 
@@ -284,7 +278,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.
@@ -333,7 +326,6 @@ For 2 people, about 20 min.
 You haven't scanned your fridge, so everything is listed as something you need.
 You need: onion, tomato
 Pantry basics assumed: salt.
-What's missing costs about ₹20 (a rough estimate, not a Swiggy price).
 BOT: How to make it:
 1. Beat the eggs.
 2. Cook it.

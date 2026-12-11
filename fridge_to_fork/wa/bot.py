@@ -524,9 +524,6 @@ class Bot(AccountMixin, OrderMixin):
         lines.append(copy.RECIPE_NEED.format(items=copy.join_names(missing)) if missing else copy.RECIPE_NEED_NONE)
         if staples:
             lines.append(copy.RECIPE_STAPLES.format(items=copy.join_names(staples)))
-        price = suggestion.get("total_order_price_inr") or 0
-        if missing and price:
-            lines.append(copy.RECIPE_COST.format(price=int(price)))
         await self.say(s, "\n".join(lines))
         steps = [copy.clean(t) for t in suggestion.get("cooking_steps") or [] if copy.clean(t)]
         steps_text = copy.STEPS_HEAD + "\n" + "\n".join(f"{n}. {t}" for n, t in enumerate(steps, 1)) if steps else ""

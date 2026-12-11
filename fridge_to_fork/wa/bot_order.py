@@ -24,6 +24,10 @@ def _money(value) -> str:
     return f"{value:g}" if isinstance(value, (int, float)) else str(value)
 
 
+def _size(option: dict) -> str:
+    return option.get("size") or "its pack"
+
+
 def _slim_option(o: dict) -> dict:
     return {k: o.get(k) for k in ("spinId", "skuId", "name", "size", "price", "maxQuantity", "available")}
 
@@ -190,12 +194,16 @@ class OrderMixin:
         if cart.get("warning"):
             text.append(copy.CART_BLOCKED.format(text=copy.clean(cart["warning"])))
         text.append(copy.CART_EDIT_HINT)
+        text.append("\n" + self._ready_line(cart))  # the honest "ready, but I can't order" line rides on the cart message
         await self.say(s, "\n".join(text))
         await self._cart_choices(s, status)
 
+    @staticmethod
+    def _ready_line(cart: dict) -> str:
+        return copy.CART_READY if cart["can_checkout"] else copy.CART_NOT_READY
+
     async def _cart_choices(self, s: Session, status: dict | None) -> None:
         cart = s.order["cart"]
-        ready = copy.CART_READY if cart["can_checkout"] else copy.CART_NOT_READY
         options = []
         offers = cart["coupons"]
         if offers.get("available") and any(c.get("applicable") for c in offers.get("items") or []):
@@ -205,7 +213,7 @@ class OrderMixin:
         if status and status["over"] and self._swaps(s):
             options.append(("swaps", copy.CART_ROW_SWAPS))
         options += [("open_app", copy.CART_ROW_APP), ("order_done", copy.CART_ROW_DONE)]
-        await self.choose(s, f"{ready}\n\n{copy.CART_NEXT_BODY}", options, button=copy.NEXT_BUTTON)
+        await self.choose(s, copy.CART_NEXT_BODY, options, button=copy.NEXT_BUTTON)
 
     # ---- editing: change, remove, quantity ---------------------------------------------------------------------------------
 
@@ -306,7 +314,7 @@ class OrderMixin:
         cart.update(total=review.get("total"), bill=[{"label": li.get("label"), "value": li.get("value")} for li in review.get("lineItems") or []],
                     coupons=result.get("coupons") or cart["coupons"], blockers=list(review.get("blockers") or []), can_checkout=bool(review.get("canCheckout")))
         savings = (result.get("coupon") or {}).get("savings")
-        await self.say(s, copy.OFFER_APPLIED.format(title=copy.clean(title), saving=copy.OFFER_SAVING.format(amount=_money(savings)) if savings else "", total=review.get("total")))
+        await self.say(s, copy.OFFER_APPLIED.format(title=copy.clean(title), saving=copy.OFFER_SAVING.format(amount=_money(savings)) if savings else "", total=review.get("total")) + "\n\n" + self._ready_line(cart))
         s.step = Step.ORDER_CART
         await self._cart_choices(s, budget_rules.budget_status(cart.get("total"), str(s.prefs.get("budget") or "")))
 
@@ -314,9 +322,9 @@ class OrderMixin:
         swaps = self._swaps(s)[:10]
         if not swaps:
             return await self.say(s, copy.SWAPS_NONE)
-        s.order["swap_view"] = [{"ingredient": w["ingredient"], "to": w["to"]["spinId"]} for w in swaps]
+        s.order["swap_view"] = [{"ingredient": w["ingredient"], "to": w["to"]["spinId"], "quantity": w["quantity"]} for w in swaps]
         s.step = Step.ORDER_SWAPS
-        await self.rows(s, copy.SWAPS_BODY, copy.SWAPS_BUTTON, [(f"swap:{i}", w["to"]["name"], f"saves about ₹{_money(w['saving'])}, {w['to'].get('size') or ''}".strip(", ")) for i, w in enumerate(swaps)])
+        await self.rows(s, copy.SWAPS_BODY, copy.SWAPS_BUTTON, [(f"swap:{i}", w["to"]["name"], copy.SWAP_ROW.format(to_size=_size(w["to"]), from_size=_size(w["from"]), saving=_money(w["saving"]))) for i, w in enumerate(swaps)])
 
     async def _apply_swap(self, s: Session, index: int) -> None:
         view = s.order.get("swap_view") or []
@@ -326,8 +334,12 @@ class OrderMixin:
         j = next((k for k, o in enumerate(line["options"]) if o["spinId"] == view[index]["to"]), None) if line else None
         if line is None or j is None:
             return await self._show_cart(s)
+        before = self._pick(line)
         line["pick"] = j
-        await self.say(s, copy.SWAP_DONE)
+        line["qty"] = view[index]["quantity"]  # as the web app does: ask for exactly what the cart held, not what was first typed (Swiggy may have capped it)
+        after = line["options"][j]
+        await self.say(s, copy.SWAP_DONE.format(from_name=copy.clean(before["name"]), to_name=copy.clean(after["name"]), qty=line["qty"],
+                                                from_size=_size(before), to_size=_size(after)))
         await self._build(s, updating=True)
 
     # ---- the order screens' options -----------------------------------------------------------------------------------------

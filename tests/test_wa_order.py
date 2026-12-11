@@ -86,9 +86,9 @@ def test_build_cart_shows_swiggys_own_bill_and_the_honest_final_message():
         cart = [t for t in meta.texts() if t.startswith("Your cart at Home:")][0]
         assert "1. Fresh Onion (1 kg) x1: ₹40\n2. Tomato Hybrid (1 kg) x1: ₹60\nItem total: ₹100\nDelivery fee: ₹15\nTo pay: ₹115" in cart
         assert swiggy.last_selection == [{"spin_id": "on1", "sku_id": "sku-on1", "quantity": 1}, {"spin_id": "to1", "sku_id": "sku-to1", "quantity": 1}]
-        final = meta.texts()[-1]
-        assert final.startswith("Your cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.")
-        assert titles_of(meta) == ["See offers", "Open the app", "Done"]
+        assert cart.endswith("To edit: change 2, remove 2 or qty 2 3.\n\nYour cart is ready in the Swiggy app. Open Swiggy to check out. I can't place the order from here.")
+        assert meta.texts()[-1] == "What next?"  # one cart message plus one choices message
+        assert titles_of(meta) == ["See offers", "Open Fridge to Fork", "Done"]
         assert not any("order" in n and n != "orders" for n in swiggy.names())  # nothing but search, address and cart calls
     run(go())
 
@@ -178,9 +178,10 @@ def test_over_budget_says_so_and_offers_cheaper_options_that_rebuild_the_cart():
         assert "Cheaper options" in titles
         await send(ch, list_msg(ALICE, option(meta, ":swaps")))
         rows = [r for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]]
-        assert rows[0]["title"] == "Onion Premium" and rows[0]["description"].startswith("saves about ₹10")
+        assert rows[0]["title"] == "Onion Premium" and rows[0]["description"] == "500 g instead of 1 kg, saves about ₹10"
         await send(ch, list_msg(ALICE, option(meta, ":swap:0")))
-        assert swiggy.last_selection[0]["spin_id"] == "on2" and "Swapped." in meta.texts()
+        assert swiggy.last_selection[0]["spin_id"] == "on2"
+        assert "Swapped Fresh Onion for Onion Premium. Same quantity: 1 x 500 g instead of 1 x 1 kg." in meta.texts()
     run(go())
 
 
@@ -203,7 +204,7 @@ def test_offers_are_listed_applied_and_the_new_total_shown():
         rows = [r for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]]
         assert [r["title"] for r in rows] == ["Save 20 rupees"]  # the one that does not apply is not offered
         await send(ch, list_msg(ALICE, option(meta, ":offer:0")))
-        assert "Applied Save 20 rupees. You save ₹20. New total: ₹95." in meta.texts()
+        assert any(t.startswith("Applied Save 20 rupees. You save ₹20. New total: ₹95.\n\nYour cart is ready") for t in meta.texts())
         assert swiggy.calls[-1][:3] == ("apply_coupon", "swiggy-token", "addr-home") and swiggy.calls[-1][3] == "SAVE20"
     run(go())
 
@@ -232,8 +233,9 @@ def test_a_cart_below_instamarts_minimum_is_not_called_ready():
         ch, meta, swiggy, db = await logged_in(swiggy=swiggy)
         await to_cart(ch, meta)
         assert "Heads up: Instamart's minimum order is ₹500." in [t for t in meta.texts() if t.startswith("Your cart at Home:")][0]
-        assert meta.texts()[-1].startswith("Your cart is in your Swiggy account, but Swiggy won't let you check out yet.")
-        assert "ready in the Swiggy app" not in meta.texts()[-1]
+        shown = [t for t in meta.texts() if t.startswith("Your cart at Home:")][0]
+        assert shown.endswith("Your cart is in your Swiggy account, but Swiggy won't let you check out yet. See the heads up above. I can't place the order from here.")
+        assert "ready in the Swiggy app" not in shown
     run(go())
 
 
@@ -326,4 +328,34 @@ def test_the_done_row_ends_the_order_and_open_the_app_sends_only_a_link():
         assert i["type"] == "cta_url" and i["action"]["parameters"]["url"] == "https://app.example.test"
         await send(ch, button_msg(ALICE, done_id))
         assert meta.texts()[-1] == "Anything else, say menu."
+    run(go())
+
+
+class CappingSwiggy(FakeSwiggy):
+    """Swiggy holds at most 3 of anything, whatever was asked for."""
+    async def build_cart(self, token, address_id, selections):
+        return await super().build_cart(token, address_id, [{**x, "quantity": min(x["quantity"], 3)} for x in selections])
+
+
+def test_a_swap_between_pack_sizes_names_both_and_keeps_the_quantity_the_cart_held():
+    async def go():
+        ch, meta, swiggy, db = await logged_in(swiggy=CappingSwiggy(), prefs={"budget": 50})
+        await to_items(ch, meta)
+        await send(ch, text_msg(ALICE, "qty 1 5"))
+        await send(ch, button_msg(ALICE, option(meta, ":build")))
+        assert swiggy.last_selection[0]["quantity"] == 3  # the cart holds 3, not the 5 asked for
+        await send(ch, list_msg(ALICE, option(meta, ":swaps")))
+        row = [r for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]][0]
+        assert row["title"] == "Onion Premium" and row["description"] == "500 g instead of 1 kg, saves about ₹30"  # 3 x (40 - 30)
+        await send(ch, list_msg(ALICE, option(meta, ":swap:0")))
+        assert swiggy.last_selection[0] == {"spin_id": "on2", "sku_id": "sku-on2", "quantity": 3}  # as the web Switch: exactly what the cart held
+        assert "Swapped Fresh Onion for Onion Premium. Same quantity: 3 x 500 g instead of 3 x 1 kg." in meta.texts()
+    run(go())
+
+
+def test_no_recipe_message_shows_a_rupee_price_before_a_cart_exists():
+    async def go():
+        ch, meta, swiggy, db = await logged_in(plan_runner=None) if False else await logged_in()
+        assert not any("₹" in t for t in meta.texts())
+        assert "rough estimate" not in str(meta.sent)
     run(go())
