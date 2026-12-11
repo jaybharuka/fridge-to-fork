@@ -86,8 +86,8 @@
      --font-heading is opted into via `.heading-text` and applied to the
      highest-visibility headings first (dish name, landing headline,
      section labels) rather than every bold/large rule in one pass. */
-  --font-heading: 'Rubik', sans-serif;
-  --font-body: 'Nunito Sans', sans-serif;
+  --font-heading: var(--font-rubik), 'Rubik', sans-serif;
+  --font-body: var(--font-nunito-sans), 'Nunito Sans', sans-serif;
 
   /* --radius/--radius-sm/--radius-pill (declared below, unchanged) stay the canonical small/pill sizes; these fill
      in the rest of the scale found in use. */

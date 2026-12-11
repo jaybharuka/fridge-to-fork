@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
 
   // Never intercept anything but same-origin GETs — this is the hard
   // boundary that keeps /api/*, the SSE scan/order streams, and any
-  // cross-origin request (backend, Google Fonts, YouTube, dish images)
+  // cross-origin request (backend, YouTube, dish images; the fonts are self-hosted and arrive from this origin)
   // untouched and always live.
   if (request.method !== "GET" || url.origin !== self.location.origin) {
     return;

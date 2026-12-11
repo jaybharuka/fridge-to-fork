@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/react";
+import { Nunito_Sans, Rubik } from "next/font/google";
 import { Footer } from "@/components/shared/Footer";
 import { ServiceWorkerRegister } from "@/components/shared/ServiceWorkerRegister";
 import "./globals.css";
+
+// Rubik (headings/emphasis) + Nunito Sans (body): ui-ux-pro-max's grocery/shopping-list pairing (2026-10 redesign pass).
+// next/font downloads the font files at build time and serves them from our own origin, so a visitor's browser never
+// contacts Google for type. globals.css points --font-heading and --font-body at these variables.
+const rubik = Rubik({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700", "800"], display: "swap", variable: "--font-rubik" });
+const nunitoSans = Nunito_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800"], display: "swap", variable: "--font-nunito-sans" });
 
 const TITLE = "Fridge to Fork: Cook anything. Order what's missing.";
 const DESCRIPTION =
@@ -41,16 +48,8 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');if(
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${rubik.variable} ${nunitoSans.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        {/* Rubik (headings/emphasis) + Nunito Sans (body) — ui-ux-pro-max's
-            grocery/shopping-list pairing (2026-10 redesign pass). Keeps the
-            existing orange brand identity; only the type system changed. */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&family=Rubik:wght@500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {/* Next.js's typed `appleWebApp` metadata (below) emits the modern
             mobile-web-app-capable tag, but iOS Safari's full-screen/
