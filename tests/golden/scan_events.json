@@ -1,0 +1,1139 @@
+{
+ "no_top_ups": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "type": "complete"
+  }
+ ],
+ "photo_happy_with_first_look": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "suggestions": [
+    {
+     "category": "dairy",
+     "estimated_price": 55,
+     "name": "Butter"
+    }
+   ],
+   "type": "top_up"
+  },
+  {
+   "type": "complete"
+  }
+ ],
+ "planner_error": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "kind": "plan_failed",
+   "message": "We couldn't plan a dish just now. Please try again in a few minutes.",
+   "type": "error"
+  }
+ ],
+ "planner_gemini_failed": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "kind": "plan_failed",
+   "message": "We couldn't plan a dish just now. Please try again in a few minutes.",
+   "type": "error"
+  }
+ ],
+ "recipe_mode": [
+  {
+   "message": "Preparing your recipe\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [],
+   "raw_description": "No fridge scan yet. Every ingredient starts as missing until you check off what you have.",
+   "source": "recipe",
+   "type": "step1"
+  },
+  {
+   "message": "Evaluating 'Poha'\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "suggestions": [
+    {
+     "category": "dairy",
+     "estimated_price": 55,
+     "name": "Butter"
+    }
+   ],
+   "type": "top_up"
+  },
+  {
+   "type": "complete"
+  }
+ ],
+ "top_up_auth_expired": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "message": "Session expired, reconnect Swiggy",
+   "type": "auth_required"
+  }
+ ],
+ "top_up_crash_after_plan": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Planning your meals\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "type": "complete"
+  }
+ ],
+ "two_photos_with_dish": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": ""
+    }
+   ],
+   "photo_count": 1,
+   "photo_index": 1,
+   "type": "step1_partial"
+  },
+  {
+   "ingredients": [
+    {
+     "confidence": 90,
+     "name": "tomato",
+     "quantity": "3"
+    },
+    {
+     "confidence": 80,
+     "name": "egg",
+     "quantity": ""
+    }
+   ],
+   "raw_description": "2 ingredient(s) detected in your fridge.",
+   "type": "step1"
+  },
+  {
+   "message": "Evaluating 'Omelette'\u2026",
+   "step": 2,
+   "type": "progress"
+  },
+  {
+   "text": "Thinking about ",
+   "type": "step2_partial"
+  },
+  {
+   "text": "eggs",
+   "type": "step2_partial"
+  },
+  {
+   "cooking_steps": [
+    "Beat the eggs.",
+    "Cook."
+   ],
+   "decision": "order_groceries",
+   "matched_fridge_items": [
+    "egg"
+   ],
+   "reasoning": "You have eggs.",
+   "recipe_ingredients": [
+    {
+     "category": "dairy",
+     "estimated_price_inr": 0,
+     "found_in_fridge": true,
+     "is_staple": false,
+     "name": "egg",
+     "quantity": "2"
+    },
+    {
+     "category": "produce",
+     "estimated_price_inr": 10,
+     "found_in_fridge": false,
+     "is_staple": false,
+     "name": "onion",
+     "quantity": "1"
+    }
+   ],
+   "recommended_meal": "Omelette",
+   "suggestions": [
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Omelette",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    },
+    {
+     "can_cook_now": false,
+     "cooking_steps": [
+      "Beat the eggs.",
+      "Cook."
+     ],
+     "cuisine": "Indian",
+     "description": "Eggs and tomato",
+     "matched_fridge_items": [
+      "egg"
+     ],
+     "missing_ingredients": [
+      "onion"
+     ],
+     "name": "Tomato rice",
+     "prep_time_minutes": 15,
+     "recipe_ingredients": [
+      {
+       "category": "dairy",
+       "estimated_price_inr": 0,
+       "found_in_fridge": true,
+       "is_staple": false,
+       "name": "egg",
+       "quantity": "2"
+      },
+      {
+       "category": "produce",
+       "estimated_price_inr": 10,
+       "found_in_fridge": false,
+       "is_staple": false,
+       "name": "onion",
+       "quantity": "1"
+      }
+     ],
+     "total_order_price_inr": 10
+    }
+   ],
+   "type": "step2"
+  },
+  {
+   "missing_ingredients": [
+    "onion"
+   ],
+   "reasoning": "You have eggs.",
+   "recommended_meal": "Omelette",
+   "total_order_price_inr": 10,
+   "type": "awaiting_user_choice"
+  },
+  {
+   "suggestions": [
+    {
+     "category": "dairy",
+     "estimated_price": 55,
+     "name": "Butter"
+    }
+   ],
+   "type": "top_up"
+  },
+  {
+   "type": "complete"
+  }
+ ],
+ "unreadable_photo": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "kind": "photo_unreadable",
+   "message": "We couldn't read that photo, try another",
+   "type": "error"
+  }
+ ],
+ "vision_gemini_failed": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "kind": "scan_failed",
+   "message": "The scan didn't complete. This is not your photo. Please try again in a few minutes.",
+   "type": "error"
+  }
+ ],
+ "vision_timeout": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "ingredients": [],
+   "raw_description": "",
+   "timed_out": true,
+   "type": "step1"
+  }
+ ],
+ "vision_unexpected_error": [
+  {
+   "message": "Scanning your fridge with AI vision\u2026",
+   "step": 1,
+   "type": "progress"
+  },
+  {
+   "message": "Unable to complete analysis.",
+   "type": "error"
+  }
+ ]
+}
