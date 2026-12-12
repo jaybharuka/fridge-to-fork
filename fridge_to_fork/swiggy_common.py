@@ -478,7 +478,17 @@ def log_checkout(run: CheckoutRun, outcome: dict | None, started: float, *, erro
     )
 
 
-async def guarded_checkout(kind: str, token: str, key: str, locked, recheck) -> dict:
+async def _persist(persist, run: CheckoutRun, outcome: dict | None, error_code: str | None) -> None:
+    """Calls the optional persistence hook; whatever it does, it can never change what the checkout returns or raises."""
+    if persist is None:
+        return
+    try:
+        await persist(run, outcome, error_code)
+    except Exception as exc:  # noqa: BLE001 - recording is best effort; the outcome the caller gets is already decided
+        log.error("[CHECKOUT] persistence hook failed (%s)", type(exc).__name__)
+
+
+async def guarded_checkout(kind: str, token: str, key: str, locked, recheck, persist=None) -> dict:
     """Run one checkout under the guards both products share, and decide what every kind of failure means.
 
     - A key seen before returns its stored result: a replayed click or retry never places an order twice.
@@ -489,7 +499,10 @@ async def guarded_checkout(kind: str, token: str, key: str, locked, recheck) -> 
       exist. If the call had already produced an answer, that answer stands (the session closing badly afterwards cannot undo it);
       otherwise the outcome is "unknown", re-checked against Swiggy's order list through `recheck(outcome, run)`.
     - Whatever the outcome after a send (including a cancelled request), it is stored under the key, so resending the same key
-      cannot run checkout a second time."""
+      cannot run checkout a second time.
+    - `persist` (default None, which changes nothing): an optional async hook `persist(run, outcome, error_code)` called once when this
+      call has reached its end, whichever way: `outcome` is the stored result, or None with the error code when the checkout failed
+      before anything was sent. The WhatsApp channel uses it to keep its own record; the web path never passes it."""
     started = time.monotonic()
     run = CheckoutRun(kind)
     if key in _attempts:
@@ -510,6 +523,7 @@ async def guarded_checkout(kind: str, token: str, key: str, locked, recheck) -> 
             if run.sent and key not in _attempts:
                 _remember(key, unknown)
             log_checkout(run, unknown if run.sent else None, started, error_code="cancelled")
+            await _persist(persist, run, unknown if run.sent else None, "cancelled")
             raise
         except Exception as exc:
             code = exc.code if isinstance(exc, SwiggyError) else type(exc).__name__
@@ -517,6 +531,7 @@ async def guarded_checkout(kind: str, token: str, key: str, locked, recheck) -> 
                 if not run.sent and isinstance(exc, SwiggyError) and exc.code == "upstream_unavailable":
                     exc = SwiggyError("checkout_not_sent", NOT_SENT_MESSAGE, 502)  # the request never left: nothing was ordered
                 log_checkout(run, None, started, error_code=getattr(exc, "code", code))
+                await _persist(persist, run, None, getattr(exc, "code", code))
                 raise exc
             if run.outcome is not None:
                 outcome = run.outcome
@@ -531,6 +546,7 @@ async def guarded_checkout(kind: str, token: str, key: str, locked, recheck) -> 
                     pass
         _remember(key, outcome)
         log_checkout(run, outcome, started)
+        await _persist(persist, run, outcome, None)
         return outcome
     finally:
         _inflight.discard(account)
