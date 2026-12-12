@@ -29,6 +29,9 @@ PHRASES = {
     "yes": {"yes", "y", "yep", "yeah", "ok", "okay", "confirm", "sure", "go ahead"},
     "no": {"no", "n", "nope", "nah"},
     "done": {"done", "thats all", "finished"},
+    "menu_scan": {"scan my fridge", "scan fridge", "scan"},
+    "menu_dish": {"cook a dish by name", "type a dish"},
+    "popular": {"show popular dishes", "popular dishes", "popular"},
     "order_again": {"order again", "reorder", "re order", "order the same again", "repeat order", "same again"},
 }
 _LOOKUP = {phrase: name for name, phrases in PHRASES.items() for phrase in phrases}

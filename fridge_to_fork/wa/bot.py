@@ -226,7 +226,7 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
         if s.step is Step.SCANNING:  # every other command waits for the scan, except the ones that are only information
             return await self.say(s, copy.STILL_WORKING)
         handler = {
-            "menu": self._menu, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
+            "menu": self._menu, "menu_scan": self._menu_scan, "menu_dish": self._menu_dish, "popular": self._popular_cmd, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
             "logout": self._logout, "login": self._login_command, "orders": self._my_orders, "yes": self._yes, "no": self._no,
             "done": self._done, "number": self._number, "code": self._code, "budget": self._budget, "change": self._edit_change,
             "remove": self._edit_remove, "address": self._change_address, "confirm_total": self._confirm_total_text, "order_again": self._order_again, "qty": self._edit_qty, "servings": self._set_servings, "diet": self._set_diet, "spice": self._set_spice,

@@ -271,6 +271,15 @@ class AccountMixin:
             return await self._popular(s)
         await self.say(s, copy.HELP)
 
+    async def _menu_scan(self, s: Session, _arg: str = "") -> None:
+        await self._on_menu_row(s, "scan")
+
+    async def _menu_dish(self, s: Session, _arg: str = "") -> None:
+        await self._on_menu_row(s, "dish")
+
+    async def _popular_cmd(self, s: Session, _arg: str = "") -> None:
+        await self._on_menu_row(s, "popular")
+
     async def _popular(self, s: Session) -> None:
         s.step = Step.MENU
         await self.rows(s, copy.POPULAR_BODY, copy.POPULAR_BUTTON, [(f"pop:{i}", name, tag) for i, (name, tag) in enumerate(copy.POPULAR_DISHES)])

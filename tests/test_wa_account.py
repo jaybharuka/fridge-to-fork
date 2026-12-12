@@ -9,7 +9,7 @@ from fridge_to_fork.wa import commands, vault
 from fridge_to_fork.wa.state import Step
 from fridge_to_fork.wa.store import MemoryStore
 from tests.wa_fakes import (
-    ALICE, BOB, JPEG, FakeMeta, button_msg, env, good_identify, good_planner, image_msg, list_msg, make_channel, meal, send, settle, text_msg, vault_env,
+    ALICE, BOB, JPEG, FakeMeta, FakeSwiggy, button_msg, env, good_identify, good_planner, image_msg, list_msg, make_channel, make_swiggy_channel, meal, send, settle, text_msg, vault_env,
 )
 
 
@@ -240,7 +240,7 @@ def test_save_list_open_and_delete_a_recipe():
         assert [r["title"] for r in rows] == ["Egg curry"] and rows[0]["description"] == "3 ingredients, for 2 people"
         await send(ch, list_msg(ALICE, option(meta, ":saved:0")))
         shown = [t for t in meta.texts() if t.startswith("*Egg curry*\nFor 2 people.")][-1]
-        assert "Ingredients: egg (2), onion (1)" in shown and "How to make it:\n1. Beat the eggs." in shown and "salt" not in shown
+        assert "Ingredients: egg (2), onion (1)" in shown and "*How to make it*\n1. Beat the eggs." in shown and "salt" not in shown
         await send(ch, button_msg(ALICE, option(meta, ":saved_delete")))
         assert meta.texts()[-1] == "Delete Egg curry from your saved recipes?"
         await send(ch, button_msg(ALICE, option(meta, ":delete_yes")))
@@ -367,3 +367,16 @@ def test_no_bot_message_has_an_em_dash():
         texts = [value] if isinstance(value, str) else [x for row in value for x in (row if isinstance(row, tuple) else (row,))] if isinstance(value, list) else list(value.values()) if isinstance(value, dict) else []
         for text in texts:
             assert chr(0x2014) not in str(text) and chr(0x2013) not in str(text), name
+
+
+def test_the_conversational_ice_breakers_reach_the_menu_actions_not_the_dish_search():
+    async def go():
+        meta = FakeMeta()
+        ch = make_swiggy_channel(meta, FakeSwiggy(), MemoryStore(persistent=True))
+        await send(ch, text_msg(ALICE, "Show popular dishes"))
+        assert meta.last()["interactive"]["type"] == "list" and "Popular" in meta.texts()[-1]
+        await send(ch, text_msg(ALICE, "Scan my fridge"))
+        assert "photo" in meta.texts()[-1].lower()
+        await send(ch, text_msg(ALICE, "Cook a dish by name"))
+        assert "dish" in meta.texts()[-1].lower()
+    asyncio.run(go())

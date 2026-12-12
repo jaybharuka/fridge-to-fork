@@ -468,3 +468,17 @@ def test_done_cancel_and_back_after_the_session_expired_get_a_gentle_reply():
         await send(ch, button_msg(ALICE, "wa:abcd:build"))  # anything that would DO something is still refused
         assert "That option expired." in meta.texts()
     run(go())
+
+
+def test_a_message_delivered_twice_is_answered_once_even_by_a_restarted_channel():
+    async def go():
+        ch, meta, swiggy, db = await logged_in()
+        before = len(meta.sent)
+        msg = button_msg(ALICE, option(meta, ":order"), id="wamid.dup")
+        await send(ch, msg)
+        after_first = len(meta.sent)
+        await send(ch, msg)  # Meta redelivers: same process
+        ch2 = make_swiggy_channel(meta, swiggy, db, identify=good_identify(), plan_runner=good_planner())  # a fresh process on the same database
+        await send(ch2, msg)
+        assert after_first > before and len(meta.sent) == after_first
+    run(go())
