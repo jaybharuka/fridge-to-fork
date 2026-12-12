@@ -9,7 +9,7 @@ import asyncio
 import hmac
 import json
 import ssl as _ssl
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .store import ATTEMPT_KEEP, EVENT_TTL, LINK_TTL, MAX_CODE_ATTEMPTS, MAX_SAVED, SESSION_TTL, utcnow
@@ -321,13 +321,14 @@ class PgStore:
 
     async def count_orders_since(self, kh: str, since: datetime) -> int:
         return await (await self._p()).fetchval(
-            "SELECT count(*) FROM wa_order_attempts WHERE key_hash=$1 AND state IN ('sent','placed','unknown') AND sent_at >= $2", kh, since)
+            "SELECT count(*) FROM wa_order_attempts WHERE key_hash=$1 AND state IN ('sent','placed','unknown','cleared') AND sent_at >= $2", kh, since)
 
     async def delete_user(self, kh: str) -> None:
         async with (await self._p()).acquire() as conn, conn.transaction():
             for table in ("wa_users", "wa_sessions", "wa_saved_recipes", "wa_swiggy_tokens", "wa_link_states"):
                 await conn.execute(f"DELETE FROM {table} WHERE key_hash=$1", kh)  # table names are the constants above
-            await conn.execute("DELETE FROM wa_order_attempts WHERE key_hash=$1 AND state NOT IN ('sent','unknown')", kh)  # a possible order is kept
+            await conn.execute("DELETE FROM wa_order_attempts WHERE key_hash=$1 AND state NOT IN ('sent','unknown')"
+                " AND NOT (state IN ('placed','cleared') AND sent_at >= $2)", kh, self.clock() - timedelta(hours=24))  # a possible order, and the last day's orders (the daily cap), are kept
 
     async def purge(self) -> None:
         now = self.clock()

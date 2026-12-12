@@ -74,8 +74,8 @@ def parse(text: str) -> Command | None:
     m = _WITH_ARG.match(n)
     if m:
         return Command(m.group(1) if m.group(1) != "quantity" else "qty", m.group(2))
-    if re.fullmatch(r"\d{6}", n):
-        return Command("code", n)
+    if re.fullmatch(r"\d{3} ?\d{3}", n):  # a login code, also when typed as 123 456: never forwarded as a dish name
+        return Command("code", n.replace(" ", ""))
     if re.fullmatch(r"\d{1,2}", n):
         return Command("number", n)
     return None

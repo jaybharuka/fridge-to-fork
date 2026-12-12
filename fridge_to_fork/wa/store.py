@@ -264,13 +264,14 @@ class MemoryStore:
 
     async def count_orders_since(self, kh: str, since: datetime) -> int:
         return sum(1 for r in self.attempts.values()
-                   if r["key_hash"] == kh and r["state"] in ("sent", "placed", "unknown") and r["sent_at"] and r["sent_at"] >= since)
+                   if r["key_hash"] == kh and r["state"] in ("sent", "placed", "unknown", "cleared") and r["sent_at"] and r["sent_at"] >= since)
 
     async def delete_user(self, kh: str) -> None:
         for table in (self.users, self.sessions, self.saved, self.tokens):
             table.pop(kh, None)
         await self.cancel_links(kh)
-        for rid in [r for r, a in self.attempts.items() if a["key_hash"] == kh and a["state"] not in ("sent", "unknown")]:
+        for rid in [r for r, a in self.attempts.items() if a["key_hash"] == kh and a["state"] not in ("sent", "unknown")
+                    and not (a["state"] in ("placed", "cleared") and a["sent_at"] and a["sent_at"] >= self.clock() - timedelta(hours=24))]:
             del self.attempts[rid]  # an order that may exist is kept (hash, total, ids only) so it still blocks a second checkout
 
     async def purge(self) -> None:

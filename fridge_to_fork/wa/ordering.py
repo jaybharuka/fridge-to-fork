@@ -25,7 +25,7 @@ from ..swiggy_common import SwiggyError, guarded_checkout
 
 log = logging.getLogger("wa.ordering")
 
-CLEAR_AFTER = timedelta(minutes=30)         # an unknown attempt with a readable orders list and no new order is let go after this
+CLEAR_AFTER = timedelta(hours=1)         # an unknown attempt with a readable orders list and no new order is let go after this
 CLEAR_AFTER_BLIND = timedelta(hours=2)      # ... and after this when we never got a baseline to compare against
 _STATE_FOR = {"placed": "placed", "failed": "failed"}  # every other outcome status (unknown, partial, pending_payment) is "unknown"
 
@@ -47,16 +47,23 @@ class Ordering:
         not allowed to go (used, expired, blocked, missing), {"kind": "not_sent", "code", "message"} when the checkout stopped before
         anything left, or {"kind": "outcome", "outcome": {...}} with the guard's own classification."""
         before = await self.active_ids(token)
+        self.live.add(review_id)  # before the row can read "sent", so no sweep can mistake this running attempt for an interrupted one
         verdict = await db.send_attempt(kh, review_id, before)  # the compare-and-set: from here the attempt is "sent"
         if verdict != "ok":
+            self.live.discard(review_id)
             return {"kind": "refused", "why": verdict}
-        self.live.add(review_id)
+
+        holder: dict = {}
 
         async def persist(run, outcome, error_code):
+            holder["run"] = run
             if outcome is None:  # stopped before anything was sent (or the token was refused): nothing was ordered
-                await db.finish_attempt(kh, review_id, "not_sent", {"status": "not_sent", "code": error_code}, [])
-                return
-            await db.finish_attempt(kh, review_id, _STATE_FOR.get(outcome["status"], "unknown"), _public(outcome), list(outcome.get("orderIds") or []))
+                ok = await db.finish_attempt(kh, review_id, "not_sent", {"status": "not_sent", "code": error_code}, [])
+            else:
+                outcome = _doubt(run, outcome)
+                ok = await db.finish_attempt(kh, review_id, _STATE_FOR.get(outcome["status"], "unknown"), _public(outcome), list(outcome.get("orderIds") or []))
+            if not ok:
+                log.warning("[CHECKOUT] attempt record was not updated (row no longer in the sent state)")
 
         try:
             outcome = await guarded_checkout(
@@ -65,8 +72,10 @@ class Ordering:
                 lambda outcome, run: instamart._verify(token, outcome, run.before),
                 persist=persist,
             )
-            return {"kind": "outcome", "outcome": _public(outcome)}
+            return {"kind": "outcome", "outcome": _public(_doubt(holder.get("run"), outcome))}
         except SwiggyError as e:
+            if e.code == "checkout_in_progress":  # the guard refused before its own try block: no hook call, and nothing was sent
+                await db.finish_attempt(kh, review_id, "not_sent", {"status": "not_sent", "code": e.code}, [])
             return {"kind": "not_sent", "code": e.code, "message": e.message}
         finally:
             self.live.discard(review_id)
@@ -95,6 +104,14 @@ class Ordering:
             await db.resolve_attempt(kh, row["review_id"], "cleared", [])
             return {"state": "cleared", "order_ids": [], "attempt": row}
         return {"state": "blocked", "order_ids": [], "attempt": row}
+
+
+def _doubt(run, outcome: dict) -> dict:
+    """A "failed" after the request left, when we never managed to read the orders list beforehand, cannot be told from an order that
+    went through: treat it as unknown (no Try again button) rather than as definitely not placed."""
+    if outcome.get("status") == "failed" and run is not None and getattr(run, "sent", False) and getattr(run, "before", None) is None:
+        return {**outcome, "status": "unknown", "message": None}
+    return outcome
 
 
 def _public(outcome: dict) -> dict:

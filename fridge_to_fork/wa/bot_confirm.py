@@ -169,7 +169,11 @@ class PlaceMixin:
             raise
         except Exception as e:  # noqa: BLE001 - after this point a failure cannot say whether Swiggy acted: it is unknown, never "not placed"
             self._log(s, f"ordering failed {type(e).__name__}")
-            result = {"kind": "outcome", "outcome": {"status": "unknown", "orderIds": [], "message": copy.UNKNOWN_ORDER}}
+            after = await self.db.get_attempt(s.kh, review_id)
+            if after is not None and after["state"] in ("staged", "not_sent"):  # it never reached the send: nothing was ordered
+                result = {"kind": "not_sent", "code": None, "message": ""}
+            else:
+                result = {"kind": "outcome", "outcome": {"status": "unknown", "orderIds": [], "message": copy.UNKNOWN_ORDER}}
         s.order.pop("confirm", None)
         await self._show_result(s, result, info)
 

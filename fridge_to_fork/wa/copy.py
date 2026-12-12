@@ -305,8 +305,8 @@ BTN_TRY_AGAIN = "Try again"
 PENDING_ORDER = "Swiggy asked for a payment, which I can't do here. Open Swiggy to check the order and pay there."
 CHECKOUT_BUSY = "An order is already being placed. Give it a moment."
 RECON_PLACED = "Good news: I found your earlier order ({ids}). It did go through."
-RECON_CLEARED = ("I checked your Swiggy orders and found no new order from your last attempt, so you can order again. "
-                 "If you're not sure, look in the Swiggy app first.")
+RECON_CLEARED = ("I couldn't find an order from your last attempt, so I've let it go. "
+                 "Please look in the Swiggy app before ordering again, in case it was delivered already.")
 TRACK_NONE = "I can't read the status of that order right now. Check the Swiggy app."
 TRACK_LINE = "{ids}: {status}"
 

@@ -26,7 +26,7 @@ The bot can place a pay-on-delivery Instamart order from the chat. It is off by 
      so a changed total is refused ("cart changed", new review shown) and nothing is sent;
    - the guard's persistence hook writes the outcome back: `placed`, `failed`, `not_sent` or `unknown`.
 4. One checkout at a time per person. While a previous attempt is `sent` or `unknown`, new checkouts are refused until it is reconciled with Swiggy's active orders list
-   (found: it was placed; no new order for 30 minutes with a readable list: cleared; otherwise it stays blocked).
+   (found: it was placed; no new order for 1 hour with a readable list: cleared, and a cleared attempt still counts toward the daily cap; otherwise it stays blocked).
 5. On boot, any attempt left in `sent` by a process that died is marked `unknown`. It is never retried.
 
 The web app is unchanged. `guarded_checkout` only gained an optional `persist` hook (default none) in its own commit with its own tests.
@@ -40,7 +40,7 @@ unknown (we could not confirm, check Swiggy or `my orders`, no retry button); CO
 
 1. Ask the person to open Swiggy and look at Orders. If the order is there it happened; do not order again.
 2. Look at the attempt (the user key is hashed; match by time): `SELECT review_id, state, sent_at, finished_at, order_ids FROM wa_order_attempts ORDER BY created_at DESC LIMIT 10;`
-3. The bot reconciles by itself the next time the person taps Place order or `my orders`. If Swiggy shows no order, after 30 minutes the block clears.
+3. The bot reconciles by itself the next time the person taps Place order or `my orders`. If Swiggy shows no order, after 1 hour the block clears (still counted toward the daily cap).
 4. To clear by hand once you have checked Swiggy yourself: `UPDATE wa_order_attempts SET state='cleared' WHERE review_id='...' AND state='unknown';`
 5. Never edit a row to `staged`.
 

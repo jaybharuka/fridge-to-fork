@@ -155,7 +155,7 @@ def signature_ok(raw: bytes, header: str | None) -> bool:
     if not secret or not header or not header.startswith("sha256="):
         return False
     expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header[len("sha256="):])
+    return hmac.compare_digest(expected.encode(), header[len("sha256="):].encode())
 
 
 def _require_enabled() -> None:

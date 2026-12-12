@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from .state import Session, Step
 
-_FIELDS = ("dish", "suggestions", "recommended", "chosen", "retry", "order", "saved_view", "resume", "reply_to", "found")
+_FIELDS = ("dish", "suggestions", "recommended", "chosen", "retry", "order", "saved_view", "resume", "found")
 
 
 def to_context(s: Session, now_wall: float | None = None) -> dict:

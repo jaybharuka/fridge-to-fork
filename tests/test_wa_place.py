@@ -224,3 +224,41 @@ def test_pay_in_swiggy_hands_over_without_a_link_or_an_order(fake):
         await send(ch, button_msg(ALICE, option(meta, ":pay_swiggy")))
         assert "Swiggy" in meta.texts()[-1] and "http" not in meta.texts()[-1] and fake.calls == []
     run(go())
+
+
+def test_a_busy_refusal_is_recorded_as_not_sent_and_does_not_block_later_orders(fake):
+    async def go():
+        ch, meta, swiggy, db = await to_confirm()
+        fake.raise_before = SwiggyError("checkout_in_progress", "busy")
+        # the guard raises this before its own try block: simulate by making the guard see a running checkout for the account
+        from fridge_to_fork import swiggy_common
+        swiggy_common._inflight.add(swiggy_common._account("swiggy-token") if hasattr(swiggy_common, "_account") else "swiggy-token")
+        await tap_confirm(ch, meta)
+        from fridge_to_fork.wa import vault
+        assert await db.blocking_attempt(vault.key_hash(ALICE)) is None
+        swiggy_common._inflight.clear()
+    run(go())
+
+
+def test_a_failed_outcome_with_no_baseline_is_treated_as_unknown(fake):
+    from fridge_to_fork.wa.ordering import _doubt
+
+    class R:
+        sent, before = True, None
+    assert _doubt(R, {"status": "failed", "message": "x"})["status"] == "unknown"
+    R.before = set()
+    assert _doubt(R, {"status": "failed", "message": "x"})["status"] == "failed"
+
+
+def test_delete_my_data_does_not_reset_the_daily_cap(fake):
+    async def go():
+        ch, meta, swiggy, db = await logged_in()
+        from fridge_to_fork.wa import vault
+        kh = vault.key_hash(ALICE)
+        for i in range(2):
+            await db.stage_attempt(kh, f"r{i}", {}, db.clock() + timedelta(minutes=10))
+            await db.send_attempt(kh, f"r{i}", [])
+            await db.finish_attempt(kh, f"r{i}", "placed", {"status": "placed"}, [f"o{i}"])
+        await db.delete_user(kh)
+        assert await db.count_orders_since(kh, db.clock() - timedelta(hours=24)) == 2
+    run(go())
