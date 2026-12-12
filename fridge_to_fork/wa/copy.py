@@ -232,3 +232,110 @@ CART_NOT_READY = "Your cart is in your Swiggy account, but Swiggy won't let you 
 EDIT_BAD_QTY_RANGE = "I can add 1 to {max} of that."
 ORDERS_WAIT = "Checking your orders. This takes a few seconds."
 ADDRESS_FORGOTTEN = "Okay, I'll ask where to deliver next time you order."
+
+
+# ---- phase 2b: money formatting ---------------------------------------------------------------------------------------------
+import re as _re
+
+_NUM = _re.compile(r"\d+(?:\.\d+)?")
+
+
+def rupees(value: object) -> str:
+    """One way to write an amount: '₹103', '₹35.70', '-₹20'. Text without a number ('FREE') is kept as Swiggy wrote it."""
+    text = str(value if value is not None else "").strip()
+    m = _NUM.search(text.replace(",", ""))
+    if not m:
+        return text
+    n = float(m.group(0))
+    sign = "-" if _re.match(r"^\s*[-−–]", text) else ""
+    return f"{sign}₹{n:,.0f}" if n.is_integer() else f"{sign}₹{n:,.2f}"
+
+
+def bill_label(label: object) -> str:
+    text = " ".join(str(label or "").split()).rstrip(":").strip()
+    return text[:1].upper() + text[1:]
+
+
+# ---- phase 2b: the cart, with buttons ---------------------------------------------------------------------------------------
+CART_HEAD = "*Your cart* at {label}"
+CART_ITEM_LINE = "{n}. {name} x{qty}: {price}"
+CART_BILL_LINE = "{label}: {value}"
+CART_TOTAL = "*{label}:* {total}"
+CART_FOOT_COD = "Pay on delivery is available. Place the order here, or pay in the Swiggy app."
+CART_FOOT_READY = "Your cart is ready in the Swiggy app. Open Swiggy to check out."
+CART_FOOT_OVER_CAP = "Orders above ₹{cap} are paid in the Swiggy app. Your cart is ready there."
+CART_FOOT_DAILY = "You've reached today's limit for orders placed here. Your cart is ready in the Swiggy app."
+CART_FOOT_NO_COD = "Pay on delivery isn't available for this cart. Your cart is ready in the Swiggy app, where you can pay."
+CART_FOOT_NOT_READY = "Swiggy won't let you check out yet. See the heads up above."
+BTN_PLACE, BTN_PAY_SWIGGY, BTN_EDIT_ITEMS = "Place order", "Pay in Swiggy", "Edit items"
+ORDER_BTN_EDIT = "Edit items"
+PAY_IN_SWIGGY = "Your cart is ready in the Swiggy app. Open Swiggy, check the cart and pay there."
+
+# ---- phase 2b: placing an order ---------------------------------------------------------------------------------------------
+CONFIRM_HEAD = "*Confirm your order*"
+CONFIRM_LINE_DELIVER = "Deliver to: {label}"
+CONFIRM_LINE_PAY = "Payment: Pay on delivery"
+CONFIRM_ASK = "This will place a real order."
+BTN_CONFIRM, BTN_CONFIRM_CANCEL = "Confirm and order", "Cancel"
+CONFIRM_CANCELLED = "Okay, I haven't ordered anything. Your cart is still in the Swiggy app."
+CONFIRM_NEED_TAP = "To place this order, tap Confirm and order, or send CONFIRM {amount}."
+CONFIRM_WRONG_AMOUNT = "That amount doesn't match this order. To place it, send CONFIRM {amount}, or tap Confirm and order."
+CONFIRM_NOT_ACTIVE = "There's no order waiting for confirmation."
+CONFIRM_EXPIRED = "That confirmation expired, so nothing was ordered. Here is your cart again."
+CONFIRM_USED = "I'm already handling that order. Send my orders in a moment to see it."
+CONFIRM_BLOCKED = "I'm not sure whether your last order went through, so I won't start another one yet. Check the Swiggy app, or send my orders."
+ORDERING_OFF = "Ordering here isn't switched on. Please pay in the Swiggy app."
+ORDER_OVER_CAP = "This order is above the ₹{cap} limit for ordering here. Please pay in the Swiggy app."
+ORDER_DAILY_CAP = "You've reached today's limit for orders placed here. Please pay in the Swiggy app."
+ORDER_NO_COD = "Pay on delivery isn't available for this cart right now. Please pay in the Swiggy app."
+ORDER_CART_CHANGED = "Your cart changed since you reviewed it, so I didn't order. Please check the new total."
+ORDER_BLOCKED_CART = "Swiggy won't take this cart yet: {reason}"
+ORDER_PLACING = "Placing your order. This takes a few seconds."
+ORDER_CHECKING = "Checking your cart with Swiggy."
+PLACED = "*Order placed.*\n{ids}\nPay on delivery: {total}{eta}\nPowered by Swiggy"
+PLACED_ETA = "\nDelivery: {eta}"
+PLACED_IDS_ONE, PLACED_IDS_MANY = "Order {ids}", "Orders {ids}"
+BTN_TRACK, BTN_DONE = "Track order", "Done"
+UNKNOWN_ORDER = ("I couldn't confirm whether your order went through. Please check the Swiggy app, or send my orders. "
+                 "I won't try again, so nothing gets ordered twice.")
+BTN_CHECK_ORDERS = "Check my orders"
+FAILED_ORDER = "The order wasn't placed. {reason} Nothing was ordered."
+NOT_SENT_ORDER = "I couldn't reach Swiggy, so nothing was ordered."
+BTN_TRY_AGAIN = "Try again"
+PENDING_ORDER = "Swiggy asked for a payment, which I can't do here. Open Swiggy to check the order and pay there."
+CHECKOUT_BUSY = "An order is already being placed. Give it a moment."
+RECON_PLACED = "Good news: I found your earlier order ({ids}). It did go through."
+RECON_CLEARED = ("I checked your Swiggy orders and found no new order from your last attempt, so you can order again. "
+                 "If you're not sure, look in the Swiggy app first.")
+TRACK_NONE = "I can't read the status of that order right now. Check the Swiggy app."
+TRACK_LINE = "{ids}: {status}"
+
+# ---- phase 2b: editing items with buttons -----------------------------------------------------------------------------------
+EDIT_BODY = "Which item do you want to change?"
+EDIT_BUTTON = "Items"
+EDIT_ROW_BACK = "Back to cart"
+ITEM_BODY = "{name}\nx{qty}: {price}"
+BTN_QTY, BTN_SWAP, BTN_REMOVE = "Quantity", "Swap", "Remove"
+QTY_BODY = "How many of {name}?"
+QTY_BUTTON = "Quantity"
+QTY_MORE = "Need more? Send qty {n} and a number."
+EDIT_GONE = "That item isn't there any more."
+BTN_ITEM_BACK = "Back"
+BTN_ORDER_HERE, BTN_CHANGE_ADDRESS = "Order here", "Change"
+DELIVERING_TO = "Delivering to {label}."
+GENTLE_RESET = "No problem. Send a photo of your fridge or a dish name whenever you like."
+
+# ---- phase 2b: welcome, popular dishes, order again ------------------------------------------------------------------------
+WELCOME = ("Hi, I'm Fridge to Fork. Send a photo of your fridge and I'll find what you can cook, or tell me a dish.\n\n"
+           "Also: saved, preferences, my orders, order again, help.")
+WELCOME_SCAN, WELCOME_DISH, WELCOME_POPULAR = "Scan my fridge", "Type a dish", "Popular dishes"
+# The same six dishes as the web landing page (frontend/components/landing/PopularDishes.tsx); a test keeps them in step.
+POPULAR_DISHES = [("Butter Chicken", "North Indian"), ("Matar Pulao", "Rice"), ("Dal Makhani", "North Indian"), ("Paneer Tikka", "Starter"),
+                  ("Biryani", "Rice"), ("Poha", "Breakfast")]
+POPULAR_BODY = "Popular right now. Pick one for the recipe."
+POPULAR_BUTTON = "Dishes"
+AGAIN_BODY = "Which order do you want again? I'll look for the same items on Instamart."
+AGAIN_BUTTON = "Recent orders"
+AGAIN_NONE = "You have no earlier orders to repeat."
+AGAIN_TITLE = "Your earlier order"
+BTN_ORDER_AGAIN = "Order again"

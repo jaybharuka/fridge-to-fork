@@ -29,6 +29,7 @@ PHRASES = {
     "yes": {"yes", "y", "yep", "yeah", "ok", "okay", "confirm", "sure", "go ahead"},
     "no": {"no", "n", "nope", "nah"},
     "done": {"done", "thats all", "finished"},
+    "order_again": {"order again", "reorder", "re order", "order the same again", "repeat order", "same again"},
 }
 _LOOKUP = {phrase: name for name, phrases in PHRASES.items() for phrase in phrases}
 _WITH_ARG = re.compile(r"^(budget|change|remove|qty|quantity|servings|diet|spice|code)\s+(.+)$")
@@ -53,12 +54,18 @@ def has_letters_or_digits(text: str) -> bool:
     return any(c.isalnum() for c in text)
 
 
+_CONFIRM_TOTAL = re.compile(r"^\s*confirm\s+(?:rs\.?\s*|inr\s*)?\u20b9?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*$", re.IGNORECASE)
+
+
 def parse(text: str) -> Command | None:
+    m = _CONFIRM_TOTAL.match(text)
+    if m:  # parsed before normalize(): that drops the decimal point. A bare "confirm" or "yes" stays an ordinary yes, which never orders.
+        return Command("confirm_total", m.group(1).replace(",", ""))
     n = normalize(text)
     if not n:
         return None
     if n in GREETINGS:
-        return Command("help")
+        return Command("welcome")
     if n in _LOOKUP:
         return Command(_LOOKUP[n])
     m = _WITH_ARG.match(n)

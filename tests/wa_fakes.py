@@ -254,6 +254,7 @@ class FakeSwiggy:
         self.orders_data: list[dict] = []
         self.status_data: dict[str, dict] = {}
         self.min_order = 0.0
+        self.cod = True           # does Swiggy's payment view list pay on delivery?
 
     def _enter(self, name, token, *args):
         self.calls.append((name, token, *args))
@@ -277,7 +278,9 @@ class FakeSwiggy:
         item_total = sum(i["price"] * i["quantity"] for i in items)
         total = item_total + self.delivery_fee - self.discount
         blockers = [f"Instamart's minimum order is ₹{self.min_order:g}."] if item_total < self.min_order else []
-        return {"items": items, "lineItems": [{"label": "Item total", "value": f"₹{item_total:g}"}, {"label": "Delivery fee", "value": f"₹{self.delivery_fee:g}"}]
+        payment = ([{"key": "cod", "type": "cod", "label": "Cash on delivery", "methodId": "Cash"}] if self.cod else []) + [
+            {"key": "upi_qr", "type": "upi_qr", "label": "Pay with UPI (scan QR)", "methodId": "UPI_QR"}]
+        return {"address": {"id": address_id, "text": "", "label": "Home"}, "payment": {"options": payment}, "items": items, "lineItems": [{"label": "Item total", "value": f"₹{item_total:g}"}, {"label": "Delivery fee", "value": f"₹{self.delivery_fee:g}"}]
                 + ([{"label": "Coupon discount", "value": f"-₹{self.discount:g}"}] if self.discount else []),
                 "total": f"₹{total:g}", "totalLabel": "To pay", "blockers": blockers, "canCheckout": not blockers, "warning": None}
 
@@ -285,6 +288,14 @@ class FakeSwiggy:
         self._enter("build_cart", token, address_id, [dict(s) for s in selections])
         self.last_selection, self.discount = [dict(s) for s in selections], 0.0
         return {"review": self._review(address_id), "adjustments": [], "coupons": self.coupons}
+
+    async def cart_review(self, token, address_id):
+        self._enter("cart_review", token, address_id)
+        return self._review(address_id)
+
+    async def active_order_ids(self, token):
+        self._enter("active_order_ids", token)
+        return [o["orderId"] for o in self.orders_data]
 
     async def apply_coupon(self, token, address_id, code):
         self._enter("apply_coupon", token, address_id, code)
@@ -345,3 +356,55 @@ class FakeSwiggyAuthClient:
     async def post(self, url, data=None, **kw):
         FakeSwiggyAuthClient.posts.append({"url": url, **(data or {})})
         return _FakeTokenResponse()
+
+
+# ---- the checkout, faked at the level of instamart's own functions so the REAL guard, hook and compare-and-set run ----------------
+
+class FakeCheckout:
+    """Stands in for instamart._checkout_locked / _verify and the active-orders read. No Swiggy session is ever opened.
+    `mode`: placed | failed | unknown | partial | pending. `raise_before`: an exception raised before anything is sent (cart_changed, ...).
+    `hang`: an event the call waits on after the send (to test a restart or a cancel in flight)."""
+
+    def __init__(self):
+        self.calls: list[tuple] = []
+        self.mode = "placed"
+        self.raise_before = None
+        self.order_ids = ["ord-100"]
+        self.active: list[str] = []      # what Swiggy lists as active orders
+        self.hang = None
+
+    async def locked(self, token, address_id, expected_total, payment_key, run):
+        from fridge_to_fork.swiggy_common import _outcome
+        self.calls.append((token, address_id, expected_total, payment_key))
+        if self.raise_before:
+            raise self.raise_before
+        run.sent = True
+        run.before = set(self.active)
+        if self.hang is not None:
+            await self.hang.wait()
+        o = {"placed": _outcome("placed", "Order placed.", list(self.order_ids), verified=True, total=expected_total),
+             "failed": _outcome("failed", "Swiggy couldn't place the order."),
+             "unknown": _outcome("unknown", "We couldn't confirm whether the order went through. Check the Swiggy app before trying again."),
+             "partial": _outcome("partial", "Only some orders went through (1 of 2). Check the Swiggy app.", list(self.order_ids)),
+             "pending": _outcome("pending_payment", "Complete the payment to place your order.", list(self.order_ids))}[self.mode]
+        run.outcome = o
+        return o
+
+    async def verify(self, token, outcome, before):
+        return outcome
+
+    async def list_orders(self, token, active_only=False):
+        return {"orders": [{"orderId": i} for i in self.active], "hasMore": False}
+
+    def install(self, monkeypatch):
+        from fridge_to_fork import instamart, instamart_orders, swiggy_common
+
+        def no_session(_token):
+            raise AssertionError("a test tried to open a real Swiggy session")
+        monkeypatch.setattr(instamart, "_session", no_session)
+        monkeypatch.setattr(instamart, "_checkout_locked", self.locked)
+        monkeypatch.setattr(instamart, "_verify", self.verify)
+        monkeypatch.setattr(instamart_orders, "list_orders", self.list_orders)
+        swiggy_common._attempts.clear()
+        swiggy_common._inflight.clear()
+        return self

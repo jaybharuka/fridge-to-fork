@@ -21,6 +21,18 @@ class SwiggyApi:
     async def build_cart(self, token: str, address_id: str, selections: list[dict]) -> dict:
         return await instamart.build_cart(token, address_id, selections)
 
+    async def cart_review(self, token: str, address_id: str) -> dict:
+        """Read-only: Swiggy's cart exactly as it is now, with its bill and payment choices. Changes nothing."""
+        async with instamart._session(token) as session:
+            cart = await instamart._call(session, "get_cart")
+            review = instamart._review(cart, await instamart._fetch_payment(session, cart, stage="cart"))
+            return await instamart._verify_cart_address(session, review, address_id, stage="cart")
+
+    async def active_order_ids(self, token: str) -> list[str]:
+        """Read-only: the ids of the orders Swiggy lists as active right now."""
+        listing = await instamart_orders.list_orders(token, True)
+        return [o["orderId"] for o in listing.get("orders") or [] if o.get("orderId")]
+
     async def apply_coupon(self, token: str, address_id: str, code: str) -> dict:
         return await instamart.apply_coupon(token, address_id, code)
 

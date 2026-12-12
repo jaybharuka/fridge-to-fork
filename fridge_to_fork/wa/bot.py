@@ -22,7 +22,11 @@ from typing import Any
 from .. import prompt_rules, scan_guard, scan_service
 from . import commands, config, copy, persist
 from .bot_account import AccountMixin
+from .bot_confirm import PlaceMixin
+from .bot_again import AgainMixin
+from .bot_edit import EditMixin
 from .bot_order import OrderMixin
+from .ordering import Ordering
 from .graph import GraphClient, GraphError, MediaBadType, MediaTooLarge
 from .limits import SlidingLimiter
 from .messages import Incoming
@@ -38,6 +42,7 @@ MAX_DISH_CHARS = 80
 MAX_TEXT_CHARS = 500
 DEFAULT_SERVINGS = 2
 WORKING_NOTICE_AFTER = 4.0
+_HARMLESS = {"order_done", "order_cancel", "confirm_cancel", "edit_back", "delete_no", "wipe_no", "saved_back", "start_over", "done"}
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -46,7 +51,7 @@ def _skip_top_up(*_args: Any, **_kwargs: Any) -> list:
     return []
 
 
-class Bot(AccountMixin, OrderMixin):
+class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
     def __init__(
         self,
         graph: GraphClient,
@@ -56,6 +61,7 @@ class Bot(AccountMixin, OrderMixin):
         slots: scan_guard.Slots,
         persist_store: MemoryStore | None = None,
         swiggy: SwiggyApi | None = None,
+        ordering: Ordering | None = None,
         clock: Callable[[], float] = time.monotonic,
         scan_kwargs: dict | None = None,
         notice_delay: float = WORKING_NOTICE_AFTER,
@@ -63,6 +69,7 @@ class Bot(AccountMixin, OrderMixin):
         self.graph, self.store, self.limiter, self.slots, self.clock = graph, store, limiter, slots, clock
         self.db = persist_store or MemoryStore()
         self.swiggy = swiggy or SwiggyApi()
+        self.ordering = ordering or Ordering()
         self.scan_kwargs = scan_kwargs or {}     # tests pass fake Gemini steps here (identify=, plan_runner=)
         self.notice_delay = notice_delay
         self._locks: dict[str, asyncio.Lock] = {}
@@ -202,12 +209,15 @@ class Bot(AccountMixin, OrderMixin):
         name = command.name
         if name == "help":
             return await self.say(s, copy.HELP)
+        if name == "welcome":
+            return await self._menu(s)
         if name == "stop":
             self._cancel_scan(s)
             await self._stop(s)
             return
         if name in ("start_over", "cancel"):
             self._cancel_scan(s)
+            await self._drop_confirm(s)
             if s.step is Step.LINK:
                 await self.db.cancel_links(s.kh)
             s.clear_work()
@@ -219,7 +229,7 @@ class Bot(AccountMixin, OrderMixin):
             "menu": self._menu, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
             "logout": self._logout, "login": self._login_command, "orders": self._my_orders, "yes": self._yes, "no": self._no,
             "done": self._done, "number": self._number, "code": self._code, "budget": self._budget, "change": self._edit_change,
-            "remove": self._edit_remove, "address": self._change_address, "qty": self._edit_qty, "servings": self._set_servings, "diet": self._set_diet, "spice": self._set_spice,
+            "remove": self._edit_remove, "address": self._change_address, "confirm_total": self._confirm_total_text, "order_again": self._order_again, "qty": self._edit_qty, "servings": self._set_servings, "diet": self._set_diet, "spice": self._set_spice,
         }.get(name)
         if handler is None:
             return await self._on_text(s, "")
@@ -270,10 +280,10 @@ class Bot(AccountMixin, OrderMixin):
             return await self._send_dish_list(s)
         if s.step is Step.RECIPE:
             return await self._send_next(s, copy.NEXT_BODY)
-        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS,
-                      Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
+        if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS, Step.ORDER_EDIT, Step.ORDER_ITEM,
+                      Step.ORDER_QTY, Step.ORDER_CONFIRM, Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
             return await self._reshow(s)  # a question is waiting for its answer: show it again
-        if s.step in (Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.ORDERS):
+        if s.step in (Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.ORDERS, Step.ORDER_PLACED):
             s.step, s.offered = Step.IDLE, set()  # just a screen: whatever they type now is a new request
         dish = " ".join(_CONTROL.sub(" ", text).split())
         if not dish:
@@ -289,6 +299,13 @@ class Bot(AccountMixin, OrderMixin):
         if s.step is Step.RECIPE and len(s.suggestions) > 1:
             s.step = Step.PICK_DISH
             return await self._send_dish_list(s)
+        if s.step is Step.ORDER_CONFIRM:
+            return await self._cancel_confirm(s)
+        if s.step in (Step.ORDER_EDIT, Step.ORDER_ITEM, Step.ORDER_QTY):
+            return await self._edit_back(s)
+        if s.step is Step.ORDER_PLACED:
+            s.order, s.step = {}, Step.IDLE
+            return await self.say(s, copy.GENTLE_RESET)
         if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS) and s.chosen is not None:
             s.order, s.step = {}, Step.RECIPE
             return await self._send_next(s, copy.NEXT_BODY)
@@ -302,12 +319,16 @@ class Bot(AccountMixin, OrderMixin):
     # ---- the numbered replies and options -----------------------------------------------------------------------------------
 
     async def _yes(self, s: Session, _arg: str = "") -> None:
+        if s.step is Step.ORDER_CONFIRM:  # a bare yes, ok or confirm never places an order
+            return await self._say_tap_to_confirm(s)
         action = {Step.CONFIRM_DELETE: "delete_yes", Step.CONFIRM_DELETE_DATA: "wipe_yes", Step.ORDER_ITEMS: "build"}.get(s.step)
         if action and (match := next((o for o in s.offered if o.endswith(f":{action}")), None)):
             return await self._on_option(s, match)
         await self.say(s, copy.SEND_PHOTO_OR_DISH)
 
     async def _no(self, s: Session, _arg: str = "") -> None:
+        if s.step is Step.ORDER_CONFIRM:
+            return await self._cancel_confirm(s)
         action = {Step.CONFIRM_DELETE: "delete_no", Step.CONFIRM_DELETE_DATA: "wipe_no", Step.ORDER_ITEMS: "order_cancel"}.get(s.step)
         if action and (match := next((o for o in s.offered if o.endswith(f":{action}")), None)):
             return await self._on_option(s, match)
@@ -322,6 +343,8 @@ class Bot(AccountMixin, OrderMixin):
 
     async def _on_option(self, s: Session, option_id: str) -> None:
         if option_id not in s.offered:  # stale (an older menu), foreign (not ours at all) or from before a long pause
+            if option_id.split(":", 2)[-1] in _HARMLESS and not s.offered and s.step is Step.IDLE:
+                return await self.say(s, copy.GENTLE_RESET)  # Done, Cancel or Back after the chat expired: nothing is lost, so no scolding
             if s.paused and not s.offered and s.step is Step.IDLE:
                 return await self.say(s, copy.LONG_PAUSE)
             await self.say(s, copy.EXPIRED)
@@ -346,7 +369,8 @@ class Bot(AccountMixin, OrderMixin):
             return await self.say(s, copy.START_OVER)
         if action == "retry" and s.retry and self.clock() <= s.retry_until:
             return await self._start_scan(s, s.retry)
-        if await self._on_account_option(s, action) or await self._on_order_option(s, action):
+        if (await self._on_account_option(s, action) or await self._on_order_option(s, action) or await self._on_place_option(s, action)
+                or await self._on_edit_option(s, action) or await self._on_again_option(s, action)):
             return None
         await self.say(s, copy.EXPIRED)
         await self._reshow(s)
@@ -361,7 +385,7 @@ class Bot(AccountMixin, OrderMixin):
             return await self._send_next(s, copy.NEXT_BODY)
         if s.step is Step.SCANNING:
             return await self.say(s, copy.STILL_WORKING)
-        if await self._reshow_account(s) or await self._reshow_order(s):
+        if await self._reshow_account(s) or await self._reshow_order(s) or await self._reshow_place(s) or await self._reshow_edit(s):
             return None
         await self.say(s, copy.SEND_PHOTO_OR_DISH)
 

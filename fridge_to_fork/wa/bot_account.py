@@ -20,7 +20,7 @@ class AccountMixin:
 
     async def _menu(self, s: Session, _arg: str = "") -> None:
         s.step = Step.MENU
-        await self.rows(s, copy.MENU_BODY, copy.MENU_BUTTON, [(f"menu:{k}", t, d) for k, t, d in copy.MENU_ROWS])
+        await self.buttons(s, copy.WELCOME, [("menu:scan", copy.WELCOME_SCAN), ("menu:dish", copy.WELCOME_DISH), ("menu:popular", copy.WELCOME_POPULAR)])
 
     async def _stop(self, s: Session) -> None:
         """Stop: forget the conversation and the Swiggy token, then say nothing more until they write again."""
@@ -212,6 +212,8 @@ class AccountMixin:
     async def _on_account_option(self, s: Session, action: str) -> bool:
         if action == "save" and s.step is Step.RECIPE:
             await self._save_recipe(s)
+        elif action.startswith("pop:") and s.step is Step.MENU and action[4:].isdigit() and int(action[4:]) < len(copy.POPULAR_DISHES):
+            await self._pick_popular(s, int(action[4:]))
         elif action.startswith("menu:") and s.step is Step.MENU:
             await self._on_menu_row(s, action[5:])
         elif action.startswith("pref:") and s.step is Step.PREFS:
@@ -265,7 +267,19 @@ class AccountMixin:
             return await self._prefs_menu(s)
         if key == "orders":
             return await self._my_orders(s)
+        if key == "popular":
+            return await self._popular(s)
         await self.say(s, copy.HELP)
+
+    async def _popular(self, s: Session) -> None:
+        s.step = Step.MENU
+        await self.rows(s, copy.POPULAR_BODY, copy.POPULAR_BUTTON, [(f"pop:{i}", name, tag) for i, (name, tag) in enumerate(copy.POPULAR_DISHES)])
+
+    async def _pick_popular(self, s: Session, index: int) -> None:
+        name = copy.POPULAR_DISHES[index][0]
+        s.clear_work()
+        s.dish = name
+        await self._start_scan(s, "dish")
 
     async def _pref_picker(self, s: Session, which: str) -> None:
         if which == "diet":
