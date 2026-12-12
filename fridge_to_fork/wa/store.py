@@ -15,6 +15,8 @@ from datetime import datetime, timedelta, timezone
 SESSION_TTL = timedelta(hours=2)
 EVENT_TTL = timedelta(days=8)
 LINK_TTL = timedelta(minutes=10)
+ATTEMPT_KEEP = timedelta(days=30)
+CONFIRM_TTL = timedelta(minutes=10)
 MAX_SAVED = 20
 MAX_CODE_ATTEMPTS = 5
 
@@ -35,6 +37,7 @@ class MemoryStore:
         self.saved: dict[str, list[dict]] = {}
         self.tokens: dict[str, dict] = {}
         self.links: dict[str, dict] = {}   # by token_hash
+        self.attempts: dict[str, dict] = {}  # order attempts by review id
         self.client_id: str | None = None
         self._saved_seq = 0
 
@@ -194,10 +197,81 @@ class MemoryStore:
         self.client_id = client_id
 
     # ---- erasing ------------------------------------------------------------------------------------------------------------
+
+    # ---- order attempts (phase 2b): the record that keeps one confirm tap to one real checkout ---------------------------------
+    # States: staged (a confirm step is on screen), cancelled, sent (written BEFORE Swiggy is called), then placed, failed (definitely not
+    # placed), not_sent (stopped before anything left) or unknown (may or may not have gone through: never retried). Only the atomic
+    # staged -> sent step (send_attempt) lets a checkout run, so a double tap, a webhook retry or a second device gives one call.
+    async def stage_attempt(self, kh: str, review_id: str, info: dict, expires_at: datetime) -> None:
+        self.attempts[review_id] = {"review_id": review_id, "key_hash": kh, "state": "staged", "info": dict(info), "outcome": None,
+                                    "before_ids": None, "order_ids": [], "created_at": self.clock(), "expires_at": expires_at,
+                                    "sent_at": None, "finished_at": None}
+
+    async def get_attempt(self, kh: str, review_id: str) -> dict | None:
+        row = self.attempts.get(review_id)
+        return dict(row) if row and row["key_hash"] == kh else None
+
+    async def send_attempt(self, kh: str, review_id: str, before_ids: list[str] | None) -> str:
+        """The compare-and-set: staged -> sent, once. ok | used (already sent, finished or cancelled) | expired | blocked (this user has
+        another checkout in flight or unreconciled) | missing (not this user's, or not there)."""
+        row = self.attempts.get(review_id)
+        if row is None or row["key_hash"] != kh:
+            return "missing"
+        if row["state"] != "staged":
+            return "used"
+        if row["expires_at"] <= self.clock():
+            row["state"] = "expired"
+            return "expired"
+        if any(r["key_hash"] == kh and r["state"] in ("sent", "unknown") for r in self.attempts.values()):
+            return "blocked"
+        row.update(state="sent", sent_at=self.clock(), before_ids=list(before_ids) if before_ids is not None else None)
+        return "ok"
+
+    async def finish_attempt(self, kh: str, review_id: str, state: str, outcome: dict, order_ids: list[str]) -> bool:
+        """sent -> placed / failed / not_sent / unknown, once."""
+        row = self.attempts.get(review_id)
+        if row is None or row["key_hash"] != kh or row["state"] != "sent":
+            return False
+        row.update(state=state, outcome=dict(outcome), order_ids=list(order_ids), finished_at=self.clock())
+        return True
+
+    async def resolve_attempt(self, kh: str, review_id: str, state: str, order_ids: list[str]) -> bool:
+        """unknown -> placed (an order showed up) or cleared (nothing showed up for long enough): the only way out of unknown."""
+        row = self.attempts.get(review_id)
+        if row is None or row["key_hash"] != kh or row["state"] != "unknown":
+            return False
+        row.update(state=state, order_ids=list(order_ids), finished_at=self.clock())
+        return True
+
+    async def cancel_attempt(self, kh: str, review_id: str) -> bool:
+        row = self.attempts.get(review_id)
+        if row is None or row["key_hash"] != kh or row["state"] != "staged":
+            return False
+        row["state"] = "cancelled"
+        return True
+
+    async def blocking_attempt(self, kh: str) -> dict | None:
+        """This user's attempt that is in flight or unknown, if any (at most one can exist: send_attempt refuses a second)."""
+        row = next((r for r in self.attempts.values() if r["key_hash"] == kh and r["state"] in ("sent", "unknown")), None)
+        return dict(row) if row else None
+
+    async def mark_stale_sent(self, live: set[str]) -> int:
+        """A row still `sent` whose checkout is not running in this process (it was restarted) is unknown from now on. Never resent."""
+        stale = [r for r in self.attempts.values() if r["state"] == "sent" and r["review_id"] not in live]
+        for r in stale:
+            r.update(state="unknown", finished_at=self.clock())
+        return len(stale)
+
+    async def count_orders_since(self, kh: str, since: datetime) -> int:
+        return sum(1 for r in self.attempts.values()
+                   if r["key_hash"] == kh and r["state"] in ("sent", "placed", "unknown") and r["sent_at"] and r["sent_at"] >= since)
+
     async def delete_user(self, kh: str) -> None:
         for table in (self.users, self.sessions, self.saved, self.tokens):
             table.pop(kh, None)
         await self.cancel_links(kh)
+        for rid in [r for r, a in self.attempts.items() if a["key_hash"] == kh and a["state"] not in ("sent", "unknown")]:
+            del self.attempts[rid]  # an order that may exist is kept (hash, total, ids only) so it still blocks a second checkout
 
     async def purge(self) -> None:
         now = self.clock()
@@ -209,6 +283,8 @@ class MemoryStore:
             del self.tokens[kh]
         for h in [h for h, r in self.links.items() if r["expires_at"] <= now]:
             del self.links[h]
+        for rid in [r for r, a in self.attempts.items() if a["state"] not in ("sent", "unknown") and now - a["created_at"] > ATTEMPT_KEEP]:
+            del self.attempts[rid]
 
 
 def make_store():
