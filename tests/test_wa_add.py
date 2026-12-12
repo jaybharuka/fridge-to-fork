@@ -258,3 +258,29 @@ def test_a_pantry_pick_with_nothing_found_returns_to_the_recipe_not_a_dead_end()
         await send(ch, list_msg(ALICE, option(meta, ":pantry:0")))
         assert "couldn't find salt" in " ".join(meta.texts()[-3:]) and "Add pantry items" in titles_of(meta)  # the recipe's choices again
     run(go())
+
+
+def test_pantry_picks_share_the_per_user_search_limit_with_typed_adds(monkeypatch):
+    monkeypatch.setenv("WA_SEARCHES_PER_MINUTE", "1")
+
+    async def go():
+        # one search a minute: the pantry pick takes it (once, not twice), so a typed add right after is turned away
+        ch, meta, swiggy, db = await logged_in(swiggy=shop())
+        await send(ch, list_msg(ALICE, option(meta, ":pantry")))
+        await send(ch, list_msg(ALICE, option(meta, ":pantry:0")))
+        assert titles_of(meta) == ["Tata Salt", "Never mind"]
+        await send(ch, list_msg(ALICE, option(meta, ":addpick:0")))
+        n = len(searches(swiggy))
+        await send(ch, text_msg(ALICE, "add milk"))
+        assert "a lot of searches" in meta.texts()[-1] and len(searches(swiggy)) == n
+    run(go())
+
+    async def over_the_limit():
+        # the minute's search is already used: a pantry pick is refused before any Swiggy call, and the list stays usable
+        ch, meta, swiggy, db = await logged_in(swiggy=shop())
+        assert ch.bot.limiter.check(f"search:{ALICE}", 1, 60.0)
+        await send(ch, list_msg(ALICE, option(meta, ":pantry")))
+        calls = len(swiggy.calls)
+        await send(ch, list_msg(ALICE, option(meta, ":pantry:0")))
+        assert "a lot of searches" in " ".join(meta.texts()[-2:]) and len(swiggy.calls) == calls
+    run(over_the_limit())

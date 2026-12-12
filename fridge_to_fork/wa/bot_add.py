@@ -38,20 +38,20 @@ class AddMixin:
             return await self._on_text(s, text)  # not in an order: it is a dish name, exactly as before
         await self._add_search(s, *parsed)
 
-    async def _add_search(self, s: Session, name: str, qty: int) -> None:
-        await self._add_search_inner(s, name, qty)
+    async def _add_search(self, s: Session, name: str, qty: int, counted: bool = False) -> None:
+        """`counted`: the caller already took this search's place in the per-minute limit (the pantry path does, before its address call)."""
+        await self._add_search_inner(s, name, qty, counted)
         if s.step is not Step.ORDER_ADD and not s.order.get("lines"):  # the pantry-first path ended with nothing to show: back to the recipe
             s.order, s.step = {}, (Step.RECIPE if s.chosen is not None else Step.IDLE)
             if s.chosen is not None:
                 await self._send_next(s, copy.NEXT_BODY)
 
-    async def _add_search_inner(self, s: Session, name: str, qty: int) -> None:
+    async def _add_search_inner(self, s: Session, name: str, qty: int, counted: bool = False) -> None:
         o = s.order
         lines = o.get("lines") or []
         if len(lines) >= MAX_LINES:
             return await self.say(s, copy.ADD_CAP.format(cap=MAX_LINES))
-        if not self.limiter.check(f"search:{s.key}", config.searches_per_minute(), 60.0):
-            self._log(s, "add search rate limited")
+        if not counted and not self._search_allowed(s):
             return await self.say(s, copy.ADD_RATE)
         token = await self.token(s)
         if not token:
@@ -79,6 +79,13 @@ class AddMixin:
         rows.append(("add_back", copy.ADD_ROW_BACK, ""))
         qty = copy.ADD_PICK_QTY.format(n=a["qty"]) if a["qty"] > 1 else ""
         await self.rows(s, copy.ADD_PICK_BODY.format(name=copy.clean(a["name"]), qty=qty), copy.ADD_BUTTON, rows)
+
+    def _search_allowed(self, s: Session) -> bool:
+        """The one per-person limit on Instamart searches started from the chat (typed adds and pantry picks alike)."""
+        if self.limiter.check(f"search:{s.key}", config.searches_per_minute(), 60.0):
+            return True
+        self._log(s, "add search rate limited")
+        return False
 
     # ---- the pick ----------------------------------------------------------------------------------------------------------------
 
@@ -154,9 +161,11 @@ class AddMixin:
         names = (s.order.get("pantry") or {}).get("names") or []
         if not 0 <= i < len(names):
             return await self._reshow(s)
+        if not self._search_allowed(s):  # before the address call and the search of the missing items it would start
+            return await self.say(s, copy.ADD_RATE)
         sug = s.suggestions[s.chosen] if s.chosen is not None and s.chosen < len(s.suggestions) else {}
         missing = [copy.clean(m) for m in sug.get("missing_ingredients") or [] if copy.clean(m)]
-        s.order = {"title": copy.clean(sug.get("name", "")), "ingredients": missing, "pending_add": {"name": names[i], "qty": 1}}
+        s.order = {"title": copy.clean(sug.get("name", "")), "ingredients": missing, "pending_add": {"name": names[i], "qty": 1, "counted": True}}
         s.step = Step.RECIPE
         await self._order_entry(s)
 

@@ -146,7 +146,7 @@ class OrderMixin:
         pending = s.order.pop("pending_add", None)
         if pending:  # the pantry list was the way in: show the Instamart choices for that item now
             s.step = Step.ORDER_ITEMS
-            return await self._add_search(s, pending["name"], pending["qty"])
+            return await self._add_search(s, pending["name"], pending["qty"], counted=bool(pending.get("counted")))
         if not lines:
             s.step = Step.RECIPE if s.chosen is not None else Step.IDLE
             return await self.say(s, copy.ORDER_NOTHING_FOUND)
