@@ -27,7 +27,8 @@ def run(coro):
 
 
 def titles_of(meta):
-    i = meta.last()["interactive"]
+    # the Open Instamart link message (cta_url) carries no options, so skip it
+    i = next(m["interactive"] for m in reversed(meta.sent) if m.get("interactive", {}).get("type") != "cta_url")
     if i["type"] == "button":
         return [b["reply"]["title"] for b in i["action"]["buttons"]]
     return [r["title"] for sec in i["action"]["sections"] for r in sec["rows"]]
@@ -414,13 +415,14 @@ def test_saved_recipe_can_be_ordered_and_staples_are_left_out():
     run(go())
 
 
-def test_pay_in_swiggy_hands_over_with_no_link_and_leaves_nothing_open():
+def test_pay_in_swiggy_hands_over_with_the_open_instamart_button_and_leaves_nothing_open():
     async def go():
         ch, meta, swiggy, db = await logged_in()
         await to_cart(ch, meta)
         await send(ch, button_msg(ALICE, option(meta, ":pay_swiggy")))
-        assert meta.texts()[-1] == "Your cart is ready in the Swiggy app. Open Swiggy, check the cart and pay there."
-        assert meta.last()["type"] == "text"  # no invented link
+        i = meta.last()["interactive"]
+        assert i["type"] == "cta_url"  # a link to Instamart, never an invented cart URL
+        assert i["action"]["parameters"]["url"] == "https://www.swiggy.com/instamart"
     run(go())
 
 

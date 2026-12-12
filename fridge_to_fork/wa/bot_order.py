@@ -241,6 +241,8 @@ class OrderMixin:
         text += [copy.PIC_POWERED, "", self._footer(gate, cart)]
         options = ([("place", copy.BTN_PLACE)] if not gate else []) + [("pay_swiggy", copy.BTN_PAY_SWIGGY), ("edit", copy.BTN_EDIT_ITEMS)]
         await self._send_screen(s, text, options)
+        if gate == "over_cap":  # the over-limit message names Swiggy as the place to pay: give it the button that goes there
+            await self._send_open_swiggy(s, copy.OPEN_INSTAMART_BODY_CAP)
 
     # ---- editing: change, remove, quantity ---------------------------------------------------------------------------------
 

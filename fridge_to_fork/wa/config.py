@@ -72,6 +72,12 @@ def messages_per_minute() -> int:
     return _int("WA_MESSAGES_PER_MINUTE", 20)
 
 
+def swiggy_open_url() -> str:
+    """Where the Open Instamart button goes. Unset: Instamart's page. Set to empty: no button, the text-only message is used."""
+    value = os.environ.get("WA_SWIGGY_OPEN_URL")
+    return "https://www.swiggy.com/instamart" if value is None else value.strip()
+
+
 def searches_per_minute() -> int:
     """Instamart searches one person can start from add phrases and the pantry list per minute."""
     return _int("WA_SEARCHES_PER_MINUTE", 6)

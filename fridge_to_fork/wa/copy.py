@@ -269,7 +269,7 @@ CART_FOOT_NO_COD = "Pay on delivery isn't available for this cart. Your cart is 
 CART_FOOT_NOT_READY = "Swiggy won't let you check out yet. See the heads up above."
 BTN_PLACE, BTN_PAY_SWIGGY, BTN_EDIT_ITEMS = "Place order", "Pay in Swiggy", "Edit items"
 ORDER_BTN_EDIT = "Edit items"
-PAY_IN_SWIGGY = "Your cart is ready in the Swiggy app. Open Swiggy, check the cart and pay there."
+PAY_IN_SWIGGY = "Your cart is ready in the Swiggy app. Open Swiggy, check the cart and pay there.\nPowered by Swiggy"
 
 # ---- phase 2b: placing an order ---------------------------------------------------------------------------------------------
 CONFIRM_HEAD = "*Confirm your order*"
@@ -363,3 +363,8 @@ PICS_OFF = "Okay, no pictures. Your cart will be text only."
 PIC_CAPTION = "{name}\nx{qty}: {price}"
 PIC_MORE = "Pictures for the first {shown} items, and {n} more."
 PIC_POWERED = "Powered by Swiggy"
+
+# ---- opening Instamart to pay ------------------------------------------------------------------------------------------------
+OPEN_INSTAMART_BTN = "Open Instamart"
+OPEN_INSTAMART_BODY = "Your cart is ready in Swiggy. Open Instamart and sign in with the same Swiggy account to check it and pay.\nPowered by Swiggy"
+OPEN_INSTAMART_BODY_CAP = "Open Instamart and sign in with the same Swiggy account to check your cart and pay.\nPowered by Swiggy"
