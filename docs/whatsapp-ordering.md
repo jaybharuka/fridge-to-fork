@@ -10,6 +10,7 @@ The bot can place a pay-on-delivery Instamart order from the chat. It is off by 
 | `WA_ORDERING_ENABLED` | off | `1`/`true`/`yes` turns ordering on. Off: no Place order button, the cart ends with Pay in Swiggy. Checked again at the moment of confirming. |
 | `WA_MAX_ORDER_VALUE` | 500 | Rupees. A cart above it only offers Pay in Swiggy. |
 | `WA_MAX_ORDERS_PER_DAY` | 2 | Per person, rolling 24 hours. Orders that were sent, placed or are unknown all count. |
+| `WA_SWIGGY_OPEN_URL` | `https://www.swiggy.com/instamart` | Where the **Open Instamart** button goes (Pay in Swiggy, and the over-limit cart). Must be https. Set it empty to drop the button and send the text-only message. Swiggy documents no link that opens the cart itself, so this opens Instamart and the user signs in with the same Swiggy account to find the cart. |
 
 **To turn ordering off:** set `WA_ORDERING_ENABLED` to empty or `0` in Render and save (the service restarts in about a minute). Nothing else changes.
 

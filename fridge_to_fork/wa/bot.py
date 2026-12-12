@@ -24,6 +24,7 @@ from . import commands, config, copy, persist
 from .bot_account import AccountMixin
 from .bot_add import AddMixin
 from .bot_pictures import PicturesMixin
+from .bot_pay import PayMixin
 from .bot_confirm import PlaceMixin
 from .bot_again import AgainMixin
 from .bot_edit import EditMixin
@@ -53,7 +54,7 @@ def _skip_top_up(*_args: Any, **_kwargs: Any) -> list:
     return []
 
 
-class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin, AddMixin, PicturesMixin):
+class Bot(AccountMixin, OrderMixin, PayMixin, PlaceMixin, EditMixin, AgainMixin, AddMixin, PicturesMixin):
     def __init__(
         self,
         graph: GraphClient,
