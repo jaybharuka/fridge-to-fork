@@ -121,6 +121,12 @@ class GraphClient:
         _check(bool(body) and len(body) <= TEXT_BODY, "text body 1 to 4096 characters")
         await self._post({**self._base(recipient, "text"), "text": {"body": body, "preview_url": False}})
 
+    async def send_image(self, recipient: str, link: str, caption: str) -> None:
+        """One image message by link (Meta fetches it; JPEG or PNG, up to 5 MB). https only; the caption is up to 1024 characters."""
+        _check(link.startswith("https://") and len(link) <= 1500, "image link must be https")
+        _check(len(caption) <= 1024, "image caption up to 1024 characters")
+        await self._post({**self._base(recipient, "image"), "image": {"link": link, **({"caption": caption} if caption else {})}})
+
     async def send_buttons(self, recipient: str, body: str, buttons: list[tuple[str, str]]) -> None:
         """`buttons` is a list of (id, title): at most 3, titles up to 20 characters, body up to 1024."""
         _check(1 <= len(buttons) <= MAX_BUTTONS, "1 to 3 buttons")

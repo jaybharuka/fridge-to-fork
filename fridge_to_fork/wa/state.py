@@ -36,6 +36,8 @@ class Step(str, Enum):
     ORDER_ITEM = "order_item"        # one item is open: quantity, swap or remove
     ORDER_QTY = "order_qty"          # choosing a quantity for that item
     ORDER_CONFIRM = "order_confirm"  # the confirm step of a real order is on screen
+    ORDER_ADD = "order_add"          # Instamart results for an added item are on screen
+    PANTRY = "pantry"                # the pantry basics list is on screen
     ORDER_PLACED = "order_placed"    # an order was placed (or its outcome is unknown) and its next buttons are on screen
 
 
@@ -63,6 +65,7 @@ class Session:
     found: list[str] = field(default_factory=list)      # ingredient names seen in the photos (shown with the dish list)
     prefs: dict = field(default_factory=dict)           # diet, spice, servings, budget, address_id: the user's saved preferences
     photo_hashes: list[str] = field(default_factory=list)  # to notice the same photo sent twice (memory only)
+    pictures_blocked: bool = False                      # most cart pictures failed to send: no more this session (memory only)
     paused: bool = False                                # True when this user came back after the session had expired
     dropped: bool = False                               # forgotten (stop, delete my data): do not save it again
     resume: str = ""                                    # what to carry on with once the Swiggy login finishes ("order", "orders")

@@ -72,6 +72,11 @@ def messages_per_minute() -> int:
     return _int("WA_MESSAGES_PER_MINUTE", 20)
 
 
+def searches_per_minute() -> int:
+    """Instamart searches one person can start from add phrases and the pantry list per minute."""
+    return _int("WA_SEARCHES_PER_MINUTE", 6)
+
+
 def scans_per_hour() -> int:
     return _int("WA_SCANS_PER_HOUR", 5)
 

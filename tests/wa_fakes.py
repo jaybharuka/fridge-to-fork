@@ -45,6 +45,7 @@ class FakeMeta:
         self.media_requests: list[str] = []
         self.fail_message = "nope"
         self.fail_sends: list[int] = []          # status codes to answer the next sends with, one each
+        self.reject_images = False               # answer every image message with Meta's "media could not be fetched" error
         self.auth_headers: list[str] = []
         self.transport = httpx.MockTransport(self._handle)
 
@@ -57,7 +58,10 @@ class FakeMeta:
         if request.method == "POST" and path.endswith("/messages"):
             if self.fail_sends:
                 return httpx.Response(self.fail_sends.pop(0), json={"error": {"code": 131000, "message": self.fail_message}})
-            self.sent.append(json.loads(request.content))
+            body = json.loads(request.content)
+            if self.reject_images and body.get("type") == "image":
+                return httpx.Response(400, json={"error": {"code": 131053, "message": "media upload error"}})
+            self.sent.append(body)
             return httpx.Response(200, json={"messages": [{"id": f"wamid.out{len(self.sent)}"}]})
         if request.method == "GET" and path.startswith("/v99.0/"):
             media_id = path.rsplit("/", 1)[1]
@@ -81,6 +85,9 @@ class FakeMeta:
     def texts(self) -> list[str]:
         """The visible text of every message, in order: a text body, or an interactive message's body."""
         return [m["text"]["body"] if m.get("type") == "text" else m["interactive"]["body"]["text"] for m in self.sent if m.get("type") in ("text", "interactive")]
+
+    def images(self) -> list[dict]:
+        return [m["image"] for m in self.sent if m.get("type") == "image"]
 
     def last(self) -> dict:
         return self.sent[-1]
@@ -255,6 +262,7 @@ class FakeSwiggy:
         self.status_data: dict[str, dict] = {}
         self.min_order = 0.0
         self.cod = True           # does Swiggy's payment view list pay on delivery?
+        self.image_for: dict[str, str | None] = {}   # spinId -> image link in the cart review (default: https://img.example/<spin>.jpg; None: no link)
 
     def _enter(self, name, token, *args):
         self.calls.append((name, token, *args))
@@ -265,7 +273,7 @@ class FakeSwiggy:
         self._enter("addresses", token)
         return {"addresses": self.addresses_data, "defaultId": self.addresses_data[0]["id"] if self.addresses_data else None}
 
-    async def search(self, token, ingredients, address_id):
+    async def search(self, token, ingredients, address_id, max_options=None):
         self._enter("search", token, list(ingredients), address_id)
         return {"address": {"id": address_id}, "results": [
             {"ingredient": n, "options": [dict(o) for o in self.catalog.get(n.lower(), [])], "note": None if self.catalog.get(n.lower()) else "No match on Instamart"}
@@ -274,7 +282,8 @@ class FakeSwiggy:
     def _review(self, address_id):
         by_spin = {o["spinId"]: o for opts in self.catalog.values() for o in opts}
         items = [{"spinId": s["spin_id"], "skuId": s["sku_id"], "name": by_spin[s["spin_id"]]["name"], "variant": by_spin[s["spin_id"]]["size"],
-                  "quantity": s["quantity"], "price": by_spin[s["spin_id"]]["price"]} for s in self.last_selection]
+                  "quantity": s["quantity"], "price": by_spin[s["spin_id"]]["price"],
+                  "imageUrl": self.image_for.get(s["spin_id"], f"https://img.example/{s['spin_id']}.jpg")} for s in self.last_selection]
         item_total = sum(i["price"] * i["quantity"] for i in items)
         total = item_total + self.delivery_fee - self.discount
         blockers = [f"Instamart's minimum order is ₹{self.min_order:g}."] if item_total < self.min_order else []

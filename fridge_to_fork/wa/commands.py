@@ -32,6 +32,8 @@ PHRASES = {
     "menu_scan": {"scan my fridge", "scan fridge", "scan"},
     "menu_dish": {"cook a dish by name", "type a dish"},
     "popular": {"show popular dishes", "popular dishes", "popular"},
+    "pictures_on": {"pictures on", "picture on", "show pictures"},
+    "pictures_off": {"pictures off", "picture off", "no pictures", "hide pictures"},
     "order_again": {"order again", "reorder", "re order", "order the same again", "repeat order", "same again"},
 }
 _LOOKUP = {phrase: name for name, phrases in PHRASES.items() for phrase in phrases}
@@ -57,6 +59,36 @@ def has_letters_or_digits(text: str) -> bool:
     return any(c.isalnum() for c in text)
 
 
+_ADD_LEAD = re.compile(r"^(?:please\s+)?(?:also\s+)?add\s+(.+)$|^i\s+also\s+(?:need|want)\s+(.+)$", re.IGNORECASE)
+_QTY_FIRST = re.compile(r"^(\d{1,2})\s*(?:x\s*|packs?\s+of\s+)?(.+)$", re.IGNORECASE)
+_QTY_LAST = re.compile(r"^(.+?)\s*[x\u00d7]\s*(\d{1,2})$", re.IGNORECASE)
+_FILLER = re.compile(r"^(?:some|a|an|the|more)\s+", re.IGNORECASE)
+MAX_ADD_NAME = 40
+
+
+def parse_add(text: str) -> tuple[str, int] | None:
+    """An add phrase ("add ginger garlic paste", "also add 2 milk", "I also need salt", "add eggs x6") -> (item name, pack count), else None.
+    "add on dal" is a dish, not an add. The caller decides whether an order is in progress; outside one these stay dish names."""
+    m = _ADD_LEAD.match(text.strip().rstrip(".!"))
+    if not m:
+        return None
+    body = " ".join((m.group(1) or m.group(2)).split())
+    qty = 1
+    q = _QTY_FIRST.match(body)
+    if q and not re.fullmatch(r"\d+", q.group(2)):
+        qty, body = int(q.group(1)), q.group(2)
+    else:
+        q = _QTY_LAST.match(body)
+        if q:
+            body, qty = q.group(1), int(q.group(2))
+    body = _FILLER.sub("", body.strip()).strip()
+    if body.lower().startswith("on ") or not 2 <= len(body) <= MAX_ADD_NAME or not re.search(r"[A-Za-z]", body) or not 1 <= qty <= 20:
+        return None
+    if re.fullmatch(r"[x×]?\s*\d+", body, re.IGNORECASE) or re.search(r"[<>{}\x00-\x1f]", body):
+        return None
+    return body, qty
+
+
 _CONFIRM_TOTAL = re.compile(r"^\s*confirm\s+(?:rs\.?\s*|inr\s*)?\u20b9?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*$", re.IGNORECASE)
 
 
@@ -64,6 +96,9 @@ def parse(text: str) -> Command | None:
     m = _CONFIRM_TOTAL.match(text)
     if m:  # parsed before normalize(): that drops the decimal point. A bare "confirm" or "yes" stays an ordinary yes, which never orders.
         return Command("confirm_total", m.group(1).replace(",", ""))
+    add = parse_add(text)
+    if add:
+        return Command("add", text)  # the handler re-parses; outside an order it is treated as a dish name, as before
     n = normalize(text)
     if not n:
         return None
