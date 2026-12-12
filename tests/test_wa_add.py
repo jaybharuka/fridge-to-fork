@@ -241,3 +241,20 @@ def test_the_checkout_files_have_an_empty_diff_against_main():
              "fridge_to_fork/wa/bot_confirm.py", "fridge_to_fork/wa/ordering.py", "frontend"]
     changed = subprocess.run(["git", "diff", "--name-only", base, "HEAD", "--", *files], capture_output=True, text=True, timeout=20).stdout.split()
     assert changed == []
+
+
+def test_units_glued_to_digits_and_chatter_are_not_misread_as_adds():
+    for text in ("add 100 gm sugar", "add 10kg rice", "add 1l milk", "add 2% milk", "add 7up", "I also need to stop", "I also want to cancel"):
+        assert commands.parse_add(text) is None, text
+    assert commands.parse_add("add 2 x tomatoes") == ("tomatoes", 2)
+
+
+def test_a_pantry_pick_with_nothing_found_returns_to_the_recipe_not_a_dead_end():
+    async def go():
+        swiggy = shop()
+        swiggy.catalog.pop("salt")
+        ch, meta, swiggy, db = await logged_in(swiggy=swiggy, missing=())
+        await send(ch, list_msg(ALICE, option(meta, ":pantry")))
+        await send(ch, list_msg(ALICE, option(meta, ":pantry:0")))
+        assert "couldn't find salt" in " ".join(meta.texts()[-3:]) and "Add pantry items" in titles_of(meta)  # the recipe's choices again
+    run(go())

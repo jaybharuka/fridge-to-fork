@@ -60,7 +60,7 @@ def has_letters_or_digits(text: str) -> bool:
 
 
 _ADD_LEAD = re.compile(r"^(?:please\s+)?(?:also\s+)?add\s+(.+)$|^i\s+also\s+(?:need|want)\s+(.+)$", re.IGNORECASE)
-_QTY_FIRST = re.compile(r"^(\d{1,2})\s*(?:x\s*|packs?\s+of\s+)?(.+)$", re.IGNORECASE)
+_QTY_FIRST = re.compile(r"^(\d{1,2})(?:\s+(?:x\s*)?|\s*x\s+|\s+packs?\s+of\s+)(.+)$", re.IGNORECASE)
 _QTY_LAST = re.compile(r"^(.+?)\s*[x\u00d7]\s*(\d{1,2})$", re.IGNORECASE)
 _FILLER = re.compile(r"^(?:some|a|an|the|more)\s+", re.IGNORECASE)
 MAX_ADD_NAME = 40
@@ -82,7 +82,7 @@ def parse_add(text: str) -> tuple[str, int] | None:
         if q:
             body, qty = q.group(1), int(q.group(2))
     body = _FILLER.sub("", body.strip()).strip()
-    if body.lower().startswith("on ") or not 2 <= len(body) <= MAX_ADD_NAME or not re.search(r"[A-Za-z]", body) or not 1 <= qty <= 20:
+    if body.lower().startswith(("on ", "to ")) or re.match(r"\d", body) or not 2 <= len(body) <= MAX_ADD_NAME or not re.search(r"[A-Za-z]", body) or not 1 <= qty <= 20:
         return None
     if re.fullmatch(r"[x×]?\s*\d+", body, re.IGNORECASE) or re.search(r"[<>{}\x00-\x1f]", body):
         return None

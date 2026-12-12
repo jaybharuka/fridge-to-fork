@@ -108,3 +108,29 @@ def test_webp_links_become_jpeg_when_the_url_shape_allows_it_else_are_skipped():
     assert image_link("https://cdn.example/other/abc.webp") is None
     assert image_link("https://cdn.example/other/abc.png?x=1") == "https://cdn.example/other/abc.png?x=1"
     assert image_link("http://cdn.example/a.jpg") is None and image_link(None) is None and image_link("https://x/a b.jpg") is None
+
+
+def test_a_slow_picture_never_holds_the_review_for_long(monkeypatch):
+    import asyncio
+    from fridge_to_fork.wa import bot_pictures
+    monkeypatch.setattr(bot_pictures, "PICTURES_BUDGET", 0.05)
+
+    async def go():
+        ch, meta, swiggy, db = await logged_in(swiggy=shop())
+
+        async def slow(*a, **k):
+            await asyncio.sleep(1)
+        ch.bot.graph.send_image = slow
+        await to_cart(ch, meta)
+        assert "*Your cart*" in meta.texts()[-1] and meta.images() == []
+    run(go())
+
+
+def test_the_review_says_pictures_only_when_some_went_out():
+    async def go():
+        swiggy, missing = many(7)
+        swiggy.image_for = {f"p{i}": None for i in range(7)}  # no links at all
+        ch, meta, swiggy, db = await logged_in(swiggy=swiggy, missing=missing)
+        await to_cart(ch, meta)
+        assert "Pictures for the first" not in meta.texts()[-1]
+    run(go())

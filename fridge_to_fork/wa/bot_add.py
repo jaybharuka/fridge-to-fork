@@ -39,6 +39,13 @@ class AddMixin:
         await self._add_search(s, *parsed)
 
     async def _add_search(self, s: Session, name: str, qty: int) -> None:
+        await self._add_search_inner(s, name, qty)
+        if s.step is not Step.ORDER_ADD and not s.order.get("lines"):  # the pantry-first path ended with nothing to show: back to the recipe
+            s.order, s.step = {}, (Step.RECIPE if s.chosen is not None else Step.IDLE)
+            if s.chosen is not None:
+                await self._send_next(s, copy.NEXT_BODY)
+
+    async def _add_search_inner(self, s: Session, name: str, qty: int) -> None:
         o = s.order
         lines = o.get("lines") or []
         if len(lines) >= MAX_LINES:

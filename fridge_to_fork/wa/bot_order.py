@@ -193,6 +193,7 @@ class OrderMixin:
         selection = [{"spin_id": self._pick(l)["spinId"], "sku_id": self._pick(l)["skuId"], "quantity": l["qty"]} for l in o["lines"]]
         result = await self._call(s, self.swiggy.build_cart(token, o["address"]["id"], selection), copy.ORDER_UPDATING if updating else copy.ORDER_BUILDING)
         if result is None:
+            o.pop("lead", None)
             s.step = Step.ORDER_ITEMS if not updating else Step.ORDER_CART
             return
         self._store_cart(o, result.get("review") or {}, list(result.get("adjustments") or []), result.get("coupons"))
@@ -216,8 +217,7 @@ class OrderMixin:
         s.step = Step.ORDER_CART
         shown = 0
         if pictures and self._wants_pictures(s):
-            shown = min(len(cart["items"]), MAX_PICTURES)
-            await self._send_pictures(s, cart["items"])  # strictly before the review, which always goes last
+            shown = await self._send_pictures(s, cart["items"])  # strictly before the review, which always goes last
         status = budget_rules.budget_status(cart.get("total"), str(s.prefs.get("budget") or ""))
         gate = await self._order_gate(s, cart)
         text = [o.pop("lead")] + [""] if o.get("lead") else []
@@ -236,8 +236,8 @@ class OrderMixin:
         text += [copy.CART_BLOCKED.format(text=copy.clean(b)) for b in cart["blockers"]]
         if cart.get("warning"):
             text.append(copy.CART_BLOCKED.format(text=copy.clean(cart["warning"])))
-        if shown and len(cart["items"]) > shown:
-            text.append(copy.PIC_MORE.format(shown=shown, n=len(cart["items"]) - shown))
+        if shown and len(cart["items"]) > MAX_PICTURES:
+            text.append(copy.PIC_MORE.format(shown=MAX_PICTURES, n=len(cart["items"]) - MAX_PICTURES))
         text += ["", self._footer(gate, cart)]
         options = ([("place", copy.BTN_PLACE)] if not gate else []) + [("pay_swiggy", copy.BTN_PAY_SWIGGY), ("edit", copy.BTN_EDIT_ITEMS)]
         await self._send_screen(s, text, options)
@@ -385,7 +385,7 @@ class OrderMixin:
             await (self._use_address(s, chosen) if chosen else self._ask_address(s))
         elif action == "addr_change" and s.step is Step.ORDER_ADDRESS and s.order.get("addresses"):
             await self._ask_address(s)
-        elif action == "build" and s.step is Step.ORDER_ITEMS:
+        elif action == "build" and s.step is Step.ORDER_ITEMS and s.order.get("lines"):
             await self._build(s)
         elif action == "order_cancel" and s.step is Step.ORDER_ITEMS:
             s.order, s.step, s.offered = {}, Step.IDLE, set()
