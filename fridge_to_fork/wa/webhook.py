@@ -33,7 +33,7 @@ DB_RETRY_SECONDS = 60
 class Channel:
     """Everything the WhatsApp channel keeps in memory. One per process (the service must run a single instance)."""
 
-    def __init__(self, graph: GraphClient | None = None, *, scan_kwargs: dict | None = None, db=None, swiggy=None, notice_delay: float | None = None) -> None:
+    def __init__(self, graph: GraphClient | None = None, *, scan_kwargs: dict | None = None, db=None, swiggy=None, ordering=None, notice_delay: float | None = None) -> None:
         self.graph = graph or GraphClient()
         self.seen = SeenIds()
         self.limiter = SlidingLimiter()
@@ -43,7 +43,7 @@ class Channel:
         self._primary = self.db  # the configured store; self.db is a MemoryStore while it is unreachable
         self._retry_at = 0.0
         extra = {} if notice_delay is None else {"notice_delay": notice_delay}
-        self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, persist_store=self.db, swiggy=swiggy, scan_kwargs=scan_kwargs, **extra)
+        self.bot = Bot(self.graph, self.store, limiter=self.limiter, slots=self.slots, persist_store=self.db, swiggy=swiggy, ordering=ordering, scan_kwargs=scan_kwargs, **extra)
         self.tasks: set[asyncio.Task] = set()
         self._ready = False
         self._ready_lock: asyncio.Lock | None = None
@@ -69,6 +69,10 @@ class Channel:
                     self.db = MemoryStore()
                     self.bot.db = self.db
                 return
+            try:  # a checkout that was running when the last process died is now unknown: never retried, reconciled via the orders list
+                await primary.mark_stale_sent(set(self.bot.ordering.live))
+            except Exception as e:  # noqa: BLE001
+                print(f"[WA] stale-attempt sweep failed {type(e).__name__}")
             self.db = primary
             self.bot.db = primary
             self._ready = True
@@ -151,7 +155,7 @@ def signature_ok(raw: bytes, header: str | None) -> bool:
     if not secret or not header or not header.startswith("sha256="):
         return False
     expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header[len("sha256="):])
+    return hmac.compare_digest(expected.encode(), header[len("sha256="):].encode())
 
 
 def _require_enabled() -> None:

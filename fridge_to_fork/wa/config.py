@@ -80,6 +80,21 @@ def max_concurrent_scans() -> int:
     return _int("WA_MAX_CONCURRENT_SCANS", 2)
 
 
+def ordering_enabled() -> bool:
+    """The kill switch for placing orders from the chat (default OFF). Off: no Place order button anywhere, the cart flow ends at Pay in Swiggy."""
+    return os.environ.get("WA_ORDERING_ENABLED", "").strip().lower() in {"1", "true", "yes"}
+
+
+def max_order_value() -> int:
+    """Rupees. A cart whose total is above this can only be paid in the Swiggy app."""
+    return _int("WA_MAX_ORDER_VALUE", 500)
+
+
+def max_orders_per_day() -> int:
+    """Orders one person can place from the chat in 24 hours."""
+    return _int("WA_MAX_ORDERS_PER_DAY", 2)
+
+
 def tag(sender: str) -> str:
     """The only form of a sender id that is ever logged: eight hex characters of its SHA-256."""
     return hashlib.sha256(sender.encode()).hexdigest()[:8]

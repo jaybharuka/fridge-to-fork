@@ -37,7 +37,7 @@ def make(request):
         from fridge_to_fork.wa.store_pg import PgStore
         s = PgStore(PG)
         pool = await s._p()
-        await pool.execute("DROP TABLE IF EXISTS wa_users, wa_sessions, wa_saved_recipes, wa_swiggy_tokens, wa_link_states, wa_oauth_client, wa_events")
+        await pool.execute("DROP TABLE IF EXISTS wa_users, wa_sessions, wa_saved_recipes, wa_swiggy_tokens, wa_link_states, wa_oauth_client, wa_events, wa_order_attempts")
         await s.migrate()
         s.clock = clock
         return s, clock
@@ -206,3 +206,113 @@ def test_key_hash_is_stable_keyed_and_hides_the_key(monkeypatch):
     assert h == vault.key_hash("919876500001") and "9198765" not in h and len(h) == 64
     monkeypatch.setenv("SECRET_KEY", "k2")
     assert vault.key_hash("919876500001") != h
+
+
+# ---- order attempts ---------------------------------------------------------------------------------------------------------
+
+def _stage(s, clock, kh="u", rid="r1", minutes=10):
+    return s.stage_attempt(kh, rid, {"total": "₹151"}, clock() + timedelta(minutes=minutes))
+
+
+def test_attempt_send_is_a_single_use_compare_and_set(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock)
+        assert await s.send_attempt("u", "r1", ["a"]) == "ok"
+        assert await s.send_attempt("u", "r1", ["a"]) == "used"  # a double tap or a webhook retry
+        assert (await s.get_attempt("u", "r1"))["state"] == "sent"
+        assert await s.send_attempt("someone-else", "r1", None) == "missing"  # not this user's attempt
+        assert await s.send_attempt("u", "nope", None) == "missing"
+    run(go())
+
+
+def test_concurrent_sends_of_one_attempt_let_exactly_one_through(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock)
+        results = await asyncio.gather(*[s.send_attempt("u", "r1", None) for _ in range(8)])
+        assert sorted(results) == ["ok"] + ["used"] * 7
+    run(go())
+
+
+def test_an_expired_attempt_cannot_be_sent(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock)
+        clock.advance(minutes=11)
+        assert await s.send_attempt("u", "r1", None) == "expired"
+        assert await s.send_attempt("u", "r1", None) == "used"
+    run(go())
+
+
+def test_one_checkout_at_a_time_per_user_and_unknown_blocks_until_resolved(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock, rid="r1")
+        await _stage(s, clock, rid="r2")
+        await _stage(s, clock, kh="other", rid="r3")
+        assert await s.send_attempt("u", "r1", None) == "ok"
+        assert await s.send_attempt("u", "r2", None) == "blocked"  # r1 is in flight
+        assert await s.send_attempt("other", "r3", None) == "ok"  # other users are not affected
+        assert await s.finish_attempt("u", "r1", "unknown", {"status": "unknown"}, [])
+        assert await s.send_attempt("u", "r2", None) == "blocked"  # unknown is not a clean slate
+        assert (await s.blocking_attempt("u"))["review_id"] == "r1"
+        assert await s.resolve_attempt("u", "r1", "cleared", [])
+        assert await s.blocking_attempt("u") is None and await s.send_attempt("u", "r2", None) == "ok"
+    run(go())
+
+
+def test_a_restart_between_sent_and_the_outcome_reads_back_as_unknown(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock)
+        assert await s.send_attempt("u", "r1", ["a"]) == "ok"
+        assert await s.mark_stale_sent({"r1"}) == 0  # still running in this process
+        assert await s.mark_stale_sent(set()) == 1  # the process restarted: nothing is running
+        row = await s.get_attempt("u", "r1")
+        assert row["state"] == "unknown" and row["before_ids"] == ["a"]
+        assert await s.finish_attempt("u", "r1", "placed", {}, ["o1"]) is False  # a late write cannot rewrite it
+    run(go())
+
+
+def test_finish_only_from_sent_and_cancel_only_from_staged(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock)
+        assert await s.finish_attempt("u", "r1", "placed", {}, ["o1"]) is False  # never sent
+        assert await s.cancel_attempt("u", "r1") is True
+        assert await s.send_attempt("u", "r1", None) == "used"  # a cancelled review is dead
+        await _stage(s, clock, rid="r2")
+        await s.send_attempt("u", "r2", None)
+        assert await s.cancel_attempt("u", "r2") is False
+        assert await s.finish_attempt("u", "r2", "placed", {"status": "placed"}, ["o9"])
+        row = await s.get_attempt("u", "r2")
+        assert row["state"] == "placed" and row["order_ids"] == ["o9"]
+    run(go())
+
+
+def test_orders_today_counts_only_attempts_that_were_sent(make):
+    async def go():
+        s, clock = await make()
+        for rid in ("r1", "r2", "r3"):
+            await _stage(s, clock, rid=rid)
+        await s.send_attempt("u", "r1", None)
+        await s.finish_attempt("u", "r1", "placed", {}, ["o1"])
+        await s.send_attempt("u", "r2", None)
+        await s.finish_attempt("u", "r2", "not_sent", {}, [])
+        since = clock() - timedelta(hours=24)
+        assert await s.count_orders_since("u", since) == 1  # r1 only: r2 never left, r3 was only staged
+        clock.advance(hours=25)
+        assert await s.count_orders_since("u", clock() - timedelta(hours=24)) == 0
+    run(go())
+
+
+def test_delete_my_data_keeps_an_order_that_may_exist(make):
+    async def go():
+        s, clock = await make()
+        await _stage(s, clock, rid="r1")
+        await _stage(s, clock, rid="r2")
+        await s.send_attempt("u", "r1", None)
+        await s.delete_user("u")
+        assert (await s.get_attempt("u", "r1"))["state"] == "sent" and await s.get_attempt("u", "r2") is None
+    run(go())

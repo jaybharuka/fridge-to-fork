@@ -32,6 +32,11 @@ class Step(str, Enum):
     ORDER_OFFERS = "order_offers"    # choosing an offer
     ORDER_SWAPS = "order_swaps"      # choosing a cheaper swap
     ORDERS = "orders"                # the my-orders list is on screen
+    ORDER_EDIT = "order_edit"        # the cart's items are listed to pick one to change
+    ORDER_ITEM = "order_item"        # one item is open: quantity, swap or remove
+    ORDER_QTY = "order_qty"          # choosing a quantity for that item
+    ORDER_CONFIRM = "order_confirm"  # the confirm step of a real order is on screen
+    ORDER_PLACED = "order_placed"    # an order was placed (or its outcome is unknown) and its next buttons are on screen
 
 
 @dataclass

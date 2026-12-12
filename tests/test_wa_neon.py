@@ -129,7 +129,7 @@ def test_an_unreachable_database_at_startup_keeps_the_bot_answering_and_logs_one
         meta, db = FakeMeta(), DownStore()
         ch = make_channel(meta, db=db)
         await send(ch, text_msg(ALICE, "hi"))
-        assert meta.texts()[-1].startswith("I'm Fridge to Fork")  # still answers
+        assert meta.texts()[-1].startswith("Hi, I'm Fridge to Fork")  # still answers
         await send(ch, text_msg(ALICE, "hello"))  # within the retry window: no second attempt, no second warning
         assert db.attempts == 1 and not ch.bot.swiggy_ready()
         out = capsys.readouterr().out

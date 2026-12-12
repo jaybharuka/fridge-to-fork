@@ -9,10 +9,10 @@ import asyncio
 import hmac
 import json
 import ssl as _ssl
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from .store import EVENT_TTL, LINK_TTL, MAX_CODE_ATTEMPTS, MAX_SAVED, SESSION_TTL, utcnow
+from .store import ATTEMPT_KEEP, EVENT_TTL, LINK_TTL, MAX_CODE_ATTEMPTS, MAX_SAVED, SESSION_TTL, utcnow
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS wa_users (
@@ -33,6 +33,11 @@ CREATE INDEX IF NOT EXISTS wa_link_states_key ON wa_link_states (key_hash);
 CREATE INDEX IF NOT EXISTS wa_link_states_state ON wa_link_states (state_hash);
 CREATE TABLE IF NOT EXISTS wa_oauth_client (id int PRIMARY KEY DEFAULT 1 CHECK (id = 1), client_id text NOT NULL);
 CREATE TABLE IF NOT EXISTS wa_events (wamid text PRIMARY KEY, seen_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS wa_order_attempts (
+    review_id text PRIMARY KEY, key_hash text NOT NULL, state text NOT NULL, info jsonb NOT NULL DEFAULT '{}'::jsonb, outcome jsonb,
+    before_ids jsonb, order_ids jsonb NOT NULL DEFAULT '[]'::jsonb, created_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+    sent_at timestamptz, finished_at timestamptz);
+CREATE INDEX IF NOT EXISTS wa_order_attempts_key ON wa_order_attempts (key_hash, state);
 """
 
 
@@ -259,10 +264,71 @@ class PgStore:
         await (await self._p()).execute(
             "INSERT INTO wa_oauth_client (id, client_id) VALUES (1,$1) ON CONFLICT (id) DO UPDATE SET client_id=$1", client_id)
 
+
+    # ---- order attempts (see store.MemoryStore for the contract) --------------------------------------------------------------
+    async def stage_attempt(self, kh: str, review_id: str, info: dict, expires_at: datetime) -> None:
+        await (await self._p()).execute(
+            "INSERT INTO wa_order_attempts (review_id, key_hash, state, info, created_at, expires_at) VALUES ($1,$2,'staged',$3,$4,$5)",
+            review_id, kh, info, self.clock(), expires_at)
+
+    @staticmethod
+    def _attempt(r) -> dict | None:
+        return None if r is None else dict(r)
+
+    async def get_attempt(self, kh: str, review_id: str) -> dict | None:
+        return self._attempt(await (await self._p()).fetchrow("SELECT * FROM wa_order_attempts WHERE review_id=$1 AND key_hash=$2", review_id, kh))
+
+    async def send_attempt(self, kh: str, review_id: str, before_ids: list[str] | None) -> str:
+        now = self.clock()
+        async with (await self._p()).acquire() as conn, conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", "wa_order:" + kh)  # one user's checks and sets never interleave
+            row = await conn.fetchrow("SELECT state, expires_at FROM wa_order_attempts WHERE review_id=$1 AND key_hash=$2 FOR UPDATE", review_id, kh)
+            if row is None:
+                return "missing"
+            if row["state"] != "staged":
+                return "used"
+            if row["expires_at"] <= now:
+                await conn.execute("UPDATE wa_order_attempts SET state='expired' WHERE review_id=$1", review_id)
+                return "expired"
+            if await conn.fetchval("SELECT 1 FROM wa_order_attempts WHERE key_hash=$1 AND state IN ('sent','unknown') LIMIT 1", kh):
+                return "blocked"
+            await conn.execute("UPDATE wa_order_attempts SET state='sent', sent_at=$2, before_ids=$3 WHERE review_id=$1", review_id, now, before_ids)
+            return "ok"
+
+    async def finish_attempt(self, kh: str, review_id: str, state: str, outcome: dict, order_ids: list[str]) -> bool:
+        return await (await self._p()).fetchval(
+            "UPDATE wa_order_attempts SET state=$3, outcome=$4, order_ids=$5, finished_at=$6 "
+            "WHERE review_id=$1 AND key_hash=$2 AND state='sent' RETURNING true", review_id, kh, state, outcome, order_ids, self.clock()) is True
+
+    async def resolve_attempt(self, kh: str, review_id: str, state: str, order_ids: list[str]) -> bool:
+        return await (await self._p()).fetchval(
+            "UPDATE wa_order_attempts SET state=$3, order_ids=$4, finished_at=$5 "
+            "WHERE review_id=$1 AND key_hash=$2 AND state='unknown' RETURNING true", review_id, kh, state, order_ids, self.clock()) is True
+
+    async def cancel_attempt(self, kh: str, review_id: str) -> bool:
+        return await (await self._p()).fetchval(
+            "UPDATE wa_order_attempts SET state='cancelled' WHERE review_id=$1 AND key_hash=$2 AND state='staged' RETURNING true", review_id, kh) is True
+
+    async def blocking_attempt(self, kh: str) -> dict | None:
+        return self._attempt(await (await self._p()).fetchrow(
+            "SELECT * FROM wa_order_attempts WHERE key_hash=$1 AND state IN ('sent','unknown') ORDER BY created_at DESC LIMIT 1", kh))
+
+    async def mark_stale_sent(self, live: set[str]) -> int:
+        rows = await (await self._p()).fetch(
+            "UPDATE wa_order_attempts SET state='unknown', finished_at=$2 WHERE state='sent' AND NOT (review_id = ANY($1::text[])) RETURNING 1",
+            sorted(live), self.clock())
+        return len(rows)
+
+    async def count_orders_since(self, kh: str, since: datetime) -> int:
+        return await (await self._p()).fetchval(
+            "SELECT count(*) FROM wa_order_attempts WHERE key_hash=$1 AND state IN ('sent','placed','unknown','cleared') AND sent_at >= $2", kh, since)
+
     async def delete_user(self, kh: str) -> None:
         async with (await self._p()).acquire() as conn, conn.transaction():
             for table in ("wa_users", "wa_sessions", "wa_saved_recipes", "wa_swiggy_tokens", "wa_link_states"):
                 await conn.execute(f"DELETE FROM {table} WHERE key_hash=$1", kh)  # table names are the constants above
+            await conn.execute("DELETE FROM wa_order_attempts WHERE key_hash=$1 AND state NOT IN ('sent','unknown')"
+                " AND NOT (state IN ('placed','cleared') AND sent_at >= $2)", kh, self.clock() - timedelta(hours=24))  # a possible order, and the last day's orders (the daily cap), are kept
 
     async def purge(self) -> None:
         now = self.clock()
@@ -271,3 +337,4 @@ class PgStore:
         await pool.execute("DELETE FROM wa_sessions WHERE updated_at < $1", now - SESSION_TTL)
         await pool.execute("DELETE FROM wa_swiggy_tokens WHERE expires_at <= $1", now)
         await pool.execute("DELETE FROM wa_link_states WHERE expires_at <= $1", now)
+        await pool.execute("DELETE FROM wa_order_attempts WHERE state NOT IN ('sent','unknown') AND created_at < $1", now - ATTEMPT_KEEP)

@@ -9,7 +9,7 @@ from fridge_to_fork.wa import commands, vault
 from fridge_to_fork.wa.state import Step
 from fridge_to_fork.wa.store import MemoryStore
 from tests.wa_fakes import (
-    ALICE, BOB, JPEG, FakeMeta, button_msg, env, good_identify, good_planner, image_msg, list_msg, make_channel, meal, send, text_msg, vault_env,
+    ALICE, BOB, JPEG, FakeMeta, FakeSwiggy, button_msg, env, good_identify, good_planner, image_msg, list_msg, make_channel, make_swiggy_channel, meal, send, settle, text_msg, vault_env,
 )
 
 
@@ -35,7 +35,8 @@ def test_greetings_and_help_variants_show_help_never_start_a_scan(text):
         meta, called = FakeMeta(), []
         ch = make_channel(meta, identify=good_identify(called), plan_runner=good_planner(calls=called))
         await send(ch, text_msg(ALICE, text))
-        assert meta.texts()[-1].startswith("I'm Fridge to Fork.") and called == []
+        greeting = text.lower().strip("!?").split()[0] in ("hi", "hello", "hey", "namaste", "good")
+        assert meta.texts()[-1].startswith("Hi, I'm Fridge to Fork." if greeting else "I'm Fridge to Fork.") and called == []
     if text == "Help me?":
         pytest.skip("a dish called 'help me' is a dish, not help: see the next test")
     run(go())
@@ -61,17 +62,29 @@ def test_the_command_vocabulary(text, name):
     assert (got.name if got else None) == name
 
 
-def test_menu_is_a_list_of_things_to_do_and_each_row_works():
+def test_menu_is_the_welcome_with_three_buttons_and_each_works():
     async def go():
         meta = FakeMeta()
         ch = make_channel(meta)
         await send(ch, text_msg(ALICE, "menu"))
-        assert meta.kinds()[-1] == "list"
+        assert meta.kinds()[-1] == "button"
+        assert [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Scan my fridge", "Type a dish", "Popular dishes"]
+        assert "saved, preferences, my orders, order again, help" in meta.texts()[-1]
+        await send(ch, button_msg(ALICE, option(meta, ":menu:popular")))
         titles = [r["title"] for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]]
-        assert titles == ["Scan my fridge", "Get a recipe", "Saved recipes", "Preferences", "My orders", "Help"]
-        await send(ch, list_msg(ALICE, option(meta, ":menu:prefs")))
-        assert meta.texts()[-1].startswith("Your preferences:")
+        assert titles == ["Butter Chicken", "Matar Pulao", "Dal Makhani", "Paneer Tikka", "Biryani", "Poha"]
+        await send(ch, list_msg(ALICE, option(meta, ":pop:1")))
+        await settle(ch)
+        assert any("Matar Pulao" in t for t in meta.texts())
     run(go())
+
+
+def test_the_popular_dishes_are_the_ones_on_the_web_landing_page():
+    import pathlib, re
+    src = (pathlib.Path(__file__).resolve().parent.parent / "frontend" / "components" / "landing" / "PopularDishes.tsx").read_text(encoding="utf-8")
+    web = re.findall(r"name: '([^']+)', tag: '([^']+)'", src)
+    from fridge_to_fork.wa import copy
+    assert web == list(copy.POPULAR_DISHES)
 
 
 def test_back_steps_from_a_recipe_to_the_dishes_and_nowhere_when_there_is_nothing():
@@ -227,7 +240,7 @@ def test_save_list_open_and_delete_a_recipe():
         assert [r["title"] for r in rows] == ["Egg curry"] and rows[0]["description"] == "3 ingredients, for 2 people"
         await send(ch, list_msg(ALICE, option(meta, ":saved:0")))
         shown = [t for t in meta.texts() if t.startswith("*Egg curry*\nFor 2 people.")][-1]
-        assert "Ingredients: egg (2), onion (1)" in shown and "How to make it:\n1. Beat the eggs." in shown and "salt" not in shown
+        assert "Ingredients: egg (2), onion (1)" in shown and "*How to make it*\n1. Beat the eggs." in shown and "salt" not in shown
         await send(ch, button_msg(ALICE, option(meta, ":saved_delete")))
         assert meta.texts()[-1] == "Delete Egg curry from your saved recipes?"
         await send(ch, button_msg(ALICE, option(meta, ":delete_yes")))
@@ -354,3 +367,16 @@ def test_no_bot_message_has_an_em_dash():
         texts = [value] if isinstance(value, str) else [x for row in value for x in (row if isinstance(row, tuple) else (row,))] if isinstance(value, list) else list(value.values()) if isinstance(value, dict) else []
         for text in texts:
             assert chr(0x2014) not in str(text) and chr(0x2013) not in str(text), name
+
+
+def test_the_conversational_ice_breakers_reach_the_menu_actions_not_the_dish_search():
+    async def go():
+        meta = FakeMeta()
+        ch = make_swiggy_channel(meta, FakeSwiggy(), MemoryStore(persistent=True))
+        await send(ch, text_msg(ALICE, "Show popular dishes"))
+        assert meta.last()["interactive"]["type"] == "list" and "Popular" in meta.texts()[-1]
+        await send(ch, text_msg(ALICE, "Scan my fridge"))
+        assert "photo" in meta.texts()[-1].lower()
+        await send(ch, text_msg(ALICE, "Cook a dish by name"))
+        assert "dish" in meta.texts()[-1].lower()
+    asyncio.run(go())

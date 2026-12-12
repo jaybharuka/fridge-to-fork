@@ -44,9 +44,9 @@ def test_a_photo_scan_goes_from_photo_to_ingredients_to_dish_list_to_recipe():
         assert any(m.get("status") == "read" and m.get("typing_indicator") for m in meta.sent)
         await send(ch, list_msg(ALICE, first_dish_id(meta)))
         recipe = [t for t in meta.texts() if t.startswith("*Egg curry*")][0]
-        assert "You have: egg (2)" in recipe and "You need: onion" in recipe and "Pantry basics assumed: salt." in recipe
+        assert "*You have:* egg (2)" in recipe and "*You need:* onion" in recipe and "Pantry basics assumed: salt." in recipe
         steps = meta.last()["interactive"]  # one message: the steps and the real options for this moment
-        assert steps["type"] == "list" and steps["body"]["text"].startswith("How to make it:\n1. Beat the eggs.")
+        assert steps["type"] == "list" and steps["body"]["text"].startswith("*How to make it*\n1. Beat the eggs.")
         assert [r["title"] for sec in steps["action"]["sections"] for r in sec["rows"]] == ["Order missing", "Save recipe", "Other dish", "Start over"]
         assert ch.store.get(ALICE).photos == []  # a finished scan keeps no photo
     run(go())
