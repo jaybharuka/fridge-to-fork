@@ -171,7 +171,7 @@ class OrderMixin:
         if o.get("not_found"):
             text.append(copy.ORDER_NOT_FOUND.format(items=copy.join_names(o["not_found"])))
         total = sum((self._pick(l).get("price") or 0) * l["qty"] for l in o["lines"])
-        text += [copy.ORDER_SUBTOTAL.format(total=_money(round(total, 2))), "", copy.ORDER_BUILD_ASK]
+        text += [copy.ORDER_SUBTOTAL.format(total=_money(round(total, 2))), copy.PIC_POWERED, "", copy.ORDER_BUILD_ASK]
         await self._send_screen(s, text, [("build", copy.ORDER_BTN_BUILD), ("edit", copy.ORDER_BTN_EDIT), ("order_cancel", copy.ORDER_BTN_CANCEL)])
 
     async def _send_screen(self, s: Session, lines: list[str], options: list[tuple[str, str]]) -> None:
@@ -238,7 +238,7 @@ class OrderMixin:
             text.append(copy.CART_BLOCKED.format(text=copy.clean(cart["warning"])))
         if shown and len(cart["items"]) > MAX_PICTURES:
             text.append(copy.PIC_MORE.format(shown=MAX_PICTURES, n=len(cart["items"]) - MAX_PICTURES))
-        text += ["", self._footer(gate, cart)]
+        text += [copy.PIC_POWERED, "", self._footer(gate, cart)]
         options = ([("place", copy.BTN_PLACE)] if not gate else []) + [("pay_swiggy", copy.BTN_PAY_SWIGGY), ("edit", copy.BTN_EDIT_ITEMS)]
         await self._send_screen(s, text, options)
 
