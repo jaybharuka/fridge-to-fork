@@ -22,6 +22,8 @@ from typing import Any
 from .. import prompt_rules, scan_guard, scan_service
 from . import commands, config, copy, persist
 from .bot_account import AccountMixin
+from .bot_add import AddMixin
+from .bot_pictures import PicturesMixin
 from .bot_confirm import PlaceMixin
 from .bot_again import AgainMixin
 from .bot_edit import EditMixin
@@ -51,7 +53,7 @@ def _skip_top_up(*_args: Any, **_kwargs: Any) -> list:
     return []
 
 
-class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
+class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin, AddMixin, PicturesMixin):
     def __init__(
         self,
         graph: GraphClient,
@@ -226,7 +228,7 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
         if s.step is Step.SCANNING:  # every other command waits for the scan, except the ones that are only information
             return await self.say(s, copy.STILL_WORKING)
         handler = {
-            "menu": self._menu, "menu_scan": self._menu_scan, "menu_dish": self._menu_dish, "popular": self._popular_cmd, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
+            "add": self._add_typed, "pictures_on": self._pictures_on, "pictures_off": self._pictures_off, "menu": self._menu, "menu_scan": self._menu_scan, "menu_dish": self._menu_dish, "popular": self._popular_cmd, "back": self._back, "saved": self._saved_list, "prefs": self._prefs_menu, "delete_data": self._ask_delete_data,
             "logout": self._logout, "login": self._login_command, "orders": self._my_orders, "yes": self._yes, "no": self._no,
             "done": self._done, "number": self._number, "code": self._code, "budget": self._budget, "change": self._edit_change,
             "remove": self._edit_remove, "address": self._change_address, "confirm_total": self._confirm_total_text, "order_again": self._order_again, "qty": self._edit_qty, "servings": self._set_servings, "diet": self._set_diet, "spice": self._set_spice,
@@ -281,7 +283,7 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
         if s.step is Step.RECIPE:
             return await self._send_next(s, copy.NEXT_BODY)
         if s.step in (Step.ORDER_ITEMS, Step.ORDER_CART, Step.ORDER_ADDRESS, Step.ORDER_OFFERS, Step.ORDER_SWAPS, Step.ORDER_EDIT, Step.ORDER_ITEM,
-                      Step.ORDER_QTY, Step.ORDER_CONFIRM, Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
+                      Step.ORDER_QTY, Step.ORDER_ADD, Step.PANTRY, Step.ORDER_CONFIRM, Step.CONFIRM_DELETE, Step.CONFIRM_DELETE_DATA, Step.LINK):
             return await self._reshow(s)  # a question is waiting for its answer: show it again
         if s.step in (Step.MENU, Step.PREFS, Step.SAVED, Step.SAVED_RECIPE, Step.ORDERS, Step.ORDER_PLACED):
             s.step, s.offered = Step.IDLE, set()  # just a screen: whatever they type now is a new request
@@ -301,6 +303,11 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
             return await self._send_dish_list(s)
         if s.step is Step.ORDER_CONFIRM:
             return await self._cancel_confirm(s)
+        if s.step is Step.ORDER_ADD:
+            return await self._add_back(s)
+        if s.step is Step.PANTRY:
+            s.order, s.step = {}, Step.RECIPE
+            return await self._send_next(s, copy.NEXT_BODY)
         if s.step in (Step.ORDER_EDIT, Step.ORDER_ITEM, Step.ORDER_QTY):
             return await self._edit_back(s)
         if s.step is Step.ORDER_PLACED:
@@ -370,7 +377,7 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
         if action == "retry" and s.retry and self.clock() <= s.retry_until:
             return await self._start_scan(s, s.retry)
         if (await self._on_account_option(s, action) or await self._on_order_option(s, action) or await self._on_place_option(s, action)
-                or await self._on_edit_option(s, action) or await self._on_again_option(s, action)):
+                or await self._on_edit_option(s, action) or await self._on_again_option(s, action) or await self._on_add_option(s, action)):
             return None
         await self.say(s, copy.EXPIRED)
         await self._reshow(s)
@@ -385,7 +392,7 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
             return await self._send_next(s, copy.NEXT_BODY)
         if s.step is Step.SCANNING:
             return await self.say(s, copy.STILL_WORKING)
-        if await self._reshow_account(s) or await self._reshow_order(s) or await self._reshow_place(s) or await self._reshow_edit(s):
+        if await self._reshow_account(s) or await self._reshow_order(s) or await self._reshow_place(s) or await self._reshow_edit(s) or await self._reshow_add(s):
             return None
         await self.say(s, copy.SEND_PHOTO_OR_DISH)
 
@@ -559,6 +566,8 @@ class Bot(AccountMixin, OrderMixin, PlaceMixin, EditMixin, AgainMixin):
         options = []
         if suggestion.get("missing_ingredients"):
             options.append(("order", copy.BTN_ORDER))
+        if self._staples(s):
+            options.append(("pantry", copy.PANTRY_BTN))
         if not await self._already_saved(s, suggestion):
             options.append(("save", copy.SAVE_BTN))
         if len(s.suggestions) > 1:

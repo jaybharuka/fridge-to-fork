@@ -47,7 +47,7 @@ def test_a_photo_scan_goes_from_photo_to_ingredients_to_dish_list_to_recipe():
         assert "*You have:* egg (2)" in recipe and "*You need:* onion" in recipe and "Pantry basics assumed: salt." in recipe
         steps = meta.last()["interactive"]  # one message: the steps and the real options for this moment
         assert steps["type"] == "list" and steps["body"]["text"].startswith("*How to make it*\n1. Beat the eggs.")
-        assert [r["title"] for sec in steps["action"]["sections"] for r in sec["rows"]] == ["Order missing", "Save recipe", "Other dish", "Start over"]
+        assert [r["title"] for sec in steps["action"]["sections"] for r in sec["rows"]] == ["Order missing", "Add pantry items", "Save recipe", "Other dish", "Start over"]
         assert ch.store.get(ALICE).photos == []  # a finished scan keeps no photo
     run(go())
 
@@ -94,7 +94,7 @@ def test_a_typed_dish_goes_straight_to_the_recipe_with_everything_listed_as_need
         recipe = [t for t in meta.texts() if t.startswith("*Egg curry*")][0]
         assert "You haven't scanned your fridge" in recipe
         assert calls == []  # no vision step for a typed dish
-        assert meta.kinds()[-1] == "button"
+        assert meta.kinds()[-1] == "list"  # Order missing, Add pantry items, Save recipe, Start over
     run(go())
 
 
@@ -376,5 +376,5 @@ def test_the_typed_dish_flow_with_one_recipe_has_no_other_dish_button():
         meta = FakeMeta()
         ch = make_channel(meta, identify=good_identify(), plan_runner=good_planner([meal("Egg curry")]))
         await send(ch, text_msg(ALICE, "Egg curry"))
-        assert [b["reply"]["title"] for b in meta.last()["interactive"]["action"]["buttons"]] == ["Order missing", "Save recipe", "Start over"]
+        assert [r["title"] for sec in meta.last()["interactive"]["action"]["sections"] for r in sec["rows"]] == ["Order missing", "Add pantry items", "Save recipe", "Start over"]
     run(go())

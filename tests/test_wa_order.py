@@ -99,7 +99,7 @@ def test_build_cart_is_one_message_with_swiggys_bill_in_one_money_format_and_but
         await to_cart(ch, meta)
         cart = meta.texts()[-1]
         assert cart == ("*Your cart* at Home\n1. Fresh Onion (1 kg) x1: ₹40\n2. Tomato Hybrid (1 kg) x1: ₹60\nItem total: ₹100\nDelivery fee: ₹35.70\n"
-                        "*To pay:* ₹135.70\n\n" + READY)
+                        "*To pay:* ₹135.70\nPowered by Swiggy\n\n" + READY)
         assert swiggy.last_selection == [{"spin_id": "on1", "sku_id": "sku-on1", "quantity": 1}, {"spin_id": "to1", "sku_id": "sku-to1", "quantity": 1}]
         assert titles_of(meta) == ["Pay in Swiggy", "Edit items"]  # ordering is off by default: no Place order
         assert not any("Fridge to Fork" in t for t in titles_of(meta))
@@ -481,4 +481,14 @@ def test_a_message_delivered_twice_is_answered_once_even_by_a_restarted_channel(
         ch2 = make_swiggy_channel(meta, swiggy, db, identify=good_identify(), plan_runner=good_planner())  # a fresh process on the same database
         await send(ch2, msg)
         assert after_first > before and len(meta.sent) == after_first
+    run(go())
+
+
+def test_both_cart_reviews_say_powered_by_swiggy():
+    async def go():
+        ch, meta, swiggy, db = await logged_in()
+        await to_items(ch, meta)
+        assert "Items: about" in meta.texts()[-1] and "\nPowered by Swiggy\n" in meta.texts()[-1]  # the pre-build review
+        await send(ch, button_msg(ALICE, option(meta, ":build")))
+        assert "*Your cart*" in meta.texts()[-1] and "\nPowered by Swiggy\n" in meta.texts()[-1]  # the built cart
     run(go())

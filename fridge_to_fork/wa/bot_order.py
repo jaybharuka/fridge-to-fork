@@ -13,6 +13,7 @@ import asyncio
 from .. import budget as budget_rules
 from ..swiggy_common import SwiggyError
 from . import config, copy
+from .bot_pictures import MAX_PICTURES
 from .state import Session, Step
 
 MAX_ALTERNATIVES = 3
@@ -47,7 +48,7 @@ class OrderMixin:
             await self.say(s, text)
         return await task
 
-    async def _call(self, s: Session, coro, wait_text: str = ""):
+    async def _call(self, s: Session, coro, wait_text: str = "", fail_text: str = ""):
         """One Swiggy call with honest failures. Returns the answer, or None after telling the user what happened."""
         try:
             return await (self._wait_for(s, coro, wait_text) if wait_text else coro)
@@ -58,12 +59,12 @@ class OrderMixin:
                 await self.send_login_link(s, s.resume)
                 return None
             self._log(s, f"swiggy refused code={e.code}")
-            await self.say(s, copy.SWIGGY_FAILED.format(message=e.message))
+            await self.say(s, fail_text or copy.SWIGGY_FAILED.format(message=e.message))
         except asyncio.CancelledError:
             raise
         except Exception as e:  # an outage, a timeout, a protocol error: never a stack trace in the chat
             self._log(s, f"swiggy call failed {type(e).__name__}")
-            await self.say(s, copy.SWIGGY_OUTAGE)
+            await self.say(s, fail_text or copy.SWIGGY_OUTAGE)
         return None
 
     # ---- starting an order --------------------------------------------------------------------------------------------------
@@ -94,7 +95,7 @@ class OrderMixin:
 
     async def start_order(self, s: Session) -> None:
         token = await self.token(s)
-        if not token or not s.order.get("ingredients"):
+        if not token or not (s.order.get("ingredients") or s.order.get("pending_add")):
             return await self.say(s, copy.ORDER_EXPIRED_FLOW)
         listing = await self._call(s, self.swiggy.addresses(token))
         if listing is None:
@@ -126,8 +127,8 @@ class OrderMixin:
         s.order["address"] = {"id": address["id"], "label": address["label"]}
         s.order.pop("addresses", None)
         token = await self.token(s)
-        names = s.order["ingredients"]
-        found = await self._call(s, self.swiggy.search(token, names, address["id"]), copy.ORDER_SEARCHING.format(n=len(names)))
+        names = s.order.get("ingredients") or []
+        found = {"results": []} if not names else await self._call(s, self.swiggy.search(token, names, address["id"]), copy.ORDER_SEARCHING.format(n=len(names)))
         if found is None:
             s.step = Step.RECIPE if s.chosen is not None else Step.IDLE
             return
@@ -142,6 +143,10 @@ class OrderMixin:
                 lines.append({"ingredient": result["ingredient"], "options": options, "pick": pick,
                               "qty": max(1, min(hint, options[pick].get("maxQuantity") or MAX_QTY, MAX_QTY))})
         s.order.update(lines=lines, not_found=missing, cart=None)
+        pending = s.order.pop("pending_add", None)
+        if pending:  # the pantry list was the way in: show the Instamart choices for that item now
+            s.step = Step.ORDER_ITEMS
+            return await self._add_search(s, pending["name"], pending["qty"], counted=bool(pending.get("counted")))
         if not lines:
             s.step = Step.RECIPE if s.chosen is not None else Step.IDLE
             return await self.say(s, copy.ORDER_NOTHING_FOUND)
@@ -160,12 +165,13 @@ class OrderMixin:
     async def _show_items(self, s: Session) -> None:
         o = s.order
         s.step = Step.ORDER_ITEMS
-        text = [copy.ORDER_ITEMS_HEAD.format(name=o.get("title", ""), label=o["address"]["label"])]
+        text = [o.pop("lead"), ""] if o.get("lead") else []
+        text += [copy.ORDER_ITEMS_HEAD.format(name=o.get("title", ""), label=o["address"]["label"])]
         text += [self._item_text(n, line) for n, line in enumerate(o["lines"], 1)]
         if o.get("not_found"):
             text.append(copy.ORDER_NOT_FOUND.format(items=copy.join_names(o["not_found"])))
         total = sum((self._pick(l).get("price") or 0) * l["qty"] for l in o["lines"])
-        text += [copy.ORDER_SUBTOTAL.format(total=_money(round(total, 2))), "", copy.ORDER_BUILD_ASK]
+        text += [copy.ORDER_SUBTOTAL.format(total=_money(round(total, 2))), copy.PIC_POWERED, "", copy.ORDER_BUILD_ASK]
         await self._send_screen(s, text, [("build", copy.ORDER_BTN_BUILD), ("edit", copy.ORDER_BTN_EDIT), ("order_cancel", copy.ORDER_BTN_CANCEL)])
 
     async def _send_screen(self, s: Session, lines: list[str], options: list[tuple[str, str]]) -> None:
@@ -187,16 +193,17 @@ class OrderMixin:
         selection = [{"spin_id": self._pick(l)["spinId"], "sku_id": self._pick(l)["skuId"], "quantity": l["qty"]} for l in o["lines"]]
         result = await self._call(s, self.swiggy.build_cart(token, o["address"]["id"], selection), copy.ORDER_UPDATING if updating else copy.ORDER_BUILDING)
         if result is None:
+            o.pop("lead", None)
             s.step = Step.ORDER_ITEMS if not updating else Step.ORDER_CART
             return
         self._store_cart(o, result.get("review") or {}, list(result.get("adjustments") or []), result.get("coupons"))
-        await self._show_cart(s)
+        await self._show_cart(s, pictures=not updating)
 
     @staticmethod
     def _store_cart(o: dict, review: dict, adjustments: list, coupons: dict | None) -> None:
         """What is kept of Swiggy's cart review: what is shown, plus its payment choices (kinds and keys only, never method ids)."""
         o["cart"] = {
-            "items": [{k: i.get(k) for k in ("spinId", "name", "variant", "quantity", "price")} for i in review.get("items") or []],
+            "items": [{k: i.get(k) for k in ("spinId", "name", "variant", "quantity", "price", "imageUrl")} for i in review.get("items") or []],
             "bill": [{"label": li.get("label"), "value": li.get("value")} for li in review.get("lineItems") or []],
             "total": review.get("total"), "total_label": review.get("totalLabel") or "To pay", "blockers": list(review.get("blockers") or []),
             "can_checkout": bool(review.get("canCheckout")), "warning": review.get("warning"),
@@ -204,10 +211,13 @@ class OrderMixin:
             "payment": [{"key": p.get("key"), "type": p.get("type")} for p in (review.get("payment") or {}).get("options") or [] if p.get("key")],
         }
 
-    async def _show_cart(self, s: Session) -> None:
+    async def _show_cart(self, s: Session, pictures: bool = False) -> None:
         """The cart as Swiggy holds it, then what can be done with it: one message with buttons."""
         o, cart = s.order, s.order["cart"]
         s.step = Step.ORDER_CART
+        shown = 0
+        if pictures and self._wants_pictures(s):
+            shown = await self._send_pictures(s, cart["items"])  # strictly before the review, which always goes last
         status = budget_rules.budget_status(cart.get("total"), str(s.prefs.get("budget") or ""))
         gate = await self._order_gate(s, cart)
         text = [o.pop("lead")] + [""] if o.get("lead") else []
@@ -226,7 +236,9 @@ class OrderMixin:
         text += [copy.CART_BLOCKED.format(text=copy.clean(b)) for b in cart["blockers"]]
         if cart.get("warning"):
             text.append(copy.CART_BLOCKED.format(text=copy.clean(cart["warning"])))
-        text += ["", self._footer(gate, cart)]
+        if shown and len(cart["items"]) > MAX_PICTURES:
+            text.append(copy.PIC_MORE.format(shown=MAX_PICTURES, n=len(cart["items"]) - MAX_PICTURES))
+        text += [copy.PIC_POWERED, "", self._footer(gate, cart)]
         options = ([("place", copy.BTN_PLACE)] if not gate else []) + [("pay_swiggy", copy.BTN_PAY_SWIGGY), ("edit", copy.BTN_EDIT_ITEMS)]
         await self._send_screen(s, text, options)
 
@@ -373,7 +385,7 @@ class OrderMixin:
             await (self._use_address(s, chosen) if chosen else self._ask_address(s))
         elif action == "addr_change" and s.step is Step.ORDER_ADDRESS and s.order.get("addresses"):
             await self._ask_address(s)
-        elif action == "build" and s.step is Step.ORDER_ITEMS:
+        elif action == "build" and s.step is Step.ORDER_ITEMS and s.order.get("lines"):
             await self._build(s)
         elif action == "order_cancel" and s.step is Step.ORDER_ITEMS:
             s.order, s.step, s.offered = {}, Step.IDLE, set()

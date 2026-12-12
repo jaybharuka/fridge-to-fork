@@ -39,7 +39,8 @@ class AccountMixin:
         budget = f"₹{p['budget']}" if p.get("budget") else copy.PREF_NONE
         body = copy.PREFS_BODY.format(
             diet=copy.DIET_LABELS.get(p.get("diet") or "none", copy.PREF_NONE), spice=copy.SPICE_LABELS.get(p.get("spice") or "none", copy.PREF_NONE),
-            servings=self.servings(s), budget=budget)
+            servings=self.servings(s), budget=budget,
+            pictures="off" if p.get("pictures") == "off" else "on", other="on" if p.get("pictures") == "off" else "off")
         return body + ("" if self.db.persistent else copy.PREFS_NOT_SAVED_HERE)
 
     async def _prefs_menu(self, s: Session, _arg: str = "") -> None:

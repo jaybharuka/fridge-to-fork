@@ -15,8 +15,8 @@ class SwiggyApi:
     async def addresses(self, token: str) -> dict:
         return await instamart_addresses.list_addresses(token)
 
-    async def search(self, token: str, ingredients: list[str], address_id: str | None) -> dict:
-        return await instamart.search_ingredients(token, ingredients, address_id)
+    async def search(self, token: str, ingredients: list[str], address_id: str | None, max_options: int | None = None) -> dict:
+        return await instamart.search_ingredients(token, ingredients, address_id, max_options)
 
     async def build_cart(self, token: str, address_id: str, selections: list[dict]) -> dict:
         return await instamart.build_cart(token, address_id, selections)
